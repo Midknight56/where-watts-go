@@ -3,10 +3,11 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import payloads from '../../shared/fixtures/sync-payloads/web.json';
+import { withWorkspaceCurrency } from './workspace-currency';
 
 const uid = 'walker';
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8081').split(':');
-const workspace = payloads.writes.find((write) => write.kind === 'workspace')!;
+const workspace = withWorkspaceCurrency(payloads.writes.find((write) => write.kind === 'workspace')!);
 const job = payloads.writes.find((write) => write.kind === 'job')!;
 let env: RulesTestEnvironment;
 

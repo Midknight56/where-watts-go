@@ -19,9 +19,74 @@ service cloud.firestore {
         && d.revision == old.revision + 1;
     }
     function validWorkspace(d) {
-      return keysExact(d, ['id','schema_version','name','revision','created_at','updated_at'])
+      return keysExact(d, ['id','schema_version','name','revision','created_at','updated_at','currency'])
         && d.schema_version == 1 && uuid(d.id) && str(d.name, 1, 60)
-        && intIn(d.revision, 1, 1000000) && ts(d.created_at) && ts(d.updated_at);
+        && intIn(d.revision, 1, 1000000) && ts(d.created_at) && ts(d.updated_at)
+        && d.currency is string && d.currency.matches('^[A-Z]{3}$');
+    }
+    function nonempty(v) { return v is string && v.size() > 0; }
+    function numIn(v, min, max) { return v is number && v >= min && v <= max; }
+    function nonnegative(v) { return v is number && v >= 0 && v - v == 0; }
+    function positive(v) { return v is number && v > 0 && v - v == 0; }
+    function cents(v) { return intIn(v, -9007199254740991, 9007199254740991); }
+    function calendarDate() {
+      // February 29 is valid in years divisible by four, except centuries not divisible by 400.
+      return '([0-9]{4}-((01|03|05|07|08|10|12)-(0[1-9]|[12][0-9]|3[01])'
+        + '|(04|06|09|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8]))'
+        + '|([0-9]{2}(0[48]|[2468][048]|[13579][26])|(00|0[48]|[2468][048]|[13579][26])00)-02-29)';
+    }
+    function day(v) { return v is string && v.matches('^' + calendarDate() + '$'); }
+    function dayOrTime(v) {
+      return v is string && v.matches('^' + calendarDate()
+        + '([Tt ](([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]+)?'
+        + '([Zz]|[+-]([01][0-9]|2[0-3])(:?[0-5][0-9])?)|23:59:60([.][0-9]+)?[Zz]))?$');
+    }
+    function quote(d, key) { return !(key in d) || nonempty(d[key]); }
+    function validThingQuotes(d) {
+      return d.keys().hasOnly(['watts','volts','amps','kwh_per_year'])
+        && quote(d, 'watts') && quote(d, 'volts') && quote(d, 'amps') && quote(d, 'kwh_per_year');
+    }
+    function validThing(d) {
+      return keysExact(d, ['id','name','watts','volts','amps','kwh_per_year','quotes','source',
+                           'hours_per_day','duty_percent','side','at'])
+        && nonempty(d.id) && nonempty(d.name)
+        && (d.watts == null || numIn(d.watts, 0.1, 20000))
+        && (d.volts == null || positive(d.volts)) && (d.amps == null || positive(d.amps))
+        && (d.kwh_per_year == null || nonnegative(d.kwh_per_year))
+        && d.quotes is map && validThingQuotes(d.quotes)
+        && d.source in ['label','typed','typical'] && d.side in ['device','cloud','none']
+        && numIn(d.hours_per_day, 0, 24) && numIn(d.duty_percent, 1, 100)
+        && dayOrTime(d.at);
+    }
+    function validBillQuotes(d) {
+      return d.keys().hasOnly(['period_start','period_end','kwh_billed','total_amount','fixed_charges',
+                              'reading_kind','prev_reading','curr_reading'])
+        && quote(d, 'period_start') && quote(d, 'period_end') && quote(d, 'kwh_billed')
+        && quote(d, 'total_amount') && quote(d, 'fixed_charges') && quote(d, 'reading_kind')
+        && quote(d, 'prev_reading') && quote(d, 'curr_reading');
+    }
+    function validBill(d) {
+      // The split is code output. Each device works it out again from the bill and the things,
+      // so the cloud copy keeps it null and needs no per slice checks.
+      return keysExact(d, ['id','period_start','period_end','kwh_billed','total_amount','fixed_charges',
+                           'reading_kind','prev_reading','curr_reading','quotes','split'])
+        && nonempty(d.id) && day(d.period_start) && day(d.period_end)
+        && nonnegative(d.kwh_billed) && cents(d.total_amount)
+        && (d.fixed_charges == null || cents(d.fixed_charges))
+        && d.reading_kind in ['read','estimated','unknown']
+        && (d.prev_reading == null || nonnegative(d.prev_reading))
+        && (d.curr_reading == null || nonnegative(d.curr_reading))
+        && d.quotes is map && validBillQuotes(d.quotes)
+        && d.split == null;
+    }
+    function validReading(d) {
+      return keysExact(d, ['id','at','value','source'])
+        && nonempty(d.id) && dayOrTime(d.at) && nonnegative(d.value) && d.source in ['photo','typed'];
+    }
+    function validCard(d) {
+      return keysExact(d, ['id','topic','quote','source_name'])
+        && nonempty(d.id) && nonempty(d.quote) && nonempty(d.source_name)
+        && d.topic in ['energy_rate','fixed_charge','tier','time_of_use','tax','other'];
     }
     function validJob(d) {
       return keysExact(d, ['id','schema_version','kind','state','device_id','payload_ref','payload_bytes',
@@ -60,6 +125,26 @@ service cloud.firestore {
       allow update: if writer(uid) && validWorkspace(request.resource.data)
         && stepped(request.resource.data, resource.data);
 
+      match /things/{thingId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if writer(uid) && request.resource.data.id == thingId
+          && validThing(request.resource.data);
+      }
+      match /bills/{billId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if writer(uid) && request.resource.data.id == billId
+          && validBill(request.resource.data);
+      }
+      match /readings/{readingId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if writer(uid) && request.resource.data.id == readingId
+          && validReading(request.resource.data);
+      }
+      match /cards/{cardId} {
+        allow read, delete: if owner(uid);
+        allow create, update: if writer(uid) && request.resource.data.id == cardId
+          && validCard(request.resource.data);
+      }
       match /jobs/{jobId} {
         allow read, delete: if owner(uid);
         allow create: if writer(uid) && validJob(request.resource.data) && request.resource.data.id == jobId

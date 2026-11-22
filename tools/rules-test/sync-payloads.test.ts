@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import * as firestore from 'firebase/firestore';
 import { replaySyncPayloads, refusals, type FirestoreFns, type SyncPayloads } from '../../web/kit/testing';
+import { withWorkspaceCurrency } from './workspace-currency';
 
 const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8081').split(':');
 let env: RulesTestEnvironment;
@@ -24,7 +25,8 @@ function readPayloads(platform: SyncPayloads['platform']): SyncPayloads {
 function replay(payloads: SyncPayloads) {
   const uid = `${payloads.platform}-user`;
   const db = env.authenticatedContext(uid).firestore();
-  return replaySyncPayloads(payloads, { db, uid, fs: firestore as unknown as FirestoreFns });
+  return replaySyncPayloads({ ...payloads, writes: payloads.writes.map(withWorkspaceCurrency) },
+    { db, uid, fs: firestore as unknown as FirestoreFns });
 }
 
 describe('saved sync payloads', () => {
