@@ -1,4 +1,5 @@
 import Foundation
+import HybridKit
 
 nonisolated struct Workspace: Codable, Equatable, Sendable {
   let id: String
@@ -7,13 +8,89 @@ nonisolated struct Workspace: Codable, Equatable, Sendable {
   var revision = 1
   var createdAt: String
   var updatedAt: String
-  var currency: String?
+  /// The app's own fields from its workspace_fields.schema.json, kept beside the shell fields through every save.
+  var fields: [String: JSONValue] = [:]
 
-  enum CodingKeys: String, CodingKey {
-    case id, name, revision, currency
+  enum CodingKeys: String, CodingKey, CaseIterable {
+    case id, name, revision
     case schemaVersion = "schema_version"
     case createdAt = "created_at"
     case updatedAt = "updated_at"
+  }
+
+  init(id: String, name: String, schemaVersion: Int = 1, revision: Int = 1, createdAt: String, updatedAt: String,
+       fields: [String: JSONValue] = [:]) {
+    self.id = id
+    self.name = name
+    self.schemaVersion = schemaVersion
+    self.revision = revision
+    self.createdAt = createdAt
+    self.updatedAt = updatedAt
+    self.fields = fields
+  }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    id = try c.decode(String.self, forKey: .id)
+    name = try c.decode(String.self, forKey: .name)
+    schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+    revision = try c.decode(Int.self, forKey: .revision)
+    createdAt = try c.decode(String.self, forKey: .createdAt)
+    updatedAt = try c.decode(String.self, forKey: .updatedAt)
+    let shell = Set(CodingKeys.allCases.map(\.rawValue))
+    let all = try decoder.container(keyedBy: FieldKey.self)
+    for key in all.allKeys where !shell.contains(key.stringValue) {
+      fields[key.stringValue] = try all.decode(PlainJSON.self, forKey: key).value
+    }
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var all = encoder.container(keyedBy: FieldKey.self)
+    for (key, value) in fields { try all.encode(PlainJSON(value), forKey: FieldKey(key)) }
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(id, forKey: .id)
+    try c.encode(name, forKey: .name)
+    try c.encode(schemaVersion, forKey: .schemaVersion)
+    try c.encode(revision, forKey: .revision)
+    try c.encode(createdAt, forKey: .createdAt)
+    try c.encode(updatedAt, forKey: .updatedAt)
+  }
+}
+
+/// Any key in a record, for fields the shell does not name.
+nonisolated struct FieldKey: CodingKey {
+  let stringValue: String
+  var intValue: Int? { nil }
+  init(_ key: String) { stringValue = key }
+  init?(stringValue: String) { self.stringValue = stringValue }
+  init?(intValue: Int) { nil }
+}
+
+/// A JSON value read or written through Codable.
+nonisolated struct PlainJSON: Codable {
+  let value: JSONValue
+  init(_ value: JSONValue) { self.value = value }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.singleValueContainer()
+    if c.decodeNil() { value = .null }
+    else if let b = try? c.decode(Bool.self) { value = .bool(b) }
+    else if let n = try? c.decode(Double.self) { value = .number(n) }
+    else if let s = try? c.decode(String.self) { value = .string(s) }
+    else if let a = try? c.decode([PlainJSON].self) { value = .array(a.map(\.value)) }
+    else { value = .object(try c.decode([String: PlainJSON].self).mapValues(\.value)) }
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var c = encoder.singleValueContainer()
+    switch value {
+    case .null: try c.encodeNil()
+    case let .bool(b): try c.encode(b)
+    case let .number(n): try c.encode(n)
+    case let .string(s): try c.encode(s)
+    case let .array(a): try c.encode(a.map(PlainJSON.init))
+    case let .object(o): try c.encode(o.mapValues(PlainJSON.init))
+    }
   }
 }
 
@@ -111,5 +188,13 @@ struct PayloadLogRec: Codable, Equatable, Identifiable {
     case payloadSha256 = "payload_sha256"
     case contentBytes = "content_bytes"
     case displayText = "display_text"
+  }
+}
+
+extension Workspace {
+  /// Where Watts Go's currency field (workspace_fields.schema.json), kept in the app fields.
+  var currency: String? {
+    get { fields["currency"]?.stringValue }
+    set { fields["currency"] = newValue.map(JSONValue.string) }
   }
 }

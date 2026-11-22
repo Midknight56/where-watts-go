@@ -18,7 +18,7 @@ struct ThingStoreTests {
     defer { fixture.cleanUp() }
     let account = RecordingAccount()
     let app = fixture.makeApp(account: account)
-    #expect(app.startWorkspace(name: "Studio"))
+    #expect(app.startTestWorkspace(name: "Studio"))
     let source = try Data(contentsOf: app.shared.appending(path: "fixtures/logic/domain_records.json"))
     let cases = try #require(JSONValue(data: source)["cases"]?.arrayValue)
     for kind in ["thing", "bill", "reading"] {
@@ -223,7 +223,7 @@ struct WattsRateQueueTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let offline = fixture.makeApp(online: false)
-    #expect(offline.startWorkspace(name: "Studio"))
+    #expect(offline.startTestWorkspace(name: "Studio"))
     let text = "Energy is 12 cents per kWh."
     #expect(await offline.queueWattsRates(WattsRateSchedule(text: text, source: "Sample schedule")))
     #expect(offline.jobs.first?.status == .waiting)

@@ -23,7 +23,7 @@ struct WhereWattsGoApp: App {
     #if DEBUG
     if let out = Launch.value("-renderIcon") { Icon.render(to: out); exit(0) }
     if Launch.screen == "S2" { model.prefs.tourDone = true; model.savePrefs() }
-    if Launch.seed { model.startWorkspace(name: S.nameHint) }
+    if Launch.seed { model.startWorkspace(name: S.nameHint, fields: WorkspaceSample.fields) }
     WattsDebug.prepare(model, routes: routes, nav: shellNav)
     _app = State(initialValue: ShellTestScenario.launched?.prepare(model) ?? model)
     #else

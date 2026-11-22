@@ -9,7 +9,7 @@ struct RestartApplyTests {
 
   func savedButNotApplied() async throws -> Workspace {
     let app = fixture.makeApp()
-    try #require(app.startWorkspace(name: "Studio"))
+    try #require(app.startTestWorkspace(name: "Studio"))
     var job = CloudJob(id: "job-r09", kind: "rename", feature: "rename", payload: "",
                        deviceId: app.prefs.deviceId, now: .now, approved: true)
     job.status = .done

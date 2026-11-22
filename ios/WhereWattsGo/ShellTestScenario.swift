@@ -16,14 +16,14 @@ enum ShellTestScenario: String {
   func prepare(_ app: AppModel) -> AppModel {
     switch self {
     case .savedWorkspace:
-      app.startWorkspace(name: "Studio")
+      app.startWorkspace(name: "Studio", fields: WorkspaceSample.fields)
       return AppModel(folder: app.folder, backend: app.ai.backend, online: app.online)
     case .cancelledLink:
       app.linker = TestGoogleLinker(result: .cancelled)
     case .blockedLink:
       app.linker = TestGoogleLinker(result: .blocked)
     case .accountWorkspace:
-      app.startWorkspace(name: "This device's studio")
+      app.startWorkspace(name: "This device's studio", fields: WorkspaceSample.fields)
       app.linker = TestGoogleLinker(result: .inUse(LinkHandle("ui-test")))
     case .unknownSource, .deviceSource, .cloudSource:
       app.ai.autoScript = false
@@ -70,7 +70,7 @@ enum ShellTestScenario: String {
         if !app.prefs.tourDone {
           Button("Finish tour as workspace arrives") {
             // Deliver both model events in one turn, before SwiftUI removes the tour.
-            guard app.startWorkspace(name: "Studio") else { return }
+            guard app.startWorkspace(name: "Studio", fields: WorkspaceSample.fields) else { return }
             app.finishTour()
           }
           .accessibilityIdentifier("test.finish-tour")
@@ -101,7 +101,7 @@ private final class TestGoogleLinker: GoogleLinker {
 
   func readWorkspace(workspacePath: String) async -> JSONValue? {
     let stamp = "2026-11-18T14:05:00.000Z"
-    return .object([
+    return WorkspaceSample.record([
       "id": .string(AppModel.workspaceId), "name": .string("Account studio"),
       "created_at": .string(stamp), "updated_at": .string(stamp),
       "schema_version": .number(1), "revision": .number(1),

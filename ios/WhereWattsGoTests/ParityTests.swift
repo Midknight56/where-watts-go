@@ -9,7 +9,7 @@ struct ParityTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = fixture.makeApp()
-    try #require(app.startWorkspace(name: "Studio"))
+    try #require(app.startTestWorkspace(name: "Studio"))
     let record = try #require(app.store.records["workspace/\(AppModel.workspaceId)"])
     let local = try #require(app.guards["workspace.schema.json"])
     let remote = try #require(AppModel.syncSchemas(app.guards)["workspace"])

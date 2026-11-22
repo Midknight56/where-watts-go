@@ -45,7 +45,7 @@ struct SyncWire {
   init(syncOn: Bool = true, workspace: Bool = true) {
     app = fixture.makeApp(account: account)
     if syncOn { app.setSync(true) }
-    if workspace { #expect(app.startWorkspace(name: "Studio")) }
+    if workspace { #expect(app.startTestWorkspace(name: "Studio")) }
   }
 
   @discardableResult
@@ -90,7 +90,7 @@ struct AccountSyncWireTests {
     await wire.app.syncAccount()
     let record = try #require(wire.fake.stored[SyncWire.workspacePath])
     let fields = try #require(record.objectValue)
-    #expect(Set(fields.keys) == ["id", "name", "schema_version", "revision", "created_at", "updated_at"])
+    #expect(Set(fields.keys) == WorkspaceSample.shellKeys.union(WorkspaceSample.fields.keys))
     #expect(wire.app.store.passes("workspace.schema.json", record))
   }
 

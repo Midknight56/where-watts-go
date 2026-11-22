@@ -36,6 +36,10 @@ enum Schemas {
         }
         let shellFields = workspace["properties"]?.objectValue ?? [:]
         workspace["properties"] = .object(try DomainFiles.merge(shellFields, fields, from: domainURL))
+        // The app's required fields are required on the workspace too, as web and Android check them.
+        let required = (workspace["required"]?.arrayValue ?? []) + (schema["required"]?.arrayValue ?? [])
+        var seen = Set<JSONValue>()
+        workspace["required"] = .array(required.filter { seen.insert($0).inserted })
         all[workspaceFile] = .object(workspace)
       }
     }

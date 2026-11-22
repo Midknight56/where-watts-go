@@ -9,8 +9,8 @@ struct OwnerSwitchTests {
     defer { device.cleanUp(); account.cleanUp() }
     let app = device.makeApp()
     let otherApp = account.makeApp()
-    try #require(app.startWorkspace(name: "This device's studio"))
-    try #require(otherApp.startWorkspace(name: "Account studio"))
+    try #require(app.startTestWorkspace(name: "This device's studio"))
+    try #require(otherApp.startTestWorkspace(name: "Account studio"))
     let workspaceKey = "workspace/\(AppModel.workspaceId)"
 
     let linker = WorkspaceLinker()
@@ -53,7 +53,7 @@ struct OwnerSwitchTests {
     let app = fixture.makeApp(account: account)
     app.setSync(true)
     await app.syncAccount()
-    try #require(app.startWorkspace(name: "First owner's studio"))
+    try #require(app.startTestWorkspace(name: "First owner's studio"))
     #expect(app.syncWaiting > 0)
 
     account.inner.set(signIn: .signedIn(uid: "uid-b"))
@@ -77,7 +77,7 @@ struct OwnerSwitchTests {
     let app = fixture.makeApp(account: account)
     app.setSync(true)
     await app.syncAccount()
-    try #require(app.startWorkspace(name: "Old studio"))
+    try #require(app.startTestWorkspace(name: "Old studio"))
     #expect(app.syncWaiting > 0)
 
     account.inner.set(signIn: .signedIn(uid: "uid-new"))
@@ -93,7 +93,7 @@ struct OwnerSwitchTests {
     defer { fixture.cleanUp() }
     let account = RecordingAccount()
     let app = fixture.makeApp(account: account)
-    try #require(app.startWorkspace(name: "Before sign in"))
+    try #require(app.startTestWorkspace(name: "Before sign in"))
 
     app.setSync(true)
     await app.syncAccount()

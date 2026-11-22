@@ -11,12 +11,19 @@ extension AppModel {
     }
   }
 
+  /// Where Watts Go's setup saves its currency beside the name.
   @discardableResult
-  func startWorkspace(name: String, currency: String? = nil) -> Bool {
+  func startWorkspace(name: String, currency: String?) -> Bool {
+    startWorkspace(name: name, fields: currency.map { ["currency": .string($0)] } ?? [:])
+  }
+
+  /// fields: the app's own workspace fields, collected by the app's setup screen ([:] in the shell).
+  @discardableResult
+  func startWorkspace(name: String, fields: [String: JSONValue] = [:]) -> Bool {
     guard !accountSwitching, !deletingData, !storeUnreadable else { return false }
     let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let stamp = Dates.stamp()
-    let workspace = Workspace(id: Self.workspaceId, name: name, createdAt: stamp, updatedAt: stamp, currency: currency)
+    let workspace = Workspace(id: Self.workspaceId, name: name, createdAt: stamp, updatedAt: stamp, fields: fields)
     do {
       guard try store.insert(workspace, kind: "workspace", id: workspace.id) else { return false }
       reload()

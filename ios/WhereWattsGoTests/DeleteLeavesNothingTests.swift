@@ -17,7 +17,7 @@ struct DeleteLeavesNothingTests {
     let defaults = UserDefaults(suiteName: suite)!
     let folder = FileManager.default.temporaryDirectory.appending(path: suite)
     let app = AppModel(shared: Rig.sharedURL, folder: folder, defaults: defaults, backend: FakeBackend([]), online: true, now: { "2026-11-17" })
-    #expect(app.startWorkspace(name: "Studio"))
+    #expect(app.startTestWorkspace(name: "Studio"))
     let archive = try #require(app.makeArchive(), "Save a copy is made")
     try Data("damaged".utf8).write(to: folder.appending(path: "workspace.json.damaged"))
     try Data("damaged".utf8).write(to: folder.appending(path: "jobs.json.damaged"))

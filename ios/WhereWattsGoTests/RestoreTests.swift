@@ -11,7 +11,7 @@ struct RestoreTests {
     defer { source.cleanUp(); target.cleanUp() }
     let app = source.makeApp()
     let restored = target.makeApp()
-    try #require(app.startWorkspace(name: "Studio"))
+    try #require(app.startTestWorkspace(name: "Studio"))
     let original = try #require(app.workspace)
     let url = try #require(app.makeArchive())
     guard case let .ready(key, date, name, count) = restored.restore(from: url) else {

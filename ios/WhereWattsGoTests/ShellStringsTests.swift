@@ -58,7 +58,7 @@ struct ShellStringsTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = fixture.makeApp()
-    #expect(app.startWorkspace(name: String(repeating: "a", count: 61)) == false)
-    #expect(app.startWorkspace(name: String(repeating: "a", count: 60)))
+    #expect(app.startTestWorkspace(name: String(repeating: "a", count: 61)) == false)
+    #expect(app.startTestWorkspace(name: String(repeating: "a", count: 60)))
   }
 }

@@ -11,7 +11,7 @@ struct Rig {
 
   init(steps: [FakeBackend.Step] = [], workspace: Bool = true, online: Bool = true) {
     app = fixture.makeApp(steps: steps, online: online)
-    if workspace { #expect(app.startWorkspace(name: "Studio")) }
+    if workspace { #expect(app.startTestWorkspace(name: "Studio")) }
   }
 
   static let sharedURL = Bundle.main.url(forResource: "shared", withExtension: nil)!
@@ -34,3 +34,9 @@ struct WorkspaceFixture {
     UserDefaults(suiteName: id)?.removePersistentDomain(forName: id)
   }
 }
+
+extension AppModel {
+  @discardableResult
+  func startTestWorkspace(name: String) -> Bool { startWorkspace(name: name, fields: WorkspaceSample.fields) }
+}
+
