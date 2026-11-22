@@ -41,8 +41,10 @@ time: never touch `web/`, `firebase/`, `tools/`.
 4. `logic/SlotsTest.kt`: a model text with a digit is refused; slots filled by code; unfilled slot blocks export.
 5. `data/PrivateFieldsTest.kt`: account_number, customer_name and service_address never appear in a sync payload or
    a cloud body; F4 makes 0 cloud calls with cloud on; a photo goes up only after a yes.
-6. `ui/WattsStringKeysTest.kt`: every key the new screens use is in the strings tables, and `typed_words.py` passes.
-7. `data/JourneyTest.kt`: happy path (5 things, the bill, the split line, a cut list) and bad path (no model, offline,
+6. `data/SplitSyncTest.kt`: a bill and its things go through a sync round trip (fake remote): the synced bill holds
+   split null, and a second core that pulls them shows the same split (same slices, same "$61 of your $150").
+7. `ui/WattsStringKeysTest.kt`: every key the new screens use is in the strings tables, and `typed_words.py` passes.
+8. `data/JourneyTest.kt`: happy path (5 things, the bill, the split line, a cut list) and bad path (no model, offline,
    list over the bill) through the core with fakes.
 
 ## Done check (from the worktree root)

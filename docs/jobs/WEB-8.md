@@ -47,13 +47,16 @@ Unit (`web/tests/unit/`):
 5. `watts-meter.test.ts`: a lower reading is refused on S10; the estimated bill paths on S11.
 6. `watts-slots.test.ts`: S09 and S12: a model text with a digit is refused and the built in lines are shown; an
    unfilled slot blocks Copy and Share.
-7. `watts-strings.test.ts`: every new screen reads text only from the strings tables (the shell's
+7. `watts-split-sync.test.ts`: a bill and its things go through a sync round trip (fake remote): the synced bill
+   holds `split: null`, and a second device that pulls them shows the same split on S08 (same slices, same "$61 of
+   your $150") as the first device.
+8. `watts-strings.test.ts`: every new screen reads text only from the strings tables (the shell's
    `strings-only.test.ts` must cover the new files).
 
 e2e (`web/tests/e2e/`, Playwright headless, never a window on screen):
-8. `watts-journey.spec.ts`: happy path (setup, 5 things, the bill, the split line, a cut list) and bad path
+9. `watts-journey.spec.ts`: happy path (setup, 5 things, the bill, the split line, a cut list) and bad path
    (unreadable label, no device model, offline, a list over the bill).
-9. The shell's `fixed-band.spec.ts`, `reach-320.mjs` and `phone-layout.mjs` must pass with the new screens.
+10. The shell's `fixed-band.spec.ts`, `reach-320.mjs` and `phone-layout.mjs` must pass with the new screens.
 
 ## Done check (from the worktree root)
 
