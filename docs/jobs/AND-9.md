@@ -75,3 +75,4 @@ for a reason that is not your code, stop and say which one in your final message
   the model wrote on screen.
 - Run `connectedDebugAndroidTest`, start an emulator, or open any window.
 - Commit. Leave the changes in the worktree; the lane reviews and commits.
+- Start a helper agent. Do all the work yourself. Never call spawn_agent.

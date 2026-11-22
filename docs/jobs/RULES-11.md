@@ -63,3 +63,4 @@ process id when done and show the ports are closed.
 - Touch `web/`, `android/`, `ios/`, `shared/` (a needed shared change: say it in your final message).
 - Deploy anything. The lane deploys the rules and reads them back.
 - Commit. Leave the changes in the worktree; the lane reviews and commits.
+- Start a helper agent. Do all the work yourself. Never call spawn_agent.

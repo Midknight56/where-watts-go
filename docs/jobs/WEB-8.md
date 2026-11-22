@@ -87,3 +87,4 @@ for a reason that is not your code, stop and say which one in your final message
 - Hard code colours (the look is job 13; use the theme tokens), screen text, or any number the model wrote.
 - Name any AI tool in screen text; write dashes between words in screen text.
 - Commit. Leave the changes in the worktree; the lane reviews and commits.
+- Start a helper agent. Do all the work yourself. Never call spawn_agent.
