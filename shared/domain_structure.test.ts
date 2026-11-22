@@ -36,6 +36,13 @@ function expectValid(schema: string, value: unknown) {
 }
 
 describe('domain schemas and samples', () => {
+  it('ships a valid workspace field sample for the shell tests', () => {
+    const sample = JSON.parse(read('fixtures/workspace_fields.sample.json'));
+    expectValid('workspace_fields.schema.json', sample);
+    const schema = JSON.parse(read('schemas/workspace_fields.schema.json'));
+    expect(Object.keys(sample).sort()).toEqual(Object.keys(schema.properties).sort());
+  });
+
   it.each(schemaPaths)('%s compiles with draft 2020 rules', path => {
     expect(ajv.getSchema(path)).toBeTypeOf('function');
   });
