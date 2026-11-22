@@ -59,7 +59,8 @@ e2e (`web/tests/e2e/`, Playwright headless, never a window on screen):
 
 ```bash
 npm --prefix web test
-npm --prefix web run build
+npx --prefix web tsc --noEmit -p web/tsconfig.json
+npm --prefix web run build:e2e
 npm --prefix web run e2e
 node web/tests/e2e/reach-320.mjs
 node tools/gates/layout_gate.mjs
@@ -70,6 +71,11 @@ node tools/gates/public_text_gate.mjs
 ```
 
 Playwright on this PC: free memory 8 GB or more before e2e; headless only.
+
+The production build (`npm --prefix web run build`) needs `.env.production`, which the lane makes later. Do not
+make it, read it or print it. The shell's own tests must stay green: they build every workspace with
+`shared/fixtures/workspace_fields.sample.json` merged in. Never edit a shell test to make it pass; if one fails
+for a reason that is not your code, stop and say which one in your final message.
 
 ## Must not
 

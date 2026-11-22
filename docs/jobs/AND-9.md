@@ -60,6 +60,11 @@ node tools/gates/model_gate.mjs
 
 `assembleRelease` runs `releaseCheck`. The lane runs the start check on the emulator after review.
 
+`assembleRelease` signs with the note in `C:\Users\adria\.cloudflare\`. Never open, read or print that note or the
+keystore. The shell's own tests must stay green: they build every workspace with
+`shared/fixtures/workspace_fields.sample.json` merged in. Never edit a shell test to make it pass; if one fails
+for a reason that is not your code, stop and say which one in your final message.
+
 ## Must not
 
 - Touch `web/`, `ios/`, `firebase/`, `tools/`, `shared/` (a needed shared change: stop and say it in your final
