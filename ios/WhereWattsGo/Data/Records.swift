@@ -24,11 +24,30 @@ struct Prefs: Codable, Equatable {
   var schemaVersion = 1
   var deviceId: String
   var tourDone = false
+  /// yes, no or unknown, as web and Android write it; the shared prefs schema requires it.
+  var privateDevice = "unknown"
 
   enum CodingKeys: String, CodingKey {
     case schemaVersion = "schema_version"
     case deviceId = "device_id"
     case tourDone = "tour_done"
+    case privateDevice = "private_device"
+  }
+
+  init(schemaVersion: Int = 1, deviceId: String, tourDone: Bool = false, privateDevice: String = "unknown") {
+    self.schemaVersion = schemaVersion
+    self.deviceId = deviceId
+    self.tourDone = tourDone
+    self.privateDevice = privateDevice
+  }
+
+  /// Prefs saved before private_device existed still load, as unknown.
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+    deviceId = try c.decode(String.self, forKey: .deviceId)
+    tourDone = try c.decodeIfPresent(Bool.self, forKey: .tourDone) ?? false
+    privateDevice = try c.decodeIfPresent(String.self, forKey: .privateDevice) ?? "unknown"
   }
 }
 

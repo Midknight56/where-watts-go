@@ -16,6 +16,13 @@
     },
     "tour_done": {
       "type": "boolean"
+    },
+    "private_device": {
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ]
     }
   }
 }

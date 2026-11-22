@@ -8,20 +8,22 @@ struct SetupScreen: View {
 
   var body: some View {
     ScreenFrame(title: S.t("setup.title"), close: nil) {
-      HintField(label: S.t("setup.name"), hint: S.t("setup.name_hint"), text: $name)
+      HintField(label: S.t("setup.name"), hint: S.nameHint, text: $name, error: tooLong)
         .accessibilityIdentifier("setup.name")
+        .accessibilityHint(tooLong ?? "")
         .pointTarget("setup.name")
       if saveFailed { ErrorLine(text: S.t("setup.save_failed")) }
-      MainButton(title: S.t("setup.start"), id: "setup.start", why: validation, fix: .point("setup.name")) {
+      // A name that is too long shows its error under the field, so the button is only greyed (held).
+      MainButton(title: S.t("setup.start"), id: "setup.start", why: missing, held: tooLong != nil) {
         if app.startWorkspace(name: name) { done() } else { saveFailed = true }
       }
     }
   }
 
-  private var validation: String? {
-    let value = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    if value.isEmpty { return S.t("setup.name_required") }
-    if value.count > 120 { return S.t("setup.name_too_long") }
-    return nil
-  }
+  /// The same limit as maxLength on the name in shared/schemas/workspace.schema.json.
+  static let nameLimit = 60
+
+  private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var missing: String? { trimmed.isEmpty ? S.t("setup.name_required") : nil }
+  private var tooLong: String? { trimmed.count > Self.nameLimit ? S.t("setup.name_too_long") : nil }
 }

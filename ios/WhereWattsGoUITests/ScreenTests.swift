@@ -46,15 +46,15 @@ final class ScreenTests: XCTestCase {
     XCTAssertEqual(bounds.height, 568, accuracy: 1)
 
     let expected = [
-      "This Google account already has a workspace.",
+      "Account in use",
       "This device",
       "120 records, saved Nov 20, 2026",
       "Your account",
       "4321 records, saved Nov 18, 2026",
       "Use account workspace",
-      "Save this device's workspace to Older workspaces, then open the account workspace.",
+      "This device's workspace is saved in Older workspaces. Then the account workspace opens.",
       "Keep this workspace",
-      "Keep this device's workspace here and stay signed in as you are.",
+      "Nothing changes. This device keeps its own workspace.",
     ]
     var bottom = bounds.minY
     for label in expected {
@@ -85,6 +85,7 @@ final class ScreenTests: XCTestCase {
     let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "older.")).firstMatch
     XCTAssertTrue(row.exists)
     XCTAssertTrue(row.label.contains("This device's studio"))
+    XCTAssertTrue(row.label.contains("1 record"), row.label)
     row.tap()
     app.buttons["restore.open"].tap()
 
@@ -116,6 +117,74 @@ final class ScreenTests: XCTestCase {
     let explanation = "Your workspace stays on this device unless you enable sync. You can review model sends in What goes up and remove your data from More."
     let body = app.staticTexts.matching(NSPredicate(format: "label == %@", explanation)).firstMatch
     XCTAssertTrue(body.exists)
+  }
+
+  func testTheStatusChipSaysOfflineWithNoSignal() {
+    let app = launch("-offline", "-seed")
+    XCTAssertTrue(app.staticTexts["Offline"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.staticTexts["0 bars"].exists)
+    shot("shell-chip-offline")
+  }
+
+  func testHeaderChipsNeverCutTheirWordsWithALongName() {
+    let app = launch("-offline", "-uiTest", "topBars")
+    let idealSignal = app.descendants(matching: .any)["test.ideal.signal"]
+    let idealSync = app.descendants(matching: .any)["test.ideal.sync"]
+    XCTAssertTrue(idealSignal.waitForExistence(timeout: 5))
+    for width in [375, 402] {
+      let bar = app.descendants(matching: .any)["test.bar.\(width)"]
+      XCTAssertTrue(bar.exists, "\(width)")
+      let title = bar.descendants(matching: .any)["bar.title"]
+      let signal = bar.descendants(matching: .any)["bar.signal"]
+      let sync = bar.descendants(matching: .any)["bar.sync"]
+      XCTAssertTrue(title.exists && signal.exists && sync.exists, "\(width): title and both chips are shown")
+      XCTAssertEqual(signal.frame.width, idealSignal.frame.width, accuracy: 1, "\(width): signal chip is cut")
+      XCTAssertEqual(sync.frame.width, idealSync.frame.width, accuracy: 1, "\(width): sync chip is cut")
+      for (a, b) in [(title, signal), (title, sync), (signal, sync)] {
+        XCTAssertFalse(a.frame.intersects(b.frame), "\(width): \(a.identifier) overlaps \(b.identifier)")
+      }
+      for part in [title, signal, sync] {
+        XCTAssertTrue(bar.frame.insetBy(dx: -1, dy: -1).contains(part.frame), "\(width): \(part.identifier) is outside the bar")
+      }
+    }
+    shot("shell-header-long-name")
+  }
+
+  func testTheSetupErrorIsPlainTextUnderTheField() {
+    let app = launch("-offline")
+    let skip = app.buttons["Skip"]
+    if skip.waitForExistence(timeout: 5) { skip.tap() }
+    let name = app.textFields["setup.name"]
+    XCTAssertTrue(name.waitForExistence(timeout: 5))
+    name.tap()
+    name.typeText(String(repeating: "a", count: 61))
+    let error = app.staticTexts["Use 60 characters or fewer."]
+    XCTAssertTrue(error.waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["setup.start.why"].exists, "the error is not a button")
+    XCTAssertGreaterThan(error.frame.minY, name.frame.maxY)
+    XCTAssertLessThan(error.frame.maxY, app.buttons["setup.start"].frame.minY)
+    XCTAssertFalse(app.buttons["setup.start"].isEnabled)
+  }
+
+  func testTheSetupNameStopsAtSixtyCharacters() {
+    let app = launch("-offline")
+    let skip = app.buttons["Skip"]
+    if skip.waitForExistence(timeout: 5) { skip.tap() }
+    let name = app.textFields["setup.name"]
+    XCTAssertTrue(name.waitForExistence(timeout: 5))
+    XCTAssertEqual(name.placeholderValue, "Studio")
+    name.tap()
+    name.typeText(String(repeating: "a", count: 61))
+    app.buttons["setup.start"].tap()
+    XCTAssertTrue(app.staticTexts["Use 60 characters or fewer."].waitForExistence(timeout: 5))
+    shot("shell-setup-name")
+  }
+
+  private func shot(_ name: String) {
+    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
   }
 
   private func launch(_ flags: String...) -> XCUIApplication {

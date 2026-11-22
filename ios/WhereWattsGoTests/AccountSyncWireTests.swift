@@ -110,7 +110,7 @@ struct AccountSyncWireTests {
     defer { wire.fixture.cleanUp() }
     await wire.app.syncAccount()
     let copy = try #require(wire.app.makeArchive())
-    guard case let .ready(key, _, _) = wire.app.restore(from: copy) else {
+    guard case let .ready(key, _, _, _) = wire.app.restore(from: copy) else {
       Issue.record("Workspace copy could not be restored")
       return
     }

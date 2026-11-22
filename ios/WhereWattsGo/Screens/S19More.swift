@@ -159,7 +159,7 @@ struct SyncSheet: View {
       SectionTitle(S.t("up.title"))
       CardBox {
         VStack(alignment: .leading, spacing: T.space.tight) {
-          Text(S.t("up.sync_what", ["n": app.workspace == nil ? 0 : 1])).font(T.small).foregroundStyle(T.p.text)
+          Text(S.t("up.sync_what")).font(T.small).foregroundStyle(T.p.text)
           if let workspace = app.workspace { Text(workspace.name).font(T.bodyBold).foregroundStyle(T.p.text) }
         }
       }
@@ -309,12 +309,12 @@ struct RestoreScreen: View {
   @Environment(Nav.self) private var nav
   @State private var picking = false
   @State private var error: String?
-  @State private var ready: (key: String, date: String, name: String)?
+  @State private var ready: (key: String, date: String, count: Int)?
 
   var body: some View {
     ScreenFrame(title: S.t("more.restore"), close: { nav.close() }, closeLabel: S.t("common.back")) {
       if let ready {
-        Text(S.t("restore.ready", ["date": Dates.medium(ready.date), "name": ready.name])).font(T.body).foregroundStyle(T.p.text)
+        Text(S.t("restore.ready", ["date": Dates.medium(ready.date), "n": ready.count])).font(T.body).foregroundStyle(T.p.text)
           .accessibilityIdentifier("restore.ready")
         OpenOlderButtons(key: ready.key, cancel: S.t("restore.keep"))
       } else {
@@ -327,7 +327,7 @@ struct RestoreScreen: View {
       let scoped = url.startAccessingSecurityScopedResource()
       defer { if scoped { url.stopAccessingSecurityScopedResource() } }
       switch app.restore(from: url) {
-      case let .ready(key, madeOn, name): error = nil; ready = (key, madeOn, name)
+      case let .ready(key, madeOn, _, count): error = nil; ready = (key, madeOn, count)
       case .failed(.tooBig): error = S.t("restore.too_big")
       case .failed(.bad): error = S.t("restore.bad")
       }
@@ -345,14 +345,27 @@ struct OlderWorkspacesScreen: View {
   var body: some View {
     ScreenFrame(title: S.t("more.older"), close: { nav.close() }, closeLabel: S.t("common.back")) {
       if let picked {
-        Text(row(picked)).font(T.bodyBold).foregroundStyle(T.p.text)
+        VStack(alignment: .leading, spacing: T.space.tight) {
+          Text(picked.name).font(T.bodyBold).foregroundStyle(T.p.text)
+          Text(line(picked)).font(T.small).foregroundStyle(T.p.secondText)
+        }
         OpenOlderButtons(key: picked.key, cancel: S.t("common.cancel")) { self.picked = nil }
       } else if rows.isEmpty {
         Text(S.t("more.copy_none")).font(T.small).foregroundStyle(T.p.secondText)
       } else {
         ForEach(rows) { r in
           Button { picked = r } label: {
-            HStack { Text(row(r)).font(T.body).foregroundStyle(T.p.text); Spacer(); Image(systemName: T.icon.chevronRight).foregroundStyle(T.p.main) }.frame(minHeight: T.size.touch)
+            HStack {
+              VStack(alignment: .leading, spacing: T.space.none) {
+                Text(r.name).font(T.bodyBold).foregroundStyle(T.p.text)
+                Text(line(r)).font(T.small).foregroundStyle(T.p.secondText)
+              }
+              Spacer()
+              Image(systemName: T.icon.chevronRight).foregroundStyle(T.p.main)
+            }
+            .frame(minHeight: T.size.touch)
+            // The whole row takes the tap, the space between the name and the arrow too.
+            .contentShape(Rectangle())
           }
           .buttonStyle(.plain).accessibilityIdentifier("older.\(r.key)")
         }
@@ -361,7 +374,7 @@ struct OlderWorkspacesScreen: View {
     .onAppear { rows = app.olderWorkspaces() }
   }
 
-  private func row(_ r: AppModel.OlderWorkspace) -> String { S.t("more.older_row", ["date": Dates.medium(String(r.date.prefix(10))), "name": r.name]) }
+  private func line(_ r: AppModel.OlderWorkspace) -> String { S.t("more.older_row", ["date": Dates.medium(String(r.date.prefix(10))), "n": r.count]) }
 }
 
 /// Opens the selected copy after saving the active workspace.

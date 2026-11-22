@@ -100,7 +100,7 @@ struct PreviewScreen: View {
   private var sync: some View {
     VStack(alignment: .leading, spacing: T.gap) {
       Text(S.t(app.consent.syncOn ? "up.sync_on" : "up.sync_off")).font(T.body)
-      Text(S.t("up.sync_what", ["n": app.workspace == nil ? 0 : 1])).font(T.small)
+      Text(S.t("up.sync_what")).font(T.small)
       if let workspace = app.workspace { Text(workspace.name).font(T.bodyBold) }
     }
     .foregroundStyle(T.p.text)

@@ -14,11 +14,11 @@ struct RestoreTests {
     try #require(app.startWorkspace(name: "Studio"))
     let original = try #require(app.workspace)
     let url = try #require(app.makeArchive())
-    guard case let .ready(key, date, name) = restored.restore(from: url) else {
+    guard case let .ready(key, date, name, count) = restored.restore(from: url) else {
       Issue.record("The copy could not be read")
       return
     }
-    #expect(name == original.name && date == app.today())
+    #expect(name == original.name && date == app.today() && count == 1)
     #expect(restored.workspace == nil)
     try #require(restored.openOlderWorkspace(key))
     #expect(restored.workspace?.name == original.name)
@@ -32,7 +32,7 @@ struct RestoreTests {
     defer { wire.fixture.cleanUp() }
     let url = try #require(wire.app.makeArchive())
     wire.rename("New studio")
-    guard case let .ready(key, _, _) = wire.app.restore(from: url) else {
+    guard case let .ready(key, _, _, _) = wire.app.restore(from: url) else {
       Issue.record("The copy could not be read")
       return
     }

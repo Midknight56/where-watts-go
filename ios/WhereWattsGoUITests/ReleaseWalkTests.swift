@@ -5,20 +5,10 @@ final class ReleaseWalkTests: XCTestCase {
   func testTourSetupHomeAndMore() throws {
     let app = XCUIApplication()
     continueAfterFailure = false
+    // A fresh data folder each run, so the walk starts at the tour on a used simulator too.
+    app.launchArguments = ["-fresh"]
     app.launch()
-
-    // Reset data when running the walk on an existing simulator install.
     let more = app.buttons["tab.more"]
-    if more.exists {
-      more.tap()
-      app.buttons["Delete my data"].tap()
-      let next = app.alerts.buttons["Next"]
-      XCTAssertTrue(next.waitForExistence(timeout: 5))
-      next.tap()
-      let delete = app.alerts.buttons["Delete"]
-      XCTAssertTrue(delete.waitForExistence(timeout: 5))
-      delete.tap()
-    }
 
     let skip = app.buttons["Skip"]
     if skip.waitForExistence(timeout: 5) { skip.tap() }

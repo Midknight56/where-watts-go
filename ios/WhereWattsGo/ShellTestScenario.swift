@@ -6,7 +6,7 @@ import SwiftUI
 /// Launch fixtures for XCUITest. Screens and controls still use the app's views and model actions.
 enum ShellTestScenario: String {
   case savedWorkspace, finishTour, cancelledLink, blockedLink, clashCard, accountWorkspace
-  case unknownSource, deviceSource, cloudSource
+  case unknownSource, deviceSource, cloudSource, topBars
 
   static var launched: Self? {
     guard Launch.fresh else { return nil }
@@ -31,7 +31,7 @@ enum ShellTestScenario: String {
       backend?.push(.answer("A short answer from the model.",
                             source: self == .deviceSource ? .onDevice : .inCloud,
                             model: self == .unknownSource ? "" : nil))
-    case .finishTour, .clashCard:
+    case .finishTour, .clashCard, .topBars:
       break
     }
     return app
@@ -48,6 +48,23 @@ enum ShellTestScenario: String {
         .clipped()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("test.clash.viewport")
+    case .topBars:
+      // The header with a long app name at iPhone SE and iPhone 17 Pro widths, and each chip alone at its ideal width.
+      VStack(alignment: .leading, spacing: T.gap) {
+        ForEach([375, 402], id: \.self) { width in
+          TopBar(title: "Count My Hours", showStatus: {}, openLedger: {})
+            .frame(width: CGFloat(width))
+            .clipped()
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("test.bar.\(width)")
+        }
+        HStack(spacing: T.gap) {
+          ChipView(text: app.signalWords, kind: .waiting, icon: "wifi.slash").fixedSize().accessibilityIdentifier("test.ideal.signal")
+          ChipView(text: app.syncWords, kind: .plain, icon: T.icon.sync).fixedSize().accessibilityIdentifier("test.ideal.sync")
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(T.p.background)
     case .finishTour:
       RootView().safeAreaInset(edge: .bottom) {
         if !app.prefs.tourDone {
