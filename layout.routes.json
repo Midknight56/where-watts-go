@@ -1,0 +1,66 @@
+{
+  "serve": {
+    "command": "npm --prefix web run preview:e2e",
+    "url": "http://127.0.0.1:4191"
+  },
+  "playwrightFrom": "web",
+  "waitFor": "main [data-screen], [role=dialog][data-screen]",
+  "settleMs": 400,
+  "a11yReportOnly": [],
+  "routes": [
+    {
+      "name": "S1 tour step 1",
+      "path": "/?fake=1#/tour"
+    },
+    {
+      "name": "S1 tour step 2",
+      "path": "/?fake=1#/tour",
+      "steps": [
+        {
+          "click": "button:has-text(\"Next\")"
+        }
+      ]
+    },
+    {
+      "name": "S1 tour step 3",
+      "path": "/?fake=1#/tour",
+      "steps": [
+        {
+          "click": "button:has-text(\"Next\")"
+        },
+        {
+          "click": "button:has-text(\"Next\")"
+        }
+      ]
+    },
+    {
+      "name": "Home",
+      "path": "/?fake=1#/home"
+    },
+    {
+      "name": "More",
+      "path": "/?fake=1#/more"
+    },
+    {
+      "name": "Model",
+      "path": "/?fake=1#/model"
+    },
+    {
+      "name": "Up",
+      "path": "/?fake=1#/up"
+    },
+    {
+      "name": "Ledger",
+      "path": "/?fake=1#/ledger"
+    },
+    {
+      "name": "About",
+      "path": "/?fake=1#/about"
+    },
+    {
+      "name": "Conflicts",
+      "path": "/?fake=1#/conflicts"
+    }
+  ],
+  "ignore": []
+}

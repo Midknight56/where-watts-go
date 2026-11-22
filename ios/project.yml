@@ -1,0 +1,116 @@
+name: WhereWattsGo
+options:
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  HybridKit:
+    path: Kit
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    exactVersion: 10.1.0
+targets:
+  WhereWattsGo:
+    type: application
+    platform: iOS
+    sources:
+      - path: WhereWattsGo
+      # shared/ goes in whole, as a folder, so every platform reads the same rule tables, schemas and prompts.
+      - path: ../shared
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.midknightltd.wherewattsgo
+        PRODUCT_NAME: Where Watts Go
+        PRODUCT_MODULE_NAME: WhereWattsGo
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Where Watts Go
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGNING_ALLOWED: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_ENTITLEMENTS: WhereWattsGo/WhereWattsGo.entitlements
+      configs:
+        Debug:
+          APP_ATTEST_ENVIRONMENT: development
+        # A release app is stripped: the debug map (object file paths, the empty test module's names) goes to the dSYM.
+        Release:
+          APP_ATTEST_ENVIRONMENT: production
+          DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+          DEPLOYMENT_POSTPROCESSING: YES
+          STRIP_INSTALLED_PRODUCT: YES
+          STRIP_STYLE: all
+          COPY_PHASE_STRIP: YES
+    dependencies:
+      - package: HybridKit
+        product: HybridKit
+      - package: HybridKit
+        product: HybridKitFirebase
+      # Only debug code imports the testing product (inside #if DEBUG); a release build has no scripted model.
+      - package: HybridKit
+        product: HybridKitTesting
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    postBuildScripts:
+      - name: Copy the Firebase config into the built app
+        script: sh "$SRCROOT/Kit/tools/copy-firebase-config.sh" where-watts-go
+        basedOnDependencyAnalysis: false
+      - name: Google sign in return address from the copied config
+        script: sh "$SRCROOT/tools/google-url-scheme.sh"
+        basedOnDependencyAnalysis: false
+  WhereWattsGoTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: WhereWattsGoTests
+    dependencies:
+      - target: WhereWattsGo
+      - package: HybridKit
+        product: HybridKitTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.midknightltd.wherewattsgo.tests
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Where Watts Go.app/Where Watts Go"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+  WhereWattsGoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: WhereWattsGoUITests
+    dependencies:
+      - target: WhereWattsGo
+      - package: HybridKit
+        product: HybridKitTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.midknightltd.wherewattsgo.uitests
+        SWIFT_VERSION: "6.0"
+        CODE_SIGNING_ALLOWED: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: WhereWattsGo
+schemes:
+  WhereWattsGo:
+    build:
+      targets:
+        WhereWattsGo: all
+        WhereWattsGoTests: [test]
+        WhereWattsGoUITests: [test]
+    test:
+      targets:
+        - WhereWattsGoTests
+        - WhereWattsGoUITests
