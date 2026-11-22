@@ -1,0 +1,233 @@
+import SwiftUI
+import WhereWattsGoLogic
+
+struct WattsAddThing: View {
+  private enum Entry { case type, typical, photo }
+  private struct Citation: Identifiable {
+    let id = UUID()
+    let source: TypicalSource
+    let quote: String
+  }
+  @Environment(AppModel.self) private var app
+  @Environment(WattsNavigation.self) private var nav
+  @State private var entry: Entry?
+  @State private var form = WattsThingInput()
+  @State private var label = ""
+  @State private var warning: String?
+  @State private var flag = false
+  @State private var photo: Data?
+  @State private var citation: Citation?
+  @State private var review: WattsPhotoPreview?
+  @State private var confirmPhotoText = false
+  @State private var busy = false
+
+  private var typical: Typical? {
+    #if DEBUG
+    if let url = WattsDebug.typicalURL { return app.wattsRules.typical(at: url) }
+    #endif
+    return app.wattsRules.typical()
+  }
+
+  private var canReadText: Bool { app.ai.gate.isReady || app.online && app.wattsCloudBlock(label) == nil }
+
+  var body: some View {
+    let table = typical
+    let rows = table?.typicalRows() ?? []
+    let strings = app.wattsRules.domain?.strings
+    WattsPage(title: S.t("thing_add_title"), id: "S04", close: back) {
+      switch entry {
+      case nil: choose(hasTypical: !rows.isEmpty && strings != nil)
+      case .typical:
+        if let table, let strings { typicalList(rows, table: table, strings: strings) }
+      case .photo:
+        WattsPhotoControls { data in
+          review = WattsPhotoPreview(bytes: data)
+        }
+      case .type: fields
+      }
+    }
+    .sheet(item: $citation) { item in
+      if let strings {
+        WattsPage(title: strings.typicalSource, id: "S04.source", close: { citation = nil }) {
+          WattsCard { WattsTypicalCitation(source: item.source, quote: item.quote) }
+        }
+      }
+    }
+    .sheet(item: $review) { preview in
+      WattsPhotoReview(purpose: .label, bytes: preview.bytes) { yes in
+        review = nil
+        entry = .type
+        if yes {
+          photo = preview.bytes
+          Task { await readPhoto(preview.bytes) }
+        }
+      }
+    }
+  }
+
+  private func choose(hasTypical: Bool) -> some View {
+    VStack(alignment: .leading, spacing: T.gap) {
+      if app.wattsCanUsePhoto {
+        WattsAction(key: "label_photo", id: "S04.photo", style: .main, action: choosePhoto)
+      }
+      WattsAction(key: "label_type", id: "S04.type", style: app.wattsCanUsePhoto ? .second : .main) { entry = .type }
+      if hasTypical {
+        WattsAction(key: "label_typical", id: "S04.typical") { entry = .typical }
+      }
+      if !app.ai.gate.isReady {
+        WattsMessage(key: hasTypical ? "label_no_model" : "label_type_only")
+      }
+    }
+  }
+
+  @ViewBuilder private func typicalList(_ rows: [TypicalRow], table: Typical, strings: DomainStrings) -> some View {
+    if let header = table.typicalHeader(strings: strings) {
+      VStack(alignment: .leading, spacing: T.space.none) {
+        Text(header)
+          .font(T.small)
+          .foregroundStyle(T.p.secondText)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("S04.source.header")
+        if let mainRow = rows.first(where: { table.typicalCard($0.id, strings: strings)?.source == nil }),
+           let mainSource = table.source(for: mainRow) {
+          Button(strings.typicalSource) { citation = Citation(source: mainSource, quote: mainRow.quote) }
+            .font(T.small)
+            .buttonStyle(TextLinkButtonStyle(alignment: .topLeading))
+            .accessibilityIdentifier("S04.source.main")
+        }
+      }
+    }
+    LazyVStack(spacing: T.space.tight) {
+      ForEach(rows) { row in
+        if let card = table.typicalCard(row.id, strings: strings) {
+          VStack(alignment: .leading, spacing: T.space.none) {
+            Button {
+              if let value = table.pickTypical(row.id) { pick(value) }
+            } label: {
+              VStack(alignment: .leading, spacing: T.space.none) {
+                HStack(alignment: .firstTextBaseline, spacing: T.space.tight) {
+                  Text(card.name).font(T.bodyBold)
+                  Text(card.watts).font(T.small)
+                }
+                if let hours = card.hours { Text(hours).font(T.small) }
+              }
+              .padding(.horizontal, T.gap)
+              .padding(.top, T.space.tight)
+              // A source row sits right under the hours line; its own tap frame gives the card its bottom space.
+              .padding(.bottom, card.source == nil ? T.space.tight : T.space.none)
+              .frame(maxWidth: .infinity, minHeight: T.size.touch, alignment: .leading)
+              .multilineTextAlignment(.leading)
+              .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("S04.typical.\(row.id)")
+            if let source = card.source {
+              Button {
+                if let source = table.source(for: row) { citation = Citation(source: source, quote: row.quote) }
+              } label: {
+                Text(source).font(T.small)
+              }
+              .buttonStyle(TextLinkButtonStyle(alignment: .topLeading))
+              .accessibilityIdentifier("S04.source.\(row.id)")
+              .padding(.horizontal, T.gap)
+              .frame(maxWidth: .infinity, alignment: .leading)
+            }
+          }
+          .background(T.p.surface, in: RoundedRectangle(cornerRadius: T.radius.card))
+        }
+      }
+    }
+  }
+
+  private var fields: some View {
+    Group {
+      if canReadText || confirmPhotoText {
+        WattsEditor(key: confirmPhotoText ? "label_text_confirm" : "label_type", id: "S04.label", text: $label)
+        WattsAction(key: confirmPhotoText ? "confirm" : "read_label", id: "S04.read",
+                    held: label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy) {
+          wattsDismissKeyboard()
+          confirmPhotoText = false
+          Task { await readLabel() }
+        }
+      }
+      if busy { ReadingMark(word: S.t("common.reading")) }
+      if let warning { WattsMessage(key: warning, warning: true) }
+      if flag { WattsMessage(key: "check_label", warning: true) }
+      WattsThingForm(prefix: "S04", input: $form)
+      WattsAction(key: "save", id: "S04.save", style: .main, held: busy, action: save)
+    }
+  }
+
+  private func pick(_ value: TypicalPick) {
+    let draft = WattsThing(name: value.name, watts: value.watts, volts: value.volts, amps: value.amps,
+                           kwhPerYear: value.kwhPerYear, quotes: value.quotes, source: .typical)
+    form = WattsThingInput(draft)
+    form.hours = value.hoursPerDay.map(WattsFormat.input) ?? ""
+    form.duty = ""
+    entry = .type
+  }
+
+  private func choosePhoto() {
+    #if DEBUG
+    if Launch.value("-watts") == "S04.photo", let bytes = WattsDebug.photo {
+      review = WattsPhotoPreview(bytes: bytes)
+      return
+    }
+    #endif
+    entry = .photo
+  }
+
+  private func back() {
+    guard !busy else { return }
+    guard entry != nil else { nav.back(); return }
+    entry = nil
+    photo = nil
+    confirmPhotoText = false
+    warning = nil
+    flag = false
+  }
+
+  private func readPhoto(_ bytes: Data) async {
+    busy = true
+    defer { busy = false }
+    if let model = await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes, approved: true),
+       let read = checkLabelText(model.text, confirmed: true) {
+      label = read
+      confirmPhotoText = true
+      warning = nil
+    } else {
+      warning = "photo.error"
+      photo = nil
+    }
+  }
+
+  private func readLabel() async {
+    busy = true
+    defer { busy = false }
+    guard let answer = await app.readWattsLabel(label) else {
+      warning = "no_model_label"
+      return
+    }
+    let facts = answer.value.facts
+    if facts.watts == nil && facts.kwhPerYear == nil && (facts.volts == nil || facts.amps == nil) {
+      warning = answer.value.refused.isEmpty ? "no_model_label" : "label_value_refused"
+    } else {
+      warning = answer.value.refused.isEmpty ? nil : "label_value_refused"
+    }
+    flag = answer.value.flag != nil
+    form.use(facts, side: answer.side)
+  }
+
+  private func save() {
+    wattsDismissKeyboard()
+    guard !confirmPhotoText, let record = form.record(rules: app.wattsRules) else {
+      warning = "required_fields"
+      return
+    }
+    if app.saveWattsThing(record, photo: photo) {
+      nav.replace(.thing(record.id))
+    } else {
+      warning = app.wattsThings.count >= (app.config.string("things_max").flatMap(Int.init) ?? 60) ? "thing_limit" : "err.save"
+    }
+  }
+}

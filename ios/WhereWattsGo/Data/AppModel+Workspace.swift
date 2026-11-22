@@ -12,11 +12,11 @@ extension AppModel {
   }
 
   @discardableResult
-  func startWorkspace(name: String) -> Bool {
+  func startWorkspace(name: String, currency: String? = nil) -> Bool {
     guard !accountSwitching, !deletingData, !storeUnreadable else { return false }
     let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
     let stamp = Dates.stamp()
-    let workspace = Workspace(id: Self.workspaceId, name: name, createdAt: stamp, updatedAt: stamp)
+    let workspace = Workspace(id: Self.workspaceId, name: name, createdAt: stamp, updatedAt: stamp, currency: currency)
     do {
       guard try store.insert(workspace, kind: "workspace", id: workspace.id) else { return false }
       reload()

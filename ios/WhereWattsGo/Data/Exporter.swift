@@ -24,11 +24,13 @@ enum Exporter {
 extension AppModel {
   func copyJSON() -> JSONValue? {
     guard let record = store.records["workspace/\(Self.workspaceId)"], validWorkspace(record) else { return nil }
-    return .object([
+    var copy: [String: JSONValue] = [
       "format": .string(Exporter.format), "version": .number(1),
       "app_version": .string(AppInfo.version), "made_on": .string(today()),
       "workspace": record,
-    ])
+    ]
+    copy["power_records"] = wattsArchiveRecords
+    return .object(copy)
   }
 
   func makeArchive() -> URL? {

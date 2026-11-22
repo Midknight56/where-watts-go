@@ -1,0 +1,137 @@
+import SwiftUI
+import WhereWattsGoLogic
+
+struct WattsMeter: View {
+  @Environment(AppModel.self) private var app
+  @State private var editing = false
+  @State private var existing: WattsReading?
+  @State private var date = ""
+  @State private var input = ""
+  @State private var photo: Data?
+  @State private var review: WattsPhotoPreview?
+  @State private var pickPhoto = false
+  @State private var busy = false
+  @State private var warning: String?
+  @State private var confirmDelete = false
+  @State private var confirmedValue: Reading?
+
+  var body: some View {
+    let readings = app.wattsReadings
+    let table = app.wattsRules.domain.flatMap { try? formatReadingsTable(readings.map(\.reading), strings: $0.strings) }
+    let lines = table?.split(separator: "\n").map(String.init) ?? []
+    WattsPage(title: S.t("meter_title"), id: "S10") {
+      if readings.isEmpty { WattsMessage(key: "meter_first") }
+      if !editing {
+        HStack(spacing: T.gap) {
+          if app.wattsCanUsePhoto {
+            WattsAction(key: "meter_snap", id: "S10.photo") { pickPhoto.toggle() }
+          }
+          WattsAction(key: "meter_type", id: "S10.type", style: .main) { start() }
+        }
+      }
+      if pickPhoto { WattsPhotoControls { data in review = WattsPhotoPreview(bytes: data) } }
+      if busy { ReadingMark(word: S.t("common.reading")) }
+      if let warning { WattsMessage(key: warning, warning: true) }
+      if editing { fields }
+      ForEach(Array(zip(readings, lines)), id: \.0.id) { reading, line in
+        WattsCard {
+          WattsRow(title: line, action: { start(reading) })
+          if let before = readings.first(where: { $0.at < reading.at }),
+             let perDay = meterUse(reading.reading, last: before.reading).perDay {
+            WattsMessage(key: meterUse(reading.reading, last: before.reading).flag == nil ? "meter_use" : "check_reading")
+            Text(S.t("day_kwh", ["kwh": WattsFormat.number(perDay)])).font(T.moneySmall)
+          }
+        }
+      }
+    }
+    .sheet(item: $review) { preview in
+      WattsPhotoReview(purpose: .meter, bytes: preview.bytes) { yes in
+        review = nil
+        start()
+        if yes {
+          photo = preview.bytes
+          Task { await read(preview.bytes) }
+        }
+      }
+    }
+    .confirmationDialog(S.t("common.delete"), isPresented: $confirmDelete, titleVisibility: .visible) {
+      Button(S.t("common.delete"), role: .destructive) {
+        if let existing, app.deleteWattsRecord("reading", existing.id) { reset() }
+        else { warning = "err.save" }
+      }
+    }
+  }
+
+  private var fields: some View {
+    Group {
+      WattsField(key: "meter_date", id: "S10.date", text: $date, hint: "date_hint", keyboard: .numbersAndPunctuation)
+      WattsField(key: "meter_value", id: "S10.value", text: $input, keyboard: .decimalPad)
+      if let existing, let bytes = app.wattsPhoto("reading", existing.id), let image = UIImage(data: bytes) {
+        Image(uiImage: image).resizable().scaledToFit()
+          .frame(maxHeight: T.size.photoPreview).accessibilityLabel(S.t("photo.added_label"))
+      }
+      WattsAction(key: "common.save", id: "S10.save", style: .main, held: busy, action: save)
+      WattsAction(key: "common.cancel", id: "S10.cancel", action: reset)
+      if existing != nil {
+        WattsAction(key: "common.delete", id: "S10.delete", style: .danger) { confirmDelete = true }
+      }
+    }
+  }
+
+  private func start(_ reading: WattsReading? = nil) {
+    reset()
+    existing = reading
+    date = reading.map { String($0.at.prefix(10)) } ?? app.today()
+    input = reading.map { WattsFormat.input($0.value) } ?? ""
+    editing = true
+  }
+
+  private func reset() {
+    warning = nil
+    existing = nil
+    photo = nil
+    editing = false
+    pickPhoto = false
+    confirmedValue = nil
+  }
+
+  private func read(_ bytes: Data) async {
+    busy = true
+    defer { busy = false }
+    guard let answer = await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes, approved: true) else {
+      warning = "photo.error"; photo = nil; return
+    }
+    let checked = checkMeter(digits: answer.digits, at: date, last: app.wattsReadings.first?.reading)
+    guard checked.ok else {
+      warning = checked.reason == .lower ? "meter_lower" : "check_reading"
+      photo = nil
+      return
+    }
+    input = answer.digits
+    warning = checked.flag == nil ? "verify_photo" : "check_reading"
+  }
+
+  private func save() {
+    wattsDismissKeyboard()
+    guard isCalendarDate(date), let value = WattsFormat.parse(input), value >= 0 else {
+      warning = "required_fields"; return
+    }
+    let others = app.wattsReadings.filter { $0.id != existing?.id }
+    let last = existing == nil ? others.first : others.first { $0.at < date }
+    let reading = Reading(at: date, value: value)
+    let check = meterUse(reading, last: last?.reading)
+    guard check.ok else {
+      warning = check.reason == .lower ? "meter_lower" : "check_reading"
+      return
+    }
+    if check.flag != nil && confirmedValue != reading {
+      warning = "check_reading"
+      confirmedValue = reading
+      return
+    }
+    let record = WattsReading(id: existing?.id ?? Dates.newId(), at: date, value: value,
+                              source: photo != nil || existing?.source == .photo ? .photo : .typed)
+    if app.saveWattsReading(record, photo: photo) { reset() }
+    else { warning = "check_reading" }
+  }
+}

@@ -72,14 +72,23 @@ struct TopBar: View {
 }
 
 enum MainTab: String, CaseIterable, Identifiable {
-  case home, more
+  case home, bills, meter, more
   var id: String { rawValue }
 
-  var title: String { S.t("tab.\(rawValue.lowercased())") }
+  var title: String {
+    switch self {
+    case .home: S.t("tab.home")
+    case .bills: S.t("bills_title")
+    case .meter: S.t("meter_tab")
+    case .more: S.t("tab.more")
+    }
+  }
 
   var icon: String {
     switch self {
     case .home: T.icon.tabHome
+    case .bills: T.billIcon
+    case .meter: T.meterIcon
     case .more: T.icon.tabMore
     }
   }

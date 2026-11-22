@@ -34,11 +34,34 @@ struct Palette {
     waiting: Color(hex: 0xF2D9A0), waitingText: Color(hex: 0x0B2233),
     error: Color(hex: 0xFF9A8F), heroFill: Color(hex: 0x2C6480),
     buttonShadow: Color.black.opacity(0.35))
+
+  static let copperWire = Palette(
+    dark: false,
+    background: Color(hex: 0xF7F5F0), surface: Color(hex: 0xFFFDF8), raised: Color(hex: 0xEDE8DD),
+    text: Color(hex: 0x1E2422), secondText: Color(hex: 0x505C54),
+    line: Color(hex: 0xCABFAF), main: Color(hex: 0x973E1C), mainText: Color(hex: 0xFFFDF8),
+    deviceChip: Color(hex: 0x286247), deviceChipText: Color(hex: 0xFFFDF8),
+    cloudChip: Color(hex: 0x355C6C), cloudChipText: Color(hex: 0xFFFDF8),
+    waiting: Color(hex: 0x754310), waitingText: Color(hex: 0xFFFDF8),
+    error: Color(hex: 0x9E362B), heroFill: Color(hex: 0xF1E6D4),
+    buttonShadow: Color(hex: 0x6A311B))
 }
 
 /// Type, shape and spacing. Atkinson Hyperlegible Next for words, JetBrains Mono for money, byte counts and dates.
 enum T {
-  static let p = Palette.shell
+  static let p = Palette.copperWire
+  static let copper = Color(hex: 0xC0622B)
+  static let savingGreen = Color(hex: 0x1C8C5E)
+  static let unexplained = Color(hex: 0xC8C7C0)
+  static let sliceColors = [copper, Color(hex: 0xA7472C), Color(hex: 0x805B47),
+                            Color(hex: 0x477875), Color(hex: 0x747C51)]
+  static let wireWidth: CGFloat = 31
+  static let wireMax: CGFloat = 8
+  static let barHeight: CGFloat = 20
+  static let wattsEditor: CGFloat = 104
+  static let meterIcon = "gauge.with.dots.needle.33percent"
+  static let billIcon = "doc.text"
+  static let wattsDisclosure = "chevron.right"
 
   static let edge: CGFloat = 16
   static let gap: CGFloat = 12

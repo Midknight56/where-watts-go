@@ -9,6 +9,7 @@ final class ScreenTests: XCTestCase {
     let error = app.staticTexts["more.link_cancelled"]
     XCTAssertTrue(error.waitForExistence(timeout: 5))
     XCTAssertEqual(error.label, "Google sign in did not finish. Try again.")
+    checkScreenDates(app)
   }
 
   func testTheGoogleLinkErrorLineRendersThePopupInstructions() {
@@ -18,6 +19,7 @@ final class ScreenTests: XCTestCase {
     let error = app.staticTexts["more.link_blocked"]
     XCTAssertTrue(error.waitForExistence(timeout: 5))
     XCTAssertEqual(error.label, "Your browser closed the Google window. Allow popups for this site, then try again.")
+    checkScreenDates(app)
   }
 
   func testASavedWorkspaceOpensHomeEvenWhenTheTourIsUnfinished() {
@@ -41,6 +43,7 @@ final class ScreenTests: XCTestCase {
     let app = launch("-offline", "-uiTest", "clashCard", "-AppleLocale", "en_US")
     let viewport = app.descendants(matching: .any)["test.clash.viewport"]
     XCTAssertTrue(viewport.waitForExistence(timeout: 5))
+    checkScreenDates(app)
     let bounds = viewport.frame
     XCTAssertEqual(bounds.width, 320, accuracy: 1)
     XCTAssertEqual(bounds.height, 568, accuracy: 1)
@@ -73,6 +76,7 @@ final class ScreenTests: XCTestCase {
     app.buttons["more.link_google"].tap()
     let useAccount = app.buttons.matching(NSPredicate(format: "label == %@", "Use account workspace")).firstMatch
     XCTAssertTrue(useAccount.waitForExistence(timeout: 5))
+    checkScreenDates(app)
     useAccount.tap()
     XCTAssertTrue(useAccount.waitForNonExistence(timeout: 5))
     app.buttons["tab.home"].tap()
@@ -86,7 +90,9 @@ final class ScreenTests: XCTestCase {
     XCTAssertTrue(row.exists)
     XCTAssertTrue(row.label.contains("This device's studio"))
     XCTAssertTrue(row.label.contains("1 record"), row.label)
+    checkScreenDates(app)
     row.tap()
+    checkScreenDates(app)
     app.buttons["restore.open"].tap()
 
     assertHome(app, workspace: "This device's studio")
@@ -117,6 +123,7 @@ final class ScreenTests: XCTestCase {
     let explanation = "Your workspace stays on this device unless you enable sync. You can review model sends in What goes up and remove your data from More."
     let body = app.staticTexts.matching(NSPredicate(format: "label == %@", explanation)).firstMatch
     XCTAssertTrue(body.exists)
+    checkScreenDates(app)
   }
 
   func testTheStatusChipSaysOfflineWithNoSignal() {
@@ -192,6 +199,7 @@ final class ScreenTests: XCTestCase {
     let app = XCUIApplication()
     app.launchArguments = ["-fresh", "-fakeModel"] + flags
     app.launch()
+    checkScreenDates(app)
     return app
   }
 
@@ -200,6 +208,7 @@ final class ScreenTests: XCTestCase {
     let home = app.buttons["tab.home"]
     XCTAssertEqual(home.label, "Home", file: file, line: line)
     XCTAssertTrue(home.isSelected, file: file, line: line)
+    checkScreenDates(app)
   }
 
   private func runModelProbe(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -209,5 +218,6 @@ final class ScreenTests: XCTestCase {
     let answer = app.staticTexts["gate.result"]
     XCTAssertTrue(answer.waitForExistence(timeout: 5), file: file, line: line)
     XCTAssertEqual(answer.label, "A short answer from the model.", file: file, line: line)
+    checkScreenDates(app)
   }
 }

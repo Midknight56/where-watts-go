@@ -1,0 +1,163 @@
+import Foundation
+import HybridKit
+import WhereWattsGoLogic
+#if DEBUG
+import HybridKitTesting
+#endif
+
+nonisolated enum WattsFeature: String, Sendable {
+  case labelPhoto = "F1_label_photo"
+  case label = "F2_label"
+  case hours = "F3_hours"
+  case bill = "F4_bill"
+  case meter = "F5_meter"
+  case rates = "F6_rates"
+  case cuts = "F7_cuts"
+  case note = "F8_note"
+
+  var prompt: String { rawValue.lowercased() }
+  var schema: String { self == .labelPhoto ? "f1_label_text.schema.json" : "\(prompt).schema.json" }
+
+  var mode: InferenceMode {
+    switch self {
+    case .labelPhoto, .meter, .rates: .onlyInCloud
+    case .label, .hours: .preferOnDevice
+    case .bill: .onlyOnDevice
+    case .cuts, .note: .preferInCloud
+    }
+  }
+}
+
+nonisolated enum WattsPhotoPurpose: Sendable {
+  case label, meter
+  var feature: WattsFeature { self == .label ? .labelPhoto : .meter }
+  var title: String { self == .label ? S.t("label_photo_review") : S.t("meter_photo_review") }
+}
+
+nonisolated struct WattsLabelPhotoAnswer: Decodable, Sendable { let text: String }
+nonisolated struct WattsMeterPhotoAnswer: Decodable, Sendable { let digits: String }
+nonisolated struct WattsHoursAnswer: Decodable, Sendable { let items: [HoursItem] }
+nonisolated struct WattsRatesAnswer: Decodable, Sendable { let cards: [RateCard] }
+nonisolated struct WattsCutsAnswer: Decodable, Sendable { let cuts: [CutText] }
+nonisolated struct WattsModelAnswer<Value: Sendable>: Sendable {
+  let value: Value
+  let side: WattsThing.Side
+}
+
+extension AppModel {
+  var wattsCanUsePhoto: Bool {
+    let key = "iphone_photo_cloud"
+    let enabled = config.string(key) == nil || config.bool(key)
+    return enabled && online && wattsCloudBlock("") == nil
+  }
+
+  func wattsCloudBlock(_ text: String) -> String? {
+    if wattsPrivateDataHits(text) { return S.t("up.personal") }
+    return cloudBlock(text: text)
+  }
+
+  func readWattsPhoto<Value: Decodable & Sendable>(_ type: Value.Type, purpose: WattsPhotoPurpose,
+                                                 bytes: Data, approved: Bool) async -> Value? {
+    guard approved, !bytes.isEmpty, wattsCanUsePhoto else { return nil }
+    let result = await wattsAnswer(type, feature: purpose.feature, files: [FilePart(mimeType: "image/jpeg", data: bytes)])
+    return try? result.get().value
+  }
+
+  func readWattsLabel(_ text: String) async -> WattsModelAnswer<LabelCheck>? {
+    guard let domain = wattsRules.domain else { return nil }
+    let result = await wattsAnswer(LabelAnswer.self, feature: .label, vars: cloudLabelTextBody(text))
+    guard let answer = try? result.get() else { return nil }
+    return WattsModelAnswer(value: checkLabel(text: text, answer: answer.value, limits: domain.wattLimits), side: answer.side)
+  }
+
+  func readWattsHours(_ line: String, things: [WattsThing]) async -> HoursMatch? {
+    let names = things.map(\.name)
+    let result = await wattsAnswer(WattsHoursAnswer.self, feature: .hours,
+                                   vars: ["line": line, "thing_names": WattsJSON.text(names) ?? "[]"])
+    guard let answer = try? result.get() else { return nil }
+    return matchHours(answer.value.items, names: names)
+  }
+
+  func readWattsBill(_ text: String) async -> BillCheck? {
+    let result = await wattsAnswer(BillAnswer.self, feature: .bill, vars: ["text": text])
+    guard let answer = try? result.get() else { return nil }
+    return checkBill(text: text, answer: answer.value)
+  }
+
+  func wordWattsCuts(_ names: [String]) async -> [CutText] {
+    let body = cloudCutsBody(thingNames: names)
+    let result = await wattsAnswer(WattsCutsAnswer.self, feature: .cuts,
+                                   vars: ["thing_names": WattsJSON.text(body.thingNames) ?? "[]"])
+    return (try? result.get().value.cuts) ?? []
+  }
+
+  func wordWattsNote(_ kind: NoteCase) async -> NoteText? {
+    let result = await wattsAnswer(NoteText.self, feature: .note, vars: cloudNoteBody(kind: kind))
+    return try? result.get().value
+  }
+
+  func wattsAnswer<Value: Decodable & Sendable>(_ type: Value.Type, feature: WattsFeature,
+                                                vars: [String: String] = [:], files: [FilePart] = [],
+                                                model: String? = nil) async -> Result<WattsModelAnswer<Value>, HybridError> {
+    guard !accountSwitching, !deletingData,
+          let schema = guards[feature.schema],
+          let template = try? String(contentsOf: shared.appending(path: "prompts/\(feature.prompt).txt"), encoding: .utf8) else {
+      return .failure(HybridError(.badRequest))
+    }
+    let prompt = Sentences.fill(template, vars) + "\n\n" + schema.schema.serialized()
+    let canSend = feature.mode != .onlyOnDevice && wattsCloudBlock(vars.values.joined(separator: "\n")) == nil
+    let models = canSend ? model.map { [$0] } ?? config.modelList(ModelLists.lightKey) : []
+    let spec = FeatureSpec(id: feature.rawValue, mode: feature.mode, cloudModels: models,
+                           deviceAnswerTokens: 768, deviceAfterCloud: feature.mode != .preferInCloud)
+    if case let .success(route) = ai.router.plan(spec) {
+      if let name = route.cloudModel {
+        let shown = files.isEmpty ? prompt : S.t("up.exact_picture")
+        guard recordSend(SendRequest(feature: feature.rawValue, title: feature.rawValue, modelName: name, text: shown)) else {
+          return .failure(HybridError(.cloudOff))
+        }
+      }
+      #if DEBUG
+      if ai.autoScript, let fake = ai.backend as? FakeBackend {
+        let answer = WattsDebug.answer(feature, vars: vars)
+        fake.push(.answer(answer, source: route.startsOnDevice ? .onDevice : .inCloud))
+      }
+      #endif
+    }
+
+    let result = await ai.router.run(spec, prompt: prompt, files: files) { text in
+      guard let data = WattsJSON.answerData(text), let payload = try? JSONValue(data: data),
+            schema.validate(payload).isEmpty, (try? JSONDecoder().decode(type, from: data)) != nil else {
+        return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
+      }
+      return .pass
+    }
+    await refreshLedger()
+    switch result {
+    case let .answer(answer):
+      guard let data = WattsJSON.answerData(answer.value), let value = try? JSONDecoder().decode(type, from: data) else {
+        return .failure(HybridError(.badOutput))
+      }
+      let side: WattsThing.Side = !answer.sourceReported ? .none : (answer.source == .onDevice ? .device : .cloud)
+      return .success(WattsModelAnswer(value: value, side: side))
+    case let .failed(kind, details):
+      return .failure(HybridError(kind, details))
+    }
+  }
+}
+
+nonisolated enum WattsJSON {
+  static func text(_ value: some Encodable) -> String? {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) }
+  }
+
+  static func answerData(_ value: String) -> Data? {
+    let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.hasPrefix("{"), text.hasSuffix("}") { return Data(text.utf8) }
+    if text.hasPrefix("```"), text.hasSuffix("```"), let first = text.firstIndex(of: "\n") {
+      return Data(text[text.index(after: first)..<text.index(text.endIndex, offsetBy: -3)].utf8)
+    }
+    return nil
+  }
+}

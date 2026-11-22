@@ -1,0 +1,140 @@
+import SwiftUI
+import WhereWattsGoLogic
+
+struct WattsHours: View {
+  var dutyOnly = false
+  @Environment(AppModel.self) private var app
+  @Environment(WattsNavigation.self) private var nav
+  @State private var line = ""
+  @State private var busy = false
+  @State private var failed = false
+  @State private var proposals: [HoursItem] = []
+  @State private var picks: [HoursItem] = []
+  @State private var confirmed: Set<Int> = []
+
+  private var canRead: Bool { app.ai.gate.isReady || (app.online && app.wattsCloudBlock(line) == nil) }
+
+  var body: some View {
+    WattsPage(title: S.t(dutyOnly ? "fix_percent" : "hours_title"), id: "S06", close: nav.back) {
+      if !dutyOnly && canRead && !app.wattsThings.isEmpty {
+        WattsField(key: "hours_title", id: "S06.line", text: $line, hint: "hours_example")
+        WattsAction(key: "read_hours", id: "S06.read", style: .main, held: busy || line.isEmpty) {
+          wattsDismissKeyboard()
+          Task { await read() }
+        }
+        if busy { ReadingMark(word: S.t("common.reading")) }
+        suggestions
+      }
+      if !dutyOnly { WattsMessage(key: "hours_typed_fallback") }
+      if failed { WattsMessage(key: "err.save", warning: true) }
+      ForEach(app.wattsThings) { thing in
+        WattsUseSlider(thing: thing, dutyOnly: dutyOnly) { value in
+          var update = thing
+          if dutyOnly { update.dutyPercent = value }
+          else { update.hoursPerDay = value }
+          failed = !app.saveWattsThing(update)
+        }
+      }
+      if app.wattsThings.isEmpty { WattsMessage(key: "no_things") }
+    }
+  }
+
+  private var suggestions: some View {
+    Group {
+      ForEach(Array(proposals.enumerated()), id: \.offset) { index, item in
+        let choices = app.wattsThings.filter { $0.name == item.thingName }
+        if choices.count == 1, let thing = choices.first {
+          WattsCard {
+            Text(item.thingName).font(T.bodyBold)
+            Text(S.t("hour_value", ["hours": WattsFormat.number(item.hoursPerDay)])).font(T.moneyBody)
+            confirmationChip(item, thing: thing, index: index)
+          }
+        } else {
+          selection(item, index: index)
+        }
+      }
+      ForEach(Array(picks.enumerated()), id: \.offset) { index, item in
+        selection(item, index: proposals.count + index)
+      }
+    }
+  }
+
+  private func confirmationChip(_ item: HoursItem, thing: WattsThing, index: Int) -> some View {
+    let done = confirmed.contains(index)
+    let shape = RoundedRectangle(cornerRadius: T.radius.card)
+    return Button {
+      use(item, on: thing, index: index)
+    } label: {
+      Text(S.t(done ? "common.done" : "confirm"))
+        .contentTransition(.identity)
+        .font(T.button)
+        .foregroundStyle(T.p.text)
+        .padding(T.pad)
+        .frame(maxWidth: .infinity, minHeight: T.buttonHeight)
+        .background(done ? T.p.raised : T.p.surface, in: shape)
+        .overlay { shape.strokeBorder(T.p.line, lineWidth: T.stroke.edge).allowsHitTesting(false) }
+        .contentShape(shape)
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("S06.confirm.\(index)")
+    .disabled(done)
+    .transaction {
+      $0.animation = nil
+      $0.disablesAnimations = true
+    }
+  }
+
+  private func selection(_ item: HoursItem, index: Int) -> some View {
+    WattsCard {
+      Text(item.thingName).font(T.bodyBold)
+      Text(S.t("hour_value", ["hours": WattsFormat.number(item.hoursPerDay)]))
+      Menu(S.t(confirmed.contains(index) ? "common.done" : "hours_pick")) {
+        ForEach(app.wattsThings) { thing in
+          Button(thing.name) { use(item, on: thing, index: index) }
+        }
+      }
+      .disabled(confirmed.contains(index))
+    }
+  }
+
+  private func read() async {
+    busy = true
+    defer { busy = false }
+    let match = await app.readWattsHours(line, things: app.wattsThings)
+    proposals = match?.matched ?? []
+    picks = match?.pick ?? []
+    confirmed = []
+  }
+
+  private func use(_ item: HoursItem, on thing: WattsThing, index: Int) {
+    var updated = thing
+    updated.hoursPerDay = item.hoursPerDay
+    if app.saveWattsThing(updated) { confirmed.insert(index); failed = false }
+    else { failed = true }
+  }
+}
+
+private struct WattsUseSlider: View {
+  let thing: WattsThing
+  let dutyOnly: Bool
+  let save: (Double) -> Void
+  @State private var draft: Double?
+
+  var body: some View {
+    let value = draft ?? (dutyOnly ? thing.dutyPercent : thing.hoursPerDay)
+    WattsCard {
+      HStack {
+        Text(thing.name).font(T.bodyBold)
+        Spacer()
+        Text(S.t(dutyOnly ? "percent_value" : "hour_value",
+                 dutyOnly ? ["percent": WattsFormat.number(value)] : ["hours": WattsFormat.number(value)]))
+          .font(T.moneyBody)
+      }
+      Slider(value: Binding(get: { value }, set: { draft = $0 }), in: dutyOnly ? 1...100 : 0...24, step: dutyOnly ? 1 : 0.25) {
+        Text(S.t(dutyOnly ? "duty_percent" : "hours_per_day"))
+      } onEditingChanged: { editing in
+        if !editing, let draft { save(draft); self.draft = nil }
+      }
+    }
+  }
+}

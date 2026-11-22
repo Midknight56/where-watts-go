@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 @testable import WhereWattsGo
 
-/// Palette values retained from the shell's starting theme.
+/// Palette values defined for the power bill screens.
 @MainActor
 struct ThemeTests {
   static func hex(_ c: Color) -> UInt32 {
@@ -12,14 +12,15 @@ struct ThemeTests {
     return (UInt32((r * 255).rounded()) << 16) | (UInt32((g * 255).rounded()) << 8) | UInt32((b * 255).rounded())
   }
 
-  @Test func paletteMatchesTheShellTokens() {
+  @Test func paletteMatchesTheCopperWireTokens() {
     let p = T.p
     let expected: [(Color, UInt32)] = [
-      (p.background, 0x0B2233), (p.surface, 0x12384C), (p.raised, 0x1A4A62),
-      (p.text, 0xF3FAFF), (p.secondText, 0xB8D3E0), (p.line, 0x2C6480),
-      (p.main, 0xFFB020), (p.mainText, 0x0B2233), (p.deviceChip, 0x5FE0C0),
-      (p.deviceChipText, 0x0B2233), (p.cloudChip, 0x7CC4FF), (p.cloudChipText, 0x0B2233),
-      (p.waiting, 0xF2D9A0), (p.waitingText, 0x0B2233), (p.error, 0xFF9A8F), (p.heroFill, 0x2C6480),
+      (p.background, 0xF7F5F0), (p.surface, 0xFFFDF8), (p.raised, 0xEDE8DD),
+      (p.text, 0x1E2422), (p.secondText, 0x505C54), (p.line, 0xCABFAF),
+      (p.main, 0x973E1C), (p.mainText, 0xFFFDF8), (p.deviceChip, 0x286247),
+      (p.deviceChipText, 0xFFFDF8), (p.cloudChip, 0x355C6C), (p.cloudChipText, 0xFFFDF8),
+      (p.waiting, 0x754310), (p.waitingText, 0xFFFDF8), (p.error, 0x9E362B), (p.heroFill, 0xF1E6D4),
+      (T.copper, 0xC0622B), (T.savingGreen, 0x1C8C5E),
     ]
     for (token, value) in expected { #expect(Self.hex(token) == value) }
   }

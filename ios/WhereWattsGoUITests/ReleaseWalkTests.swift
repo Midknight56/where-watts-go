@@ -8,6 +8,7 @@ final class ReleaseWalkTests: XCTestCase {
     // A fresh data folder each run, so the walk starts at the tour on a used simulator too.
     app.launchArguments = ["-fresh"]
     app.launch()
+    checkScreenDates(app)
     let more = app.buttons["tab.more"]
 
     let skip = app.buttons["Skip"]
@@ -15,6 +16,7 @@ final class ReleaseWalkTests: XCTestCase {
 
     let name = app.textFields["setup.name"]
     XCTAssertTrue(name.waitForExistence(timeout: 5))
+    checkScreenDates(app)
     name.tap()
     name.typeText("Walkthrough studio")
 
@@ -23,9 +25,11 @@ final class ReleaseWalkTests: XCTestCase {
     start.tap()
     XCTAssertTrue(app.staticTexts["Walkthrough studio"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["tab.home"].exists)
+    checkScreenDates(app)
 
     more.tap()
     XCTAssertTrue(app.staticTexts["more.title"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["Link Google"].exists)
+    checkScreenDates(app)
   }
 }

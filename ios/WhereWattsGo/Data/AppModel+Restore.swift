@@ -42,7 +42,7 @@ extension AppModel {
   static func recordCount(in copy: JSONValue) -> Int { copy["workspace"] == nil ? 0 : 1 }
 
   private func workspaceRecord(in copy: JSONValue) -> JSONValue? {
-    guard copy["format"] == .string(Exporter.format), copy["version"] == .number(1),
+    guard copy["format"] == .string(Exporter.format), copy["version"] == .number(1), wattsRecords(in: copy) != nil,
           let record = copy["workspace"], validWorkspace(record) else { return nil }
     return record
   }
@@ -82,7 +82,7 @@ extension AppModel {
 
   func openOlderWorkspace(_ key: String) -> Bool {
     guard !accountSwitching, !deletingData, let url = olderURL(key), let copy = try? Exporter.read(url),
-          case var .object(record)? = workspaceRecord(in: copy) else { return false }
+          case var .object(record)? = workspaceRecord(in: copy), let domain = wattsRecords(in: copy) else { return false }
 
     var saved: String?
     if let workspace {
@@ -93,8 +93,14 @@ extension AppModel {
     }
     record["updated_at"] = .string(Dates.stamp())
 
+    let existing = (wattsArchiveRecords?.objectValue ?? [:]).keys
+    let incoming = Set(domain.map { "\($0.kind)/\($0.id)" })
+    let removals: [(String, String)] = existing.filter { !incoming.contains($0) }.compactMap { key in
+      let parts = key.split(separator: "/")
+      return parts.count == 2 ? (String(parts[0]), String(parts[1])) : nil
+    }
     do {
-      try store.put(json: .object(record), kind: "workspace", id: Self.workspaceId)
+      try store.replace(kinds: ["workspace"] + Self.wattsChildKinds, with: [("workspace", Self.workspaceId, .object(record))] + domain)
     } catch {
       if let saved { discardOlder(saved) }
       lastError = String(describing: error)
@@ -102,7 +108,7 @@ extension AppModel {
     }
     discardOlder(key)
     reload()
-    journalSync(put: [("workspace", Self.workspaceId)], remove: [])
+    journalSync(put: [("workspace", Self.workspaceId)] + domain.map { ($0.kind, $0.id) }, remove: removals)
     return true
   }
 }

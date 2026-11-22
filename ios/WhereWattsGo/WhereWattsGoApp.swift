@@ -3,11 +3,16 @@ import SwiftUI
 @main
 struct WhereWattsGoApp: App {
   @State private var app: AppModel
-  @State private var nav = Nav()
+  @State private var nav: Nav
+  @State private var watts: WattsNavigation
 
   init() {
     _ = S.table
     T.registerFonts()
+    let routes = WattsNavigation()
+    let shellNav = Nav()
+    _nav = State(initialValue: shellNav)
+    _watts = State(initialValue: routes)
     let model: AppModel
     if Launch.fresh {
       let temp = FileManager.default.temporaryDirectory.appending(path: "where-watts-go-fresh-\(UUID().uuidString)")
@@ -19,6 +24,7 @@ struct WhereWattsGoApp: App {
     if let out = Launch.value("-renderIcon") { Icon.render(to: out); exit(0) }
     if Launch.screen == "S2" { model.prefs.tourDone = true; model.savePrefs() }
     if Launch.seed { model.startWorkspace(name: S.nameHint) }
+    WattsDebug.prepare(model, routes: routes, nav: shellNav)
     _app = State(initialValue: ShellTestScenario.launched?.prepare(model) ?? model)
     #else
     _app = State(initialValue: model)
@@ -30,6 +36,7 @@ struct WhereWattsGoApp: App {
       root
         .environment(app)
         .environment(nav)
+        .environment(watts)
         .environment(\.colorScheme, T.p.dark ? .dark : .light)
         .tint(T.p.main)
         .dynamicTypeSize(Launch.textScale.map { _ in DynamicTypeSize.xxxLarge } ?? .large)
@@ -98,20 +105,26 @@ struct RootView: View {
 struct MainTabs: View {
   let workspace: Workspace
   @Environment(Nav.self) private var nav
+  @Environment(WattsNavigation.self) private var watts
 
   var body: some View {
-    @Bindable var nav = nav
     VStack(spacing: T.space.none) {
       TopBar(title: nil, showStatus: { nav.sheet = .status }, openLedger: { nav.sheet = .ledger })
-      ZStack {
+      if let route = watts.path.last {
+        WattsDestination(route: route).id(route)
+      } else {
         switch nav.tab {
         case .home: HomeScreen(workspace: workspace)
+        case .bills: WattsBills()
+        case .meter: WattsMeter()
         case .more: MoreScreen()
         }
       }
-      BottomBar(tab: $nav.tab)
+      BottomBar(tab: Binding(get: { nav.tab }, set: { tab in
+        watts.path.removeAll()
+        nav.tab = tab
+      }))
     }
     .background(T.p.background.ignoresSafeArea())
   }
-
 }

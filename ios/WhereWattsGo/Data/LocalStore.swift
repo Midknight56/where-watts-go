@@ -1,5 +1,6 @@
 import Foundation
 import HybridKit
+import Observation
 
 /// Every schema file in `shared/schemas`, its `local` and `ai` folders, one guard each, keyed by file name.
 /// `$ref` between files resolves by file name, so `../enums.json#/$defs/uuid` finds `enums.json`.
@@ -48,6 +49,7 @@ enum Schemas {
 /// A JSON file in the owner's folder (`Application Support/local/`), kept out of phone backups. Each record
 /// is checked against its schema before it is written, and a save writes the whole file atomically. Only after the
 /// write does the screen say "Saved here".
+@Observable
 final class LocalStore {
   enum StoreError: Error, Equatable {
     case schema(String, [String])

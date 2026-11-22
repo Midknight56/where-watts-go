@@ -5,6 +5,8 @@ options:
 packages:
   HybridKit:
     path: Kit
+  WhereWattsGoLogic:
+    path: WhereWattsGoLogic
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS
     exactVersion: 10.1.0
@@ -30,6 +32,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Where Watts Go
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_NSCameraUsageDescription: Photograph an appliance label or meter reading.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         SWIFT_VERSION: "6.0"
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
@@ -57,6 +60,7 @@ targets:
       # Only debug code imports the testing product (inside #if DEBUG); a release build has no scripted model.
       - package: HybridKit
         product: HybridKitTesting
+      - package: WhereWattsGoLogic
       - package: GoogleSignIn
         product: GoogleSignIn
     postBuildScripts:
@@ -73,6 +77,7 @@ targets:
       - path: WhereWattsGoTests
     dependencies:
       - target: WhereWattsGo
+      - package: WhereWattsGoLogic
       - package: HybridKit
         product: HybridKitTesting
     settings:

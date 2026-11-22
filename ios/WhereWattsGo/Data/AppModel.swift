@@ -132,7 +132,9 @@ final class AppModel {
     consent = privateStore.get("consent", "self", as: Consent.self) ?? Consent(ownerKey: owner, updatedAt: Dates.stamp())
     jobStore = FileJobStore(url: base.appending(path: "jobs.json"))
     queue = Self.makeQueue(store: jobStore.memory, signal: flags, cloudSwitch: flags, deviceId: loadedPrefs.deviceId,
-                           models: { [kit] _ in kit.modelList(ModelLists.lightKey) })
+                           models: { [kit] feature in
+                             kit.modelList(feature == WattsFeature.rates.rawValue ? ModelLists.heavyKey : ModelLists.lightKey)
+                           })
     // Account sync: the test account when one is passed, else Firestore when the app runs on Firebase.
     var remote: (any AccountRemote)? = account
     if remote == nil, firebase { remote = FirestoreAccountRemote() }
@@ -145,7 +147,10 @@ final class AppModel {
     }
     reload()
     // Loads the jobs, then applies a result saved before the app died (row R09), signal or not. Once only: appliedJobs.
-    Task { await runQueue() }
+    Task {
+      await registerWattsRates()
+      await runQueue()
+    }
     if privateStore.get("prefs", "self", as: Prefs.self) == nil { savePrefs() }
     if privateStore.get("consent", "self", as: Consent.self) == nil { saveConsent() }
     if firebase {
@@ -253,7 +258,12 @@ final class AppModel {
   func setOnline(_ value: Bool) {
     online = value
     refreshCloudFlag()
-    if value { Task { await retryInstallationDelete(); await syncAccount(); await runQueue() } }
+    if value {
+      Task {
+        if localCache != nil && !remoteFresh { await connectCloud() }
+        else { await retryInstallationDelete(); await syncAccount(); await runQueue() }
+      }
+    }
   }
 
   /// A Delete my data whose Firebase install id step failed with no signal tries that step again at start and when

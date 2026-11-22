@@ -12,21 +12,26 @@ nonisolated final class SyncFlag: @unchecked Sendable {
 
 /// Writes workspace changes to the journal before the next sync.
 extension AppModel {
-  static let syncKinds = ["workspace": "workspace.schema.json"]
-  static let syncCollections = [SyncCollection("workspaces", children: [])]
+  static let syncKinds = Dictionary(uniqueKeysWithValues:
+    (["workspace"] + wattsChildKinds).map { ($0, "\($0).schema.json") }
+  )
+  static let syncCollections = [SyncCollection("workspaces", children: wattsChildKinds.map { "\($0)s" } + ["jobs"])]
 
   static func syncSchemas(_ guards: [String: SchemaGuard]) -> [String: SchemaGuard] {
     syncKinds.compactMapValues { guards[$0] }
   }
 
   static func cloudPath(kind: String, id: String) -> String? {
-    kind == "workspace" ? "workspaces/\(id)" : nil
+    if kind == "workspace" { return "workspaces/\(id)" }
+    guard wattsChildKinds.contains(kind) else { return nil }
+    return "\(workspacePath)/\(kind)s/\(id)"
   }
 
   /// Only the fields the shared schema names (Android `CloudShape.shape`), each required one present (null when unset).
   func cloudShape(kind: String, _ record: JSONValue) -> JSONValue {
     guard let schema = Self.syncKinds[kind].flatMap({ guards[$0]?.schema }), case let .object(o) = record else { return record }
-    let props = Set(schema["properties"]?.objectValue?.keys.map { $0 } ?? [])
+    let deviceOnly = Set(WattsDeviceFields.load(shared: shared))
+    let props = Set(schema["properties"]?.objectValue?.keys.map { $0 } ?? []).subtracting(deviceOnly)
     let shaped = JSONValue.object(o.filter { props.contains($0.key) })
     return LocalStore.withNulls(shaped, schema: schema)
   }

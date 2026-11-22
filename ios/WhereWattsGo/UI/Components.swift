@@ -114,6 +114,20 @@ extension ButtonStyle where Self == SandbagButtonStyle {
 }
 
 /// A text button with no fill, for "Skip", "Cancel" and the like. At least 44 points tall.
+/// A link inside running text: the caller's font, the link colour, no side padding, so the words line up with the
+/// text around them. The 44 pt tap frame grows below and to the right of the words, never before them.
+struct TextLinkButtonStyle: ButtonStyle {
+  var alignment: Alignment = .leading
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(T.p.main)
+      .frame(minWidth: T.size.touch, minHeight: T.size.touch, alignment: alignment)
+      .contentShape(Rectangle())
+      .background(RoundedRectangle(cornerRadius: T.radius.field).fill(configuration.isPressed ? QuietButtonStyle.pressedFill : .clear))
+  }
+}
+
 struct QuietButtonStyle: ButtonStyle {
   /// Pressed, the words keep their colour and a raised fill shows behind them (as Android's press shade): faded words
   /// were 4.02 to 1 on a card.

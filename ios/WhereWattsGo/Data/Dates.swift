@@ -1,6 +1,6 @@
 import Foundation
 
-enum Dates {
+nonisolated enum Dates {
   static func stamp(_ now: Date = .now) -> String {
     let format = ISO8601DateFormatter()
     format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

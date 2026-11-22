@@ -130,7 +130,9 @@ extension AppModel {
       // Move the old queue and journal out of the active account before installing the server copy.
       try moveOwnerFiles([(parkedFiles, folder, parked)])
       do {
-        try store.replace(kinds: ["workspace", "applied_job"], with: record == .null ? [] : [("workspace", Self.workspaceId, record)])
+        let accountRecords = record == .null ? [] : try await wattsAccountRecords()
+        let root = record == .null ? [] : [("workspace", Self.workspaceId, record)]
+        try store.replace(kinds: ["workspace", "applied_job"] + Self.wattsChildKinds, with: root + accountRecords)
       } catch {
         try? moveOwnerFiles([(parkedFiles, parked, folder)])
         throw error

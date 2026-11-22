@@ -7,9 +7,10 @@ nonisolated struct Workspace: Codable, Equatable, Sendable {
   var revision = 1
   var createdAt: String
   var updatedAt: String
+  var currency: String?
 
   enum CodingKeys: String, CodingKey {
-    case id, name, revision
+    case id, name, revision, currency
     case schemaVersion = "schema_version"
     case createdAt = "created_at"
     case updatedAt = "updated_at"

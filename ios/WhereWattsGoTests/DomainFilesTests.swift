@@ -53,6 +53,15 @@ struct DomainFilesTests {
     }
   }
 
+  @Test func theAppBundlesDomainStringsOnlyInShared() throws {
+    let app = try #require(Bundle.main.resourceURL)
+    let enumerator = try #require(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+    let wordFiles = enumerator.compactMap { $0 as? URL }.filter {
+      $0.lastPathComponent == "watts-strings.json" || $0.lastPathComponent == "strings.domain.en.json"
+    }
+    #expect(wordFiles == [app.appending(path: "shared/tables/strings.domain.en.json")])
+  }
+
   @Test func duplicateEventNamesTheClashingKey() throws {
     try withShared { shared in
       try writeDomainFiles(in: shared, events: #"{"setup_start":{}}"#)
