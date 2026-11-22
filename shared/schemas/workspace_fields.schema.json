@@ -3,5 +3,12 @@
   "$id": "workspace_fields.schema.json",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "required": [
+    "currency"
+  ],
+  "properties": {
+    "currency": {
+      "$ref": "domain_enums.json#/$defs/currency"
+    }
+  }
 }

@@ -1,0 +1,1 @@
+Copy the digits shown for the meter reading. Return only the digits field as text. Do not add punctuation, spaces or units. Do not work anything out. If you cannot read the meter, leave the field empty.

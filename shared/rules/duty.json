@@ -1,0 +1,33 @@
+{
+    "rows":  [
+                 {
+                     "thing":  "fridge",
+                     "duty_percent":  33,
+                     "source":  "To estimate the number of hours that a refrigerator actually operates at its maximum wattage, divide the total time the refrigerator is plugged in by three.",
+                     "note":  null
+                 },
+                 {
+                     "thing":  "freezer",
+                     "duty_percent":  100,
+                     "source":  null,
+                     "note":  "runs part of the time?"
+                 },
+                 {
+                     "thing":  "A/C",
+                     "duty_percent":  100,
+                     "source":  null,
+                     "note":  "runs part of the time?"
+                 },
+                 {
+                     "thing":  "water heater",
+                     "duty_percent":  100,
+                     "source":  null,
+                     "note":  "runs part of the time?"
+                 }
+             ],
+    "default":  {
+                    "duty_percent":  100,
+                    "source":  null,
+                    "note":  "runs part of the time?"
+                }
+}

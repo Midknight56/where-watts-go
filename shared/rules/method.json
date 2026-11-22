@@ -1,0 +1,12 @@
+{
+    "url":  "https://www.energy.gov/energysaver/estimating-appliance-and-home-electronic-energy-use",
+    "archive_url":  "http://web.archive.org/web/20260701182252/https://www.energy.gov/energysaver/estimating-appliance-and-home-electronic-energy-use",
+    "read_date":  "2026-11-22",
+    "quotes":  [
+                   "(Wattage × Hours Used Per Day) ÷ 1000 = Daily Kilowatt-hour (kWh) consumption",
+                   "Daily kWh consumption × number of days used per year = annual energy consumption",
+                   "If the wattage is not listed on the appliance, you can still estimate it by finding the electrical current draw (in amperes) and multiplying that by the voltage used by the appliance.",
+                   "The wattage listed is the maximum power drawn by the appliance.",
+                   "To estimate the number of hours that a refrigerator actually operates at its maximum wattage, divide the total time the refrigerator is plugged in by three."
+               ]
+}

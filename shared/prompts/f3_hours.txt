@@ -1,0 +1,4 @@
+Read the line and match it to the list of thing names. Return items with the thing_name and hours_per_day. Copy an exact name from the list when it matches. If no name matches, keep the name from the line so the person can pick. Use the hours stated in the line. Do not work anything out or guess.
+
+Line: {line}
+Thing names: {thing_names}

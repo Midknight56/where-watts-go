@@ -1,0 +1,1 @@
+Read an appliance rating label. Give watts, volts, amps and yearly kWh only if each is written. Copy the exact words for each into quote. Do not work anything out. Leave a field empty when it is not written. Label: {text}

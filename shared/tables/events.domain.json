@@ -1,1 +1,88 @@
-{}
+{
+  "thing_add": {
+    "source": [
+      "label",
+      "typed",
+      "typical"
+    ]
+  },
+  "label_check": {
+    "outcome": [
+      "accepted",
+      "refused",
+      "check"
+    ]
+  },
+  "hours_match": {
+    "matched": "int",
+    "pick": "int",
+    "refused": "int"
+  },
+  "bill_add": {
+    "source": [
+      "photo",
+      "paste",
+      "typed"
+    ],
+    "kind": [
+      "read",
+      "estimated",
+      "unknown"
+    ]
+  },
+  "bill_split": {
+    "state": [
+      "no_bill",
+      "under",
+      "exact",
+      "over"
+    ]
+  },
+  "cut_write": {
+    "count": "int",
+    "source": [
+      "cloud",
+      "device",
+      "builtin"
+    ]
+  },
+  "cut_done": {
+    "kind": [
+      "one_hour_less",
+      "lower_watts"
+    ]
+  },
+  "meter_add": {
+    "source": [
+      "photo",
+      "typed"
+    ],
+    "outcome": [
+      "accepted",
+      "refused",
+      "check"
+    ]
+  },
+  "bill_check": {
+    "outcome": [
+      "read",
+      "estimated",
+      "unknown",
+      "readings_differ"
+    ]
+  },
+  "note_export": {
+    "action": [
+      "copy",
+      "share"
+    ]
+  },
+  "rates_read": {
+    "count": "int",
+    "outcome": [
+      "cards",
+      "empty",
+      "queued"
+    ]
+  }
+}

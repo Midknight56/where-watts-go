@@ -1,0 +1,3 @@
+Read the public rate schedule. Return cards with a topic and a quote from the schedule. Use energy_rate, fixed_charge, tier, time_of_use, tax or other for the topic. Copy each quote word for word. Do not work anything out. Return no cards if no rate is stated.
+
+Schedule: {schedule}

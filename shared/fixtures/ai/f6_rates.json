@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "name": "two exact quotes",
+      "schedule": "Energy costs $0.25 per kWh.\nThe fixed charge is $9.",
+      "answer": {
+        "cards": [
+          {
+            "topic": "energy_rate",
+            "quote": "Energy costs $0.25 per kWh."
+          },
+          {
+            "topic": "fixed_charge",
+            "quote": "The fixed charge is $9."
+          }
+        ]
+      },
+      "expect": [
+        {
+          "topic": "energy_rate",
+          "quote": "Energy costs $0.25 per kWh."
+        },
+        {
+          "topic": "fixed_charge",
+          "quote": "The fixed charge is $9."
+        }
+      ]
+    },
+    {
+      "name": "reworded quote",
+      "schedule": "Energy costs $0.25 per kWh.",
+      "answer": {
+        "cards": [
+          {
+            "topic": "energy_rate",
+            "quote": "Energy costs $0.55 per kWh."
+          }
+        ]
+      },
+      "expect": []
+    }
+  ]
+}

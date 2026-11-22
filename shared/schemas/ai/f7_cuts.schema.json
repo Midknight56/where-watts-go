@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai/f7_cuts.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cuts"
+  ],
+  "properties": {
+    "cuts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "thing_name",
+          "text"
+        ],
+        "properties": {
+          "thing_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

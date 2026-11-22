@@ -1,0 +1,3 @@
+Write a short polite note asking the power provider to check the bill. Return subject and body. Keep {{NAME}}, {{ACCOUNT}}, {{READINGS_TABLE}} and {{BILL_DATE}} as slots in the note. Do not write digits or work anything out.
+
+Kind of case: {kind}

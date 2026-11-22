@@ -1,0 +1,762 @@
+{
+  "cases": [
+    {
+      "name": "Fan for 8 hours",
+      "line": "Fan for 8 hours",
+      "names": [
+        "Fan"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 8
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 8
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "TV about 4 hours",
+      "line": "TV about 4 hours",
+      "names": [
+        "TV"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "TV",
+            "hours_per_day": 4
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "TV",
+            "hours_per_day": 4
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Lamp 2 hours",
+      "line": "Lamp 2 hours",
+      "names": [
+        "Lamp"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Lamp",
+            "hours_per_day": 2
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Lamp",
+            "hours_per_day": 2
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Pump 1 hour a day",
+      "line": "Pump 1 hour a day",
+      "names": [
+        "Pump"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Pump",
+            "hours_per_day": 1
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Pump",
+            "hours_per_day": 1
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Heater for 0.5 hours",
+      "line": "Heater for 0.5 hours",
+      "names": [
+        "Heater"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Heater",
+            "hours_per_day": 0.5
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Heater",
+            "hours_per_day": 0.5
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Fridge runs 24 hours",
+      "line": "Fridge runs 24 hours",
+      "names": [
+        "Fridge"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Fridge",
+            "hours_per_day": 24
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Fridge",
+            "hours_per_day": 24
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Radio 0 hours today",
+      "line": "Radio 0 hours today",
+      "names": [
+        "Radio"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Radio",
+            "hours_per_day": 0
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Radio",
+            "hours_per_day": 0
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Night light 7.5 hours",
+      "line": "Night light 7.5 hours",
+      "names": [
+        "Night light"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Night light",
+            "hours_per_day": 7.5
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Night light",
+            "hours_per_day": 7.5
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Air filter for 11 hours",
+      "line": "Air filter for 11 hours",
+      "names": [
+        "Air filter"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Air filter",
+            "hours_per_day": 11
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Air filter",
+            "hours_per_day": 11
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Oven for 1.25 hours",
+      "line": "Oven for 1.25 hours",
+      "names": [
+        "Oven"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Oven",
+            "hours_per_day": 1.25
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Oven",
+            "hours_per_day": 1.25
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Kettle 0.1 hours",
+      "line": "Kettle 0.1 hours",
+      "names": [
+        "Kettle"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Kettle",
+            "hours_per_day": 0.1
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Kettle",
+            "hours_per_day": 0.1
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Ceiling fan 9 hours",
+      "line": "Ceiling fan 9 hours",
+      "names": [
+        "Ceiling fan"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Ceiling fan",
+            "hours_per_day": 9
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Ceiling fan",
+            "hours_per_day": 9
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Desk fan for 6 hours",
+      "line": "Desk fan for 6 hours",
+      "names": [
+        "Desk fan"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Desk fan",
+            "hours_per_day": 6
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Desk fan",
+            "hours_per_day": 6
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Reading lamp 3 hours",
+      "line": "Reading lamp 3 hours",
+      "names": [
+        "Reading lamp"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Reading lamp",
+            "hours_per_day": 3
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Reading lamp",
+            "hours_per_day": 3
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Freezer plugged in 24 hours",
+      "line": "Freezer plugged in 24 hours",
+      "names": [
+        "Freezer"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Freezer",
+            "hours_per_day": 24
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Freezer",
+            "hours_per_day": 24
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Water heater around 2 hours",
+      "line": "Water heater around 2 hours",
+      "names": [
+        "Water heater"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Water heater",
+            "hours_per_day": 2
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Water heater",
+            "hours_per_day": 2
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Computer for 5 hours",
+      "line": "Computer for 5 hours",
+      "names": [
+        "Computer"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Computer",
+            "hours_per_day": 5
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Computer",
+            "hours_per_day": 5
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Dryer 1.5 hours",
+      "line": "Dryer 1.5 hours",
+      "names": [
+        "Dryer"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Dryer",
+            "hours_per_day": 1.5
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Dryer",
+            "hours_per_day": 1.5
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Iron for 0.25 hours",
+      "line": "Iron for 0.25 hours",
+      "names": [
+        "Iron"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Iron",
+            "hours_per_day": 0.25
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Iron",
+            "hours_per_day": 0.25
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "Bread toaster about 0.2 hours",
+      "line": "Bread toaster about 0.2 hours",
+      "names": [
+        "Bread toaster"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Bread toaster",
+            "hours_per_day": 0.2
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Bread toaster",
+            "hours_per_day": 0.2
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "two exact names",
+      "line": "Oven 1 hour, fan 5 hours",
+      "names": [
+        "Oven",
+        "Fan"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Oven",
+            "hours_per_day": 1
+          },
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 5
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Oven",
+            "hours_per_day": 1
+          },
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 5
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "duration only for TV",
+      "line": "fan all night, TV about 4 hours",
+      "names": [
+        "Fan",
+        "TV"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "TV",
+            "hours_per_day": 4
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "TV",
+            "hours_per_day": 4
+          }
+        ],
+        "pick": [],
+        "refused": []
+      }
+    },
+    {
+      "name": "unmatched name needs a pick",
+      "line": "Light 3 hours",
+      "names": [
+        "Lamp"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Light",
+            "hours_per_day": 3
+          }
+        ]
+      },
+      "expect": {
+        "matched": [],
+        "pick": [
+          {
+            "thing_name": "Light",
+            "hours_per_day": 3
+          }
+        ],
+        "refused": []
+      }
+    },
+    {
+      "name": "case differs needs a pick",
+      "line": "fan for 6 hours",
+      "names": [
+        "Fan"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "fan",
+            "hours_per_day": 6
+          }
+        ]
+      },
+      "expect": {
+        "matched": [],
+        "pick": [
+          {
+            "thing_name": "fan",
+            "hours_per_day": 6
+          }
+        ],
+        "refused": []
+      }
+    },
+    {
+      "name": "one match and one pick",
+      "line": "Fan 6 hours, light 1 hour",
+      "names": [
+        "Fan",
+        "Lamp"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 6
+          },
+          {
+            "thing_name": "Light",
+            "hours_per_day": 1
+          }
+        ]
+      },
+      "expect": {
+        "matched": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 6
+          }
+        ],
+        "pick": [
+          {
+            "thing_name": "Light",
+            "hours_per_day": 1
+          }
+        ],
+        "refused": []
+      }
+    },
+    {
+      "name": "over day is refused",
+      "line": "Fan 25 hours",
+      "names": [
+        "Fan"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 25
+          }
+        ]
+      },
+      "expect": {
+        "matched": [],
+        "pick": [],
+        "refused": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "negative is refused",
+      "line": "Fan minus one hour",
+      "names": [
+        "Fan"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": -1
+          }
+        ]
+      },
+      "expect": {
+        "matched": [],
+        "pick": [],
+        "refused": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": -1
+          }
+        ]
+      }
+    },
+    {
+      "name": "refusal comes before pick",
+      "line": "Light 30 hours",
+      "names": [
+        "Lamp"
+      ],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "Light",
+            "hours_per_day": 30
+          }
+        ]
+      },
+      "expect": {
+        "matched": [],
+        "pick": [],
+        "refused": [
+          {
+            "thing_name": "Light",
+            "hours_per_day": 30
+          }
+        ]
+      }
+    },
+    {
+      "name": "no names available",
+      "line": "TV 2 hours",
+      "names": [],
+      "answer": {
+        "items": [
+          {
+            "thing_name": "TV",
+            "hours_per_day": 2
+          }
+        ]
+      },
+      "expect": {
+        "matched": [],
+        "pick": [
+          {
+            "thing_name": "TV",
+            "hours_per_day": 2
+          }
+        ],
+        "refused": []
+      }
+    },
+    {
+      "name": "no duration",
+      "line": "Lamp for a while",
+      "names": [
+        "Lamp"
+      ],
+      "answer": {
+        "items": []
+      },
+      "expect": {
+        "matched": [],
+        "pick": [],
+        "refused": []
+      }
+    }
+  ]
+}

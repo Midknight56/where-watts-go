@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "name": "local numbers fill the cut",
+      "names": [
+        "Fan"
+      ],
+      "saving": {
+        "kwh": 20.25,
+        "cost": {
+          "total_cents": 15000,
+          "kwh": 400,
+          "share_kwh": 20.25
+        },
+        "hours": 7,
+        "hours_now": 8
+      },
+      "answer": {
+        "cuts": [
+          {
+            "thing_name": "Fan",
+            "text": "At {{HOURS}} hours a day instead of {{HOURS_NOW}}, save about {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "text": "At 7 hours a day instead of 8, save about 20.25 kWh and $8."
+      }
+    },
+    {
+      "name": "model digit blocks the cut",
+      "names": [
+        "Fan"
+      ],
+      "saving": {
+        "kwh": 20.25,
+        "cost": {
+          "total_cents": 15000,
+          "kwh": 400,
+          "share_kwh": 20.25
+        },
+        "hours": 7,
+        "hours_now": 8
+      },
+      "answer": {
+        "cuts": [
+          {
+            "thing_name": "Fan",
+            "text": "At {{HOURS}} hours a day instead of {{HOURS_NOW}}, save 9 and {{SAVE_MONEY}} for {{SAVE_KWH}} kWh."
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "reason": "digits"
+      }
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "cases": [
+    {
+      "name": "money choice",
+      "schema": "workspace_fields.schema.json",
+      "record": {
+        "currency": "USD"
+      }
+    },
+    {
+      "name": "power label",
+      "schema": "thing.schema.json",
+      "record": {
+        "id": "thing-demo",
+        "name": "A/C",
+        "watts": 1350,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null,
+        "quotes": {
+          "watts": "1,350 W"
+        },
+        "source": "label",
+        "hours_per_day": 8,
+        "duty_percent": 50,
+        "side": "device",
+        "at": "2026-10-01T15:00:00Z",
+        "photo_local_id": null
+      }
+    },
+    {
+      "name": "copied bill fields",
+      "schema": "bill.schema.json",
+      "record": {
+        "id": "bill-demo",
+        "period_start": "2026-10-01",
+        "period_end": "2026-10-31",
+        "kwh_billed": 400,
+        "total_amount": 15000,
+        "fixed_charges": null,
+        "reading_kind": "read",
+        "prev_reading": 600,
+        "curr_reading": 1000,
+        "quotes": {
+          "kwh_billed": "Use 400 kWh"
+        },
+        "split": null
+      }
+    },
+    {
+      "name": "typed reading",
+      "schema": "reading.schema.json",
+      "record": {
+        "id": "reading-demo",
+        "at": "2026-10-31",
+        "source": "typed",
+        "value": 1000,
+        "photo_local_id": null
+      }
+    },
+    {
+      "name": "public rate quote",
+      "schema": "card.schema.json",
+      "record": {
+        "id": "card-demo",
+        "topic": "fixed_charge",
+        "quote": "The fixed charge is $9.",
+        "source_name": "Sample schedule"
+      }
+    }
+  ]
+}

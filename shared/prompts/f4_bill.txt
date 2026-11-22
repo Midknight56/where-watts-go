@@ -1,0 +1,3 @@
+Read the bill picture or text. Return period_start, period_end, kwh_billed, total_amount, fixed_charges, reading_kind, prev_reading and curr_reading. Give each as a value and an exact quote, or leave the field empty when absent. Use the year, month and day in that order for dates. Copy money as written, in its main unit. Use read, estimated or unknown for reading_kind. Keep names, addresses and account numbers out of the answer. Do not work anything out.
+
+Bill: {text}

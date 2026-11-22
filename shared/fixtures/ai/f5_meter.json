@@ -1,0 +1,37 @@
+{
+  "cases": [
+    {
+      "name": "first reading with leading zeroes",
+      "at": "2026-10-31",
+      "last": null,
+      "answer": {
+        "digits": "000500"
+      },
+      "expect": {
+        "ok": true,
+        "reading": {
+          "at": "2026-10-31",
+          "value": 500
+        },
+        "kwh": null,
+        "per_day": null,
+        "flag": null
+      }
+    },
+    {
+      "name": "lower than the last reading",
+      "at": "2026-10-31",
+      "last": {
+        "at": "2026-10-01",
+        "value": 500
+      },
+      "answer": {
+        "digits": "499"
+      },
+      "expect": {
+        "ok": false,
+        "reason": "lower"
+      }
+    }
+  ]
+}

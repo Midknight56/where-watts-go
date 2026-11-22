@@ -1,0 +1,850 @@
+{
+  "cases": [
+    {
+      "name": "complete read bill",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "estimated bill",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nEstimate",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "estimated",
+          "quote": "Estimate"
+        },
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "estimated",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Estimate"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "optional facts missing",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $150.00",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "printed amount with separators",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $1,234.56\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 1234.56,
+          "quote": "Total $1,234.56"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 123456,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $1,234.56",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "decimal use",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 22.55 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600.10\nNow 622.65",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 22.55,
+          "quote": "Use 22.55 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600.1,
+          "quote": "Last 600.10"
+        },
+        "curr_reading": {
+          "value": 622.65,
+          "quote": "Now 622.65"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 22.55,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600.1,
+          "curr_reading": 622.65,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 22.55 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600.10",
+            "curr_reading": "Now 622.65"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "zero use",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 0 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 600",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 0,
+          "quote": "Use 0 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 600,
+          "quote": "Now 600"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 0,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 600,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 0 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 600"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "zero amount",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $0.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 0,
+          "quote": "Total $0.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 0,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $0.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "month name dates",
+      "text": "From October 1, 2026\nTo 31 Oct 2026\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From October 1, 2026"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 31 Oct 2026"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From October 1, 2026",
+            "period_end": "To 31 Oct 2026",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "slash dates",
+      "text": "From 10/01/2026\nTo 31/10/26\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 10/01/2026"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 31/10/26"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 10/01/2026",
+            "period_end": "To 31/10/26",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "bill energy disagrees with meter",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 399 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 399,
+          "quote": "Use 399 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 399,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 399 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        },
+        "refused": [],
+        "flag": "bill_kwh_mismatch"
+      }
+    },
+    {
+      "name": "current lower than previous",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 599",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 599,
+          "quote": "Now 599"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "reason": "reading_order",
+        "refused": []
+      }
+    },
+    {
+      "name": "invalid calendar date",
+      "text": "From 2026-10-01\nTo 2026-02-30\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-02-30",
+          "quote": "To 2026-02-30"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "reason": "fields",
+        "refused": [
+          "period_end"
+        ]
+      }
+    },
+    {
+      "name": "reversed dates",
+      "text": "From 2026-10-01\nTo 2026-09-30\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-09-30",
+          "quote": "To 2026-09-30"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "reason": "period",
+        "refused": []
+      }
+    },
+    {
+      "name": "amount digits do not match",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 160,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 12.34,
+          "quote": "Fixed $12.34"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "reason": "fields",
+        "refused": [
+          "total_amount"
+        ]
+      }
+    },
+    {
+      "name": "optional field quote invented",
+      "text": "From 2026-10-01\nTo 2026-10-31\nUse 400 kWh\nTotal $150.00\nFixed $12.34\nMeter read\nLast 600\nNow 1,000",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "From 2026-10-01"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To 2026-10-31"
+        },
+        "kwh_billed": {
+          "value": 400,
+          "quote": "Use 400 kWh"
+        },
+        "total_amount": {
+          "value": 150,
+          "quote": "Total $150.00"
+        },
+        "fixed_charges": {
+          "value": 19,
+          "quote": "Fixed $19.00"
+        },
+        "reading_kind": {
+          "value": "read",
+          "quote": "Meter read"
+        },
+        "prev_reading": {
+          "value": 600,
+          "quote": "Last 600"
+        },
+        "curr_reading": {
+          "value": 1000,
+          "quote": "Now 1,000"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": null,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        },
+        "refused": [
+          "fixed_charges"
+        ],
+        "flag": null
+      }
+    }
+  ]
+}

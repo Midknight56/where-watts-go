@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "local details fill the note",
+      "values": {
+        "NAME": "SAMPLE CUSTOMER",
+        "ACCOUNT": "DUMMY ACCOUNT",
+        "READINGS_TABLE": "Oct 1 · 500\nOct 31 · 900",
+        "BILL_DATE": "Oct 31, 2026"
+      },
+      "answer": {
+        "subject": "Please check my bill dated {{BILL_DATE}}",
+        "body": "Hello, my account is {{ACCOUNT}}. My readings:\n{{READINGS_TABLE}}\nThanks, {{NAME}}"
+      },
+      "expect": {
+        "ok": true,
+        "subject": "Please check my bill dated Oct 31, 2026",
+        "body": "Hello, my account is DUMMY ACCOUNT. My readings:\nOct 1 · 500\nOct 31 · 900\nThanks, SAMPLE CUSTOMER"
+      }
+    },
+    {
+      "name": "missing slot blocks copy and share",
+      "values": {
+        "NAME": "SAMPLE CUSTOMER"
+      },
+      "answer": {
+        "subject": "Please check my bill",
+        "body": "My bill is dated {{BILL_DATE}}. My account is {{ACCOUNT}}. Readings:\n{{READINGS_TABLE}}\nThanks, {{NAME}}"
+      },
+      "expect": {
+        "ok": false,
+        "reason": "slots"
+      }
+    }
+  ]
+}

@@ -1,0 +1,409 @@
+{
+  "note": "Used only when a label cannot be read. A thing that uses a row is marked \"typical, not yours\". Watts and hours are copied from the source; no row gives a duty share, so the duty table applies.",
+  "main_source": "doe_nrel_lesson",
+  "sources": {
+    "doe_nrel_lesson": {
+      "name": "U.S. Department of Energy, Office of Energy Efficiency and Renewable Energy, \"Energy Efficiency in the Home\" (National Renewable Energy Laboratory lesson), Data Sheets 1a to 1c, \"Standard Appliance Energy Consumption\"",
+      "url": "https://www1.eere.energy.gov/education/pdfs/efficiency_energyinhome.pdf",
+      "http_status": 200,
+      "read_date": "2026-11-22",
+      "columns": "Appliance, Average Wattage, Monthly Hours of Use, Monthly kWh, Approximate Cost per month ($0.10/kWh)",
+      "age": "PDF made 2007-09-10, changed 2010-10-07. Old appliances; newer models often use less.",
+      "short_name": "the U.S. Department of Energy"
+    },
+    "doe_tv_2022": {
+      "name": "Display Energy Use in Homes, Fraunhofer USA, DOE SSL Workshop, 2 Feb 2022 (hosted on energy.gov; survey of 2020)",
+      "url": "https://www.energy.gov/sites/default/files/2022-02/ssl-rd22_urban_display.pdf",
+      "http_status": 200,
+      "read_date": "2026-11-22",
+      "short_name": "Fraunhofer USA"
+    }
+  },
+  "rows": [
+    {
+      "id": "barbecue_grill",
+      "name": "Barbecue grill",
+      "watts": 1350,
+      "hours_per_month_min": 5,
+      "hours_per_month_max": 10,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Barbecue Grill 1350 5-10 7-14 $.70-$1.40"
+    },
+    {
+      "id": "broiler",
+      "name": "Broiler",
+      "watts": 1400,
+      "hours_per_month_min": 4,
+      "hours_per_month_max": 12,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Broiler 1400 4-12 5-17 $.50-$1.70"
+    },
+    {
+      "id": "coffee_maker",
+      "name": "Coffee maker",
+      "watts": 900,
+      "hours_per_month_min": 4,
+      "hours_per_month_max": 30,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Coffee Maker 900 4-30 4-27 $.40-$2.70"
+    },
+    {
+      "id": "dishwasher",
+      "name": "Dishwasher",
+      "watts": 1300,
+      "hours_per_month_min": 8,
+      "hours_per_month_max": 40,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Dishwasher (Electric Hot Water) 1300 8-40 20-102 $2.00-$10.20"
+    },
+    {
+      "id": "food_blender",
+      "name": "Food blender",
+      "watts": 390,
+      "hours_per_month_min": 3,
+      "hours_per_month_max": 5,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Food Blender 390 3-5 1-2 $.10-$.20"
+    },
+    {
+      "id": "food_freezer",
+      "name": "Freezer (15 cubic feet)",
+      "watts": 335,
+      "hours_per_month_min": 180,
+      "hours_per_month_max": 420,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Food Freezer (15 Cubic Feet) 335 180-420 60-140 $6.00-$14.00"
+    },
+    {
+      "id": "hot_plate",
+      "name": "Hot plate",
+      "watts": 1320,
+      "hours_per_month_min": 2,
+      "hours_per_month_max": 6,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Hot Plate 1320 2-6 3-8 $.30-$.80"
+    },
+    {
+      "id": "kettle",
+      "name": "Kettle",
+      "watts": 1500,
+      "hours_per_month_min": 1,
+      "hours_per_month_max": 10,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Kettle 1500 1-10 1-15 $.10-$1.50"
+    },
+    {
+      "id": "microwave_oven",
+      "name": "Microwave oven",
+      "watts": 1000,
+      "hours_per_month_min": 5,
+      "hours_per_month_max": 30,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Microwave Oven 1000 5-30 5-30 $.50-$3.00"
+    },
+    {
+      "id": "range",
+      "name": "Range",
+      "watts": 12500,
+      "hours_per_month_min": 10,
+      "hours_per_month_max": 50,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Range 12500 10-50 125-625 $12.50-$62.50"
+    },
+    {
+      "id": "fridge_frost_free",
+      "name": "Fridge freezer, frost free (17 cubic feet)",
+      "watts": 500,
+      "hours_per_month_min": 150,
+      "hours_per_month_max": 300,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Refrigerator- Freezer (Frost Free) 17 Cu. Ft. 500 150-300 75-150 $7.50-$15.00"
+    },
+    {
+      "id": "fridge_manual_defrost",
+      "name": "Fridge freezer, not frost free (13 cubic feet)",
+      "watts": 300,
+      "hours_per_month_min": 190,
+      "hours_per_month_max": 300,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Refrigerator- Freezer (Non Frost Free) 13 FT2 300 190-300 56-90 $5.60-$9.00"
+    },
+    {
+      "id": "toaster",
+      "name": "Toaster",
+      "watts": 1150,
+      "hours_per_month_min": 1,
+      "hours_per_month_max": 3.5,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Toaster 1150 1-3.5 1-4 $.10-.40"
+    },
+    {
+      "id": "toaster_oven",
+      "name": "Toaster oven",
+      "watts": 1250,
+      "hours_per_month_min": 2,
+      "hours_per_month_max": 24,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Toaster Oven 1250 2-24 2.5-30 $.25-$3.00"
+    },
+    {
+      "id": "waffle_iron",
+      "name": "Waffle iron",
+      "watts": 1100,
+      "hours_per_month_min": 1,
+      "hours_per_month_max": 2,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Waffle Iron 1100 1-2 1-2 $.10-$.20"
+    },
+    {
+      "id": "heat_lamp",
+      "name": "Heat lamp",
+      "watts": 250,
+      "hours_per_month_min": 2,
+      "hours_per_month_max": 4,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Heat Lamp (Infrared) 250 2-4 .5-1 $.05-$.10"
+    },
+    {
+      "id": "bulb_incandescent_60",
+      "name": "Bulb, 60 watt old style",
+      "watts": 60,
+      "hours_per_month_min": 17,
+      "hours_per_month_max": 200,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "60 Watt Incandescent 60 17-200 1-12 $.10-$1.20"
+    },
+    {
+      "id": "bulb_cfl_60_equiv",
+      "name": "Bulb, compact fluorescent",
+      "watts": 18,
+      "hours_per_month_min": 17,
+      "hours_per_month_max": 200,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Compact Fluorescent 60 Watt Equiv. 18 17-200 .3-3.6 $.03-$.36"
+    },
+    {
+      "id": "table_lamp",
+      "name": "Table lamp",
+      "watts": 100,
+      "hours_per_month_min": 10,
+      "hours_per_month_max": 200,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Tri-Light (Table Lamp) 100 10-200 1-20 $.10-$2.00"
+    },
+    {
+      "id": "electric_blanket",
+      "name": "Electric blanket",
+      "watts": 180,
+      "hours_per_month_min": 30,
+      "hours_per_month_max": 90,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Electric Blanket 180 30-90 5-16 $.50-$1.60"
+    },
+    {
+      "id": "hair_dryer",
+      "name": "Hair dryer",
+      "watts": 1000,
+      "hours_per_month_min": 1,
+      "hours_per_month_max": 10,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Hair Dryer 1000 1-10 1-10 $.10-$1.00"
+    },
+    {
+      "id": "heating_pad",
+      "name": "Heating pad",
+      "watts": 65,
+      "hours_per_month_min": 15,
+      "hours_per_month_max": 30,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Heating Pad 65 15-30 1-2 $.10-$.20"
+    },
+    {
+      "id": "clothes_dryer",
+      "name": "Clothes dryer",
+      "watts": 5000,
+      "hours_per_month_min": 6,
+      "hours_per_month_max": 28,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Dryer 5000 6-28 30-140 $3.00-$14.00"
+    },
+    {
+      "id": "washer",
+      "name": "Washer",
+      "watts": 500,
+      "hours_per_month_min": 7,
+      "hours_per_month_max": 40,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Washer (Electric Hot Water) 500 7-40 33-196 $3.30-$19.60"
+    },
+    {
+      "id": "iron",
+      "name": "Iron",
+      "watts": 1000,
+      "hours_per_month_min": 1,
+      "hours_per_month_max": 10,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Iron 1000 1-10 1-10 $.10-$1.00"
+    },
+    {
+      "id": "computer",
+      "name": "Computer, screen and printer",
+      "watts": 200,
+      "hours_per_month_min": 25,
+      "hours_per_month_max": 160,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Computer, Monitor & Printer 200 25-160 5-32 $.50-$3.20"
+    },
+    {
+      "id": "air_cleaner",
+      "name": "Air cleaner",
+      "watts": 40,
+      "hours_per_month_min": 250,
+      "hours_per_month_max": 720,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Air Cleaner (Room & Furnace) 40 250-720 10-29 $1.00-$2.90"
+    },
+    {
+      "id": "ac_room_6000",
+      "name": "Window A/C, 6000 BTU",
+      "watts": 750,
+      "hours_per_month_min": 120,
+      "hours_per_month_max": 720,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Air Conditioner (Room) 6000 BTU 750 120-720 90-540 $9.00-$54.00"
+    },
+    {
+      "id": "ac_room_9000",
+      "name": "Window A/C, 9000 BTU",
+      "watts": 1050,
+      "hours_per_month_min": 120,
+      "hours_per_month_max": 720,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Air Conditioner (Room) 9000 BTU 1050 120-720 126-756 $12.60-$75.60"
+    },
+    {
+      "id": "ac_central",
+      "name": "Central A/C, 2.5 tons",
+      "watts": 3500,
+      "hours_per_month_min": 240,
+      "hours_per_month_max": 860,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Air Conditioner (Central) 2.5 Tons 3500 240-860 850-3000 $85.00-$300"
+    },
+    {
+      "id": "dehumidifier",
+      "name": "Dehumidifier",
+      "watts": 350,
+      "hours_per_month_min": 120,
+      "hours_per_month_max": 720,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Dehumidifier 350 120-720 42-252 $4.20-$25.20"
+    },
+    {
+      "id": "space_heater",
+      "name": "Space heater",
+      "watts": 1000,
+      "hours_per_month_min": 30,
+      "hours_per_month_max": 90,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Electric Heater (Portable) 1000 30-90 30-90 $3.00-$9.00"
+    },
+    {
+      "id": "fan_portable",
+      "name": "Fan",
+      "watts": 115,
+      "hours_per_month_min": 18,
+      "hours_per_month_max": 52,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Fan (Portable) 115 18-52 2-6 $.20-$.60"
+    },
+    {
+      "id": "furnace_fan",
+      "name": "Furnace fan",
+      "watts": 350,
+      "hours_per_month_min": 160,
+      "hours_per_month_max": 415,
+      "hours_per_day": null,
+      "duty_percent": null,
+      "source": "doe_nrel_lesson",
+      "quote": "Furnace Fan Motor (Intermittent) 350 160-415 56-145 $5.60-$14.50"
+    },
+    {
+      "id": "television",
+      "name": "TV",
+      "watts": 81,
+      "hours_per_month_min": null,
+      "hours_per_month_max": null,
+      "hours_per_day": 5.8,
+      "duty_percent": null,
+      "source": "doe_tv_2022",
+      "quote": "81 W active mode; 5.8 hours/day per TV"
+    }
+  ]
+}

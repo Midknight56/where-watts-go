@@ -1,0 +1,1131 @@
+{
+  "cases": [
+    {
+      "name": "heater",
+      "text": "Heating coil 1,350 W",
+      "answer": {
+        "watts": {
+          "value": 1350,
+          "quote": "1,350 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1350,
+            "quote": "1,350 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "lamp",
+      "text": "Lamp rated 7.5 W",
+      "answer": {
+        "watts": {
+          "value": 7.5,
+          "quote": "7.5 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 7.5,
+            "quote": "7.5 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "lower limit",
+      "text": "Night light 0.1W",
+      "answer": {
+        "watts": {
+          "value": 0.1,
+          "quote": "0.1W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 0.1,
+            "quote": "0.1W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "upper limit",
+      "text": "Shop heater 20,000 watts",
+      "answer": {
+        "watts": {
+          "value": 20000,
+          "quote": "20,000 watts"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 20000,
+            "quote": "20,000 watts"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "oven",
+      "text": "Oven input 2,200W",
+      "answer": {
+        "watts": {
+          "value": 2200,
+          "quote": "2,200W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 2200,
+            "quote": "2,200W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "desk fan",
+      "text": "Fan power 42 W",
+      "answer": {
+        "watts": {
+          "value": 42,
+          "quote": "42 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 42,
+            "quote": "42 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "computer",
+      "text": "Computer output 380W",
+      "answer": {
+        "watts": {
+          "value": 380,
+          "quote": "380W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 380,
+            "quote": "380W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "iron",
+      "text": "Iron rated 1100 W",
+      "answer": {
+        "watts": {
+          "value": 1100,
+          "quote": "1100 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1100,
+            "quote": "1100 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "kettle",
+      "text": "Kettle\nP 900 W\nUse indoors",
+      "answer": {
+        "watts": {
+          "value": 900,
+          "quote": "900 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 900,
+            "quote": "900 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "toaster",
+      "text": "Bread toaster input 800 W",
+      "answer": {
+        "watts": {
+          "value": 800,
+          "quote": "800 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 800,
+            "quote": "800 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "air dryer",
+      "text": "Dryer output 1,800.0 W",
+      "answer": {
+        "watts": {
+          "value": 1800,
+          "quote": "1,800.0 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1800,
+            "quote": "1,800.0 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "sticker decimal",
+      "text": "Power .5 W",
+      "answer": {
+        "watts": {
+          "value": 0.5,
+          "quote": ".5 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 0.5,
+            "quote": ".5 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "small motor",
+      "text": "Motor MAX 56.25 W",
+      "answer": {
+        "watts": {
+          "value": 56.25,
+          "quote": "56.25 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 56.25,
+            "quote": "56.25 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "bench lamp",
+      "text": "Bench lamp 12W",
+      "answer": {
+        "watts": {
+          "value": 12,
+          "quote": "12W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 12,
+            "quote": "12W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "pump",
+      "text": "Water pump rated 620 watts",
+      "answer": {
+        "watts": {
+          "value": 620,
+          "quote": "620 watts"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 620,
+            "quote": "620 watts"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "projector",
+      "text": "Projector 250 W.",
+      "answer": {
+        "watts": {
+          "value": 250,
+          "quote": "250 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 250,
+            "quote": "250 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "radio",
+      "text": "Radio power 4 W",
+      "answer": {
+        "watts": {
+          "value": 4,
+          "quote": "4 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 4,
+            "quote": "4 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "fridge element",
+      "text": "Element 160 W only",
+      "answer": {
+        "watts": {
+          "value": 160,
+          "quote": "160 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 160,
+            "quote": "160 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "volts and amps",
+      "text": "AC 120 V ~ 1.25 A",
+      "answer": {
+        "watts": null,
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 1.25,
+          "quote": "1.25 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": {
+            "value": 1.25,
+            "quote": "1.25 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "only volts",
+      "text": "House supply 230 V",
+      "answer": {
+        "watts": null,
+        "volts": {
+          "value": 230,
+          "quote": "230 V"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": {
+            "value": 230,
+            "quote": "230 V"
+          },
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "only amps",
+      "text": "Motor 2.00 A input",
+      "answer": {
+        "watts": null,
+        "volts": null,
+        "amps": {
+          "value": 2,
+          "quote": "2.00 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": {
+            "value": 2,
+            "quote": "2.00 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "yearly energy",
+      "text": "Estimated yearly use 365 kWh",
+      "answer": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": {
+          "value": 365,
+          "quote": "yearly use 365 kWh"
+        }
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": {
+            "value": 365,
+            "quote": "yearly use 365 kWh"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "two power sources",
+      "text": "Power 200W; Energy 730 kWh per year",
+      "answer": {
+        "watts": {
+          "value": 200,
+          "quote": "200W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": {
+          "value": 730,
+          "quote": "730 kWh per year"
+        }
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 200,
+            "quote": "200W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": {
+            "value": 730,
+            "quote": "730 kWh per year"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "all four",
+      "text": "60 W / 120 V / 0.50 A / 88 kWh a year",
+      "answer": {
+        "watts": {
+          "value": 60,
+          "quote": "60 W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 0.5,
+          "quote": "0.50 A"
+        },
+        "kwh_per_year": {
+          "value": 88,
+          "quote": "88 kWh a year"
+        }
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 60,
+            "quote": "60 W"
+          },
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": {
+            "value": 0.5,
+            "quote": "0.50 A"
+          },
+          "kwh_per_year": {
+            "value": 88,
+            "quote": "88 kWh a year"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "exact product",
+      "text": "1200 W 120 V 10 A",
+      "answer": {
+        "watts": {
+          "value": 1200,
+          "quote": "1200 W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 10,
+          "quote": "10 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1200,
+            "quote": "1200 W"
+          },
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": {
+            "value": 10,
+            "quote": "10 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "at lower fifteen percent bound",
+      "text": "1020 W 120 V 10 A",
+      "answer": {
+        "watts": {
+          "value": 1020,
+          "quote": "1020 W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 10,
+          "quote": "10 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1020,
+            "quote": "1020 W"
+          },
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": {
+            "value": 10,
+            "quote": "10 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "at upper fifteen percent bound",
+      "text": "1380 W 120 V 10 A",
+      "answer": {
+        "watts": {
+          "value": 1380,
+          "quote": "1380 W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 10,
+          "quote": "10 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1380,
+            "quote": "1380 W"
+          },
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": {
+            "value": 10,
+            "quote": "10 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "below fifteen percent bound",
+      "text": "1019 W 120 V 10 A",
+      "answer": {
+        "watts": {
+          "value": 1019,
+          "quote": "1019 W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 10,
+          "quote": "10 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1019,
+            "quote": "1019 W"
+          },
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": {
+            "value": 10,
+            "quote": "10 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": "check the label"
+      }
+    },
+    {
+      "name": "above fifteen percent bound",
+      "text": "1381 W 120 V 10 A",
+      "answer": {
+        "watts": {
+          "value": 1381,
+          "quote": "1381 W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 10,
+          "quote": "10 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1381,
+            "quote": "1381 W"
+          },
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": {
+            "value": 10,
+            "quote": "10 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": "check the label"
+      }
+    },
+    {
+      "name": "missing digits",
+      "text": "Lamp rated 60 W",
+      "answer": {
+        "watts": {
+          "value": 80,
+          "quote": "60 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "watts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "cropped number in answer",
+      "text": "Lamp rated 160 W",
+      "answer": {
+        "watts": {
+          "value": 60,
+          "quote": "60 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "watts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "invented quote",
+      "text": "Rated 120 V only",
+      "answer": {
+        "watts": {
+          "value": 12,
+          "quote": "12 W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": {
+            "value": 120,
+            "quote": "120 V"
+          },
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "watts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "digits embedded in a larger number",
+      "text": "Rated 150 W",
+      "answer": {
+        "watts": {
+          "value": 50,
+          "quote": "150 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "watts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "different decimal",
+      "text": "Tube 0.75 W",
+      "answer": {
+        "watts": {
+          "value": 0.57,
+          "quote": "0.75 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "watts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "power below minimum",
+      "text": "Test label 0.01 W",
+      "answer": {
+        "watts": {
+          "value": 0.01,
+          "quote": "0.01 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "watts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "power over maximum",
+      "text": "Heat stage 20,001 W",
+      "answer": {
+        "watts": {
+          "value": 20001,
+          "quote": "20,001 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "watts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "negative current",
+      "text": "Panel input -3 A",
+      "answer": {
+        "watts": null,
+        "volts": null,
+        "amps": {
+          "value": -3,
+          "quote": "-3 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "amps"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "zero voltage",
+      "text": "Terminal 0 V",
+      "answer": {
+        "watts": null,
+        "volts": {
+          "value": 0,
+          "quote": "0 V"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [
+          "volts"
+        ],
+        "flag": null
+      }
+    },
+    {
+      "name": "no numbers",
+      "text": "Keep dry. Indoor use.",
+      "answer": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "no arithmetic",
+      "text": "Input 100 V and 2 A",
+      "answer": {
+        "watts": null,
+        "volts": {
+          "value": 100,
+          "quote": "100 V"
+        },
+        "amps": {
+          "value": 2,
+          "quote": "2 A"
+        },
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": null,
+          "volts": {
+            "value": 100,
+            "quote": "100 V"
+          },
+          "amps": {
+            "value": 2,
+            "quote": "2 A"
+          },
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    }
+  ]
+}
