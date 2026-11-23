@@ -4,7 +4,7 @@ Where Watts Go shows where your power bill goes and what you could save.
 
 ## Open it
 
-- Web. Open `https://where-watts-go.web.app` in Chrome on a computer or phone. **OWED** The site is not live yet.
+- Web. Open `https://where-watts-go.web.app` in Chrome on a computer or phone.
 - Android. Use Android 8 or newer. See **Install on Android** below. **OWED** The APK link.
 - iPhone. Use iOS 26 or newer. **OWED** The TestFlight link.
 
@@ -17,13 +17,13 @@ You can take the tour, type your data, and see the split without signing in or p
 1. Download the app file when the APK link is ready. Open it from the download notice or from **Files**, then **Downloads**.
 2. If Android asks, press **Settings** and turn on **Allow from this source**. Go back and open the file again.
 3. Press **Install**, then **Open**.
-4. The first card reads “Welcome to Where Watts Go”.
+4. The first card reads “See where your power goes”.
 
 ## Test steps (web)
 
-1. Take the tour. Press **Next** twice. The third card says “You choose what leaves.”
+1. Take the tour. Press **Next** twice. The third card says “You choose what syncs”.
 2. Set up Home. Press **Start** to open **Name your workspace**. Enter `Home` in **Workspace name**. Choose **USD** under **Money**. Press **Start**.
-3. With **Cloud help** still off, press **Add a thing**, then **Type the label**. Enter `Lamp rated 7.5 W` in **Type the label** and press **Read label**. **Watts** fills in with 7.5, the **On this device** chip appears, and nothing asks to send. This read needs Chrome’s own model, which **More** then **On device model** shows how to get and tells you when it is ready. Without the model, the app says you can type the label or pick a typical value. Fill in **Watts** by hand if **Read label** is missing. Press **Back** to leave the lamp unsaved.
+3. With **Cloud help** still off, press **Add a thing**, then **Type the label**. Enter `Lamp rated 7.5 W` in **Type the label** and press **Read label**. **Watts** fills in with 7.5, the **On this device** chip appears, and nothing asks to send. This read needs Chrome’s own model, which **More** then **On device model** shows how to get and tells you when it is ready. Without the model, the app says “Type the label or pick a typical value.” Fill in **Watts** by hand if **Read label** is missing. Press **Back** to leave the lamp unsaved.
 4. Turn on **Cloud help** so the app can answer even when this device has no model. Press **More**, turn on **Cloud help**, then press **Continue**. Answer **Are you 18 or older?** with **Yes**. Pick your country under **Where do you live?** and press **Continue**. Check that **Cloud help** is on. On a computer where Chrome’s own model is ready, the app still tries to read the label and hours on the device first.
 5. Press **Home**, then **Add a thing** and **Type the label**. Enter `A/C rated input 1,350 W` in **Type the label** and press **Read label**. If **What goes up** opens, check the words and press **Send**. **Watts** fills in with 1350. The answer shows **In the cloud** or **On this device**. Enter `A/C` in **Thing**, `8` in **Hours a day** and `50` in **Runs part of the time?**. Press **Save**, then **Back**. Repeat **Add a thing** and **Type the label** for the four rows below. Fill in the fields by hand, then press **Save** and **Back** after each row. Check that all five names appear on **Home**.
 
