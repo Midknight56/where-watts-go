@@ -70,7 +70,7 @@ enum ShellTestScenario: String {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("test.bar.\(width)")
         }
-        TopBar(title: "Where Watts Go for the Whole Apartment Block", showStatus: {}, openLedger: {})
+        TopBar(title: "Where Watts Go for the Night Shift Team", showStatus: {}, openLedger: {})
           .frame(width: 360)
           .clipped()
           .accessibilityElement(children: .contain)

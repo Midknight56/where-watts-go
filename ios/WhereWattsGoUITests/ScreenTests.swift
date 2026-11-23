@@ -176,7 +176,7 @@ final class ScreenTests: XCTestCase {
     }
     // The title too long for a row ends in an ellipsis inside the bar; its full text stays its accessible label.
     let long = app.descendants(matching: .any)["test.bar.longTitle"].descendants(matching: .any)["bar.title"]
-    XCTAssertEqual(long.label, "Where Watts Go for the Whole Apartment Block")
+    XCTAssertEqual(long.label, "Where Watts Go for the Night Shift Team")
     shot("shell-header-long-name")
   }
 
