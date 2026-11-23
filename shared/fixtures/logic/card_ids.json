@@ -1,0 +1,41 @@
+{
+  "_note": "id = java.util.UUID.nameUUIDFromBytes(UTF-8 bytes of source + LF + topic + LF + quote): MD5, version 3, IETF variant",
+  "cases": [
+    {
+      "source": "City Power public schedule",
+      "topic": "fixed_charge",
+      "quote": "The fixed charge is $9.",
+      "id": "f8e4483b-4c63-311f-973e-97c35aecfd52"
+    },
+    {
+      "source": "City Power public schedule",
+      "topic": "tax",
+      "quote": "There is no tax.",
+      "id": "93ba2438-cfa3-3c8d-8f37-27858f4cdbb2"
+    },
+    {
+      "source": "Rate schedule",
+      "topic": "energy_rate",
+      "quote": "Energy is 14.2 cents per kWh.",
+      "id": "a34d877b-09ef-3bcc-9e8a-8cf6e8ce8af6"
+    },
+    {
+      "source": "Rate schedule",
+      "topic": "time_of_use",
+      "quote": "Peak hours are 4 PM to 9 PM, Monday to Friday.",
+      "id": "90bcfd24-a32f-3608-8a65-bef2c30023dd"
+    },
+    {
+      "source": "Tarif public",
+      "topic": "tier",
+      "quote": "Les premiers 600 kWh coûtent 6,5 ¢ chacun.",
+      "id": "aee09b1c-b6fa-3b6f-9de2-8f38d54b9019"
+    },
+    {
+      "source": "",
+      "topic": "other",
+      "quote": "A quote with an empty source name.",
+      "id": "5fede601-3966-35da-a7ec-318f0b583047"
+    }
+  ]
+}
