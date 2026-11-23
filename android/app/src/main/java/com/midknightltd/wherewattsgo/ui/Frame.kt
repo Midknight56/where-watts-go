@@ -147,11 +147,11 @@ fun BottomBar(
                         Text(
                             text = tab.title,
                             style = Type.smallBold,
-                            color = if (isSelected) Tokens.p.main else Tokens.p.secondText
+                            color = if (isSelected) Tokens.p.text else Tokens.p.secondText
                         )
                     }
                     if (isSelected) {
-                        Waterline(color = Tokens.p.main, width = 24.dp)
+                        Waterline(color = Tokens.p.focus, width = 24.dp)
                     } else {
                         Spacer(modifier = Modifier.height(8.dp))
                     }

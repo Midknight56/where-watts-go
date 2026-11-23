@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { privacyPlugin } from './privacy-page.mjs';
 import { swPlugin } from './kit/swBuild.mjs';
 import { requireKeys } from './kit/requireKeys.mjs';
+import { themePlugin } from '../tools/theme.mjs';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -13,7 +14,7 @@ const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const REQUIRED_KEYS = ['VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_APP_ID', 'VITE_FIREBASE_AUTH_DOMAIN', 'VITE_FIREBASE_PROJECT_ID', 'VITE_RECAPTCHA_ENTERPRISE_SITE_KEY'];
 
 export default defineConfig({
-  plugins: [requireKeys({ keys: REQUIRED_KEYS, envDir: r('..') }), preact(), privacyPlugin({ policyPath: r('../PRIVACY.md'), appName: JSON.parse(readFileSync(r('../shared/tables/app.json'), 'utf8')).app_name }), swPlugin({ name: 'where-watts-go' })],
+  plugins: [requireKeys({ keys: REQUIRED_KEYS, envDir: r('..') }), preact(), themePlugin(), privacyPlugin({ policyPath: r('../PRIVACY.md'), appName: JSON.parse(readFileSync(r('../shared/tables/app.json'), 'utf8')).app_name }), swPlugin({ name: 'where-watts-go' })],
   envDir: r('..'),
   resolve: { alias: { '@kit': r('./kit/index.ts'), '@shared': r('../shared') } },
   server: { port: 5173, strictPort: true, fs: { allow: [r('..')] } },

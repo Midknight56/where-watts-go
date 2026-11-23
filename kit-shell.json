@@ -1,10 +1,11 @@
 {
-  "kit_commit": "7475887113abe614479f2ea45e94cc467c2d8bdc",
+  "kit_commit": "688cdeaadc78c6a30bb073604ab3571722086e14",
   "name": "Where Watts Go",
   "short": "Watts Go",
   "slug": "where-watts-go",
   "pkg": "wherewattsgo",
   "class": "WhereWattsGo",
   "project": "where-watts-go",
-  "ios": false
+  "ios": false,
+  "resolved": {}
 }

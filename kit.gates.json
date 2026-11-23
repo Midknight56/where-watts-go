@@ -54,5 +54,11 @@
   "consentSheets": [
     "WattsPhotoReview"
   ],
-  "secretsIgnoreWhy": "docs/jobs/: job briefs; deleted before the repo goes public (WORK-PLAN job 17)."
+  "secretsIgnoreWhy": "docs/jobs/: job briefs; deleted before the repo goes public (WORK-PLAN job 17).",
+  "secretsAllowCommits": [
+    {
+      "hash": "8a18e08",
+      "why": "message names the coding tool; history is rewritten before the repo goes public (WORK-PLAN job 17)"
+    }
+  ]
 }

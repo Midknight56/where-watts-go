@@ -22,6 +22,12 @@ import com.midknightltd.hybridkit.base.SignInState
 fun WhereWattsGoApp(
     core: Core,
     initialScreen: Screen? = null,
+) = ProvideAppPalette { ShellContent(core, initialScreen) }
+
+@Composable
+private fun ShellContent(
+    core: Core,
+    initialScreen: Screen?,
 ) {
     val ws by core.workspace.collectAsState()
     val privateData by core.privateData.collectAsState()

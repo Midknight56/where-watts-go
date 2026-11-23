@@ -1,6 +1,7 @@
 package com.midknightltd.wherewattsgo.debug
 
 import com.midknightltd.wherewattsgo.data.Core
+import com.midknightltd.wherewattsgo.data.DerivedFields
 import com.midknightltd.wherewattsgo.data.Env
 import com.midknightltd.wherewattsgo.data.LocalOnlyAccount
 import com.midknightltd.wherewattsgo.data.MemoryStore
@@ -57,6 +58,7 @@ class DebugWorld(
     shareDir: java.io.File? = null,
     /** Tests only: stands in for the App Check token refresh, so a test can count it. */
     refreshAppCheck: (suspend () -> Unit)? = null,
+    derivedFields: DerivedFields? = null,
     strictEvents: Boolean = true,
 ) {
     val engine = FakeEngine(world, answers)
@@ -68,6 +70,7 @@ class DebugWorld(
         store = deviceStore ?: store,
         localCache = localCache,
         refreshAppCheck = refreshAppCheck,
+        derivedFields = derivedFields,
         account = account,
         engine = engine,
         deviceControl = device,

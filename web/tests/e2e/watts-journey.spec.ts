@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 
+// After the first load, move between screens by the hash only. A reload would start a new in-memory test cloud,
+// and the shell's pull then removes synced records that cloud does not hold (a real cloud keeps them).
+async function go(page: Page, hash: string) {
+  await page.evaluate((next) => { location.hash = next; }, hash);
+}
+
 async function setUp(page: Page) {
   await page.goto('/?fake=1&device=no_api#/setup');
   await page.getByLabel('Workspace name').fill('Home');
@@ -9,7 +15,7 @@ async function setUp(page: Page) {
 }
 
 async function addThing(page: Page, name: string, watts: string, hours: string, duty: string) {
-  await page.goto('/?fake=1&device=no_api#/add-thing');
+  await go(page, '#/add-thing');
   const screen = page.locator('[data-screen="S4"]');
   await screen.getByText('Type the label', { exact: true }).click();
   await screen.getByLabel('Thing', { exact: true }).fill(name);
@@ -21,7 +27,7 @@ async function addThing(page: Page, name: string, watts: string, hours: string, 
 }
 
 async function addBill(page: Page) {
-  await page.goto('/?fake=1&device=no_api#/bills');
+  await go(page, '#/bills');
   const screen = page.locator('[data-screen="S7"]');
   await screen.getByText('Type the bill', { exact: true }).click();
   await screen.getByLabel('Bill start date').fill('2026-10-01');
@@ -39,7 +45,7 @@ test('five things add up to the worked bill split and a cut list', async ({ page
   await addThing(page, 'Fan', '100', '8', '100');
   await addThing(page, 'TV', '200', '4', '100');
   await addThing(page, 'Light', '100', '12', '100');
-  await page.goto('/?fake=1#/home');
+  await go(page, '#/home');
   await expect(page.getByText(/kWh a day/).first()).toBeVisible();
   await addBill(page);
   await page.getByRole('button', { name: 'See the split', exact: true }).click();
@@ -47,7 +53,7 @@ test('five things add up to the worked bill split and a cut list', async ({ page
   await expect(page.getByText('The A/C is $61 of your $150.')).toBeVisible();
   await expect(page.getByText('Your list explains 318 of 400 kWh.')).toBeVisible();
   await expect(page.getByText('Unexplained', { exact: true })).toBeVisible();
-  await page.goto('/?fake=1#/cut-list');
+  await go(page, '#/cut-list');
   const cuts = page.getByRole('button', { name: 'Mark done', exact: true });
   expect(await cuts.count()).toBeGreaterThanOrEqual(3);
   expect(await cuts.count()).toBeLessThanOrEqual(5);

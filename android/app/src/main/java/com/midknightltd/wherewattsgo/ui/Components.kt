@@ -170,9 +170,9 @@ fun ActionButton(
         ActionKind.Danger -> Tokens.p.error
     }
     val edge = when (kind) {
-        ActionKind.Main -> Tokens.p.main.copy(alpha = 0.55f)
+        ActionKind.Main -> Tokens.p.line
         ActionKind.Second -> Tokens.p.line
-        ActionKind.Danger -> Tokens.p.error.copy(alpha = 0.7f)
+        ActionKind.Danger -> Tokens.p.error
     }
 
     Box(
@@ -182,7 +182,7 @@ fun ActionButton(
             .padding(bottom = 2.dp)
             .semantics { role = Role.Button }
             .clip(RoundedCornerShape(Tokens.corner))
-            .background(if (kind == ActionKind.Main) Color.Black.copy(alpha = 0.35f) else edge)
+            .background(if (kind == ActionKind.Main) Tokens.p.shade.copy(alpha = 0.35f) else edge)
             .padding(bottom = 2.dp) // creates the raised / set down 2pt edge effect
             .clip(RoundedCornerShape(Tokens.corner))
             .background(fill)
@@ -219,7 +219,7 @@ fun QuietButton(
         Text(
             text = text,
             style = Type.bodyBold,
-            color = if (enabled) Tokens.p.main else Tokens.p.main.copy(alpha = 0.45f),
+            color = if (enabled) Tokens.p.text else Tokens.p.text.copy(alpha = 0.45f),
             textAlign = TextAlign.Center
         )
     }
@@ -245,11 +245,13 @@ fun ChipView(
         ChipKind.Plain -> Tokens.p.raised to Tokens.p.text
     }
 
+    val shape = RoundedCornerShape(Tokens.chipHeight / 2)
     Box(
         modifier = modifier
             .heightIn(min = Tokens.chipHeight)
-            .clip(RoundedCornerShape(Tokens.chipHeight / 2))
+            .clip(shape)
             .background(bg)
+            .border(Tokens.hairline, if (kind == ChipKind.Error) bg else Tokens.p.line, shape)
             .padding(horizontal = 12.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -448,7 +450,7 @@ fun HintField(
             value = text,
             onValueChange = onValueChange,
             textStyle = Type.body,
-            cursorBrush = SolidColor(Tokens.p.main),
+            cursorBrush = SolidColor(Tokens.p.focus),
             keyboardOptions = keyboardOptions,
             modifier = Modifier
                 .fillMaxWidth()
@@ -502,7 +504,7 @@ fun <T> ChoiceRow(
                         .widthIn(min = Tokens.touch)
                         .clip(CircleShape)
                         .background(if (chosen) Tokens.p.main else Tokens.p.surface)
-                        .border(1.dp, if (chosen) Color.Transparent else Tokens.p.line, CircleShape)
+                        .border(1.dp, Tokens.p.line, CircleShape)
                         .clickable { onSelect(value) }
                         .semantics {
                             role = Role.RadioButton

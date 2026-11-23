@@ -72,6 +72,20 @@ fun Core.setSync(on: Boolean) = logged("sync_change", mapOf("on" to if (on) "1" 
     setSyncValue(on)
 }
 
+private suspend fun Account.deleteCollection(path: String, kind: String, domain: DomainSync): Boolean {
+    while (true) {
+        val pending = listIds(path) ?: return false
+        if (pending.isEmpty()) return true
+        for (id in pending) {
+            val child = "$path/$id"
+            for (nested in domain.children(kind)) {
+                if (!deleteCollection("$child/$nested", nested, domain)) return false
+            }
+            if (!delete(child)) return false
+        }
+    }
+}
+
 suspend fun Core.deleteMyData(cloud: Boolean): Boolean = withAccountChange {
     telemetry.log("delete_data_start")
     if (cloud) {
@@ -86,16 +100,13 @@ suspend fun Core.deleteMyData(cloud: Boolean): Boolean = withAccountChange {
             acc.refreshSession()
             if (!acc.markDeletion(marker)) return@withAccountChange false
         }
+        val domain = DomainSync.config()
         for (id in acc.listIds(workspaces) ?: return@withAccountChange false) {
-            for (collection in listOf("jobs") + wattsCollections) {
-                val path = "$workspaces/$id/$collection"
-                while (true) {
-                    val pending = acc.listIds(path) ?: return@withAccountChange false
-                    if (pending.isEmpty()) break
-                    for (child in pending) if (!acc.delete("$path/$child")) return@withAccountChange false
-                }
+            val root = "$workspaces/$id"
+            for (kind in listOf("jobs") + domain.roots()) {
+                if (!acc.deleteCollection("$root/$kind", kind, domain)) return@withAccountChange false
             }
-            if (!acc.delete("$workspaces/$id")) return@withAccountChange false
+            if (!acc.delete(root)) return@withAccountChange false
         }
         if (acc.listIds(workspaces)?.isEmpty() != true) return@withAccountChange false
         if (!acc.deleteUser()) return@withAccountChange false

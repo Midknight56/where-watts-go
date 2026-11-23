@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import com.midknightltd.wherewattsgo.data.Core
 import com.midknightltd.wherewattsgo.data.Env
 import com.midknightltd.wherewattsgo.data.FileJobStore
@@ -28,6 +29,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        val darkIcons = resources.getBoolean(R.bool.theme_dark_system_icons)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = darkIcons
+            isAppearanceLightNavigationBars = darkIcons
+        }
         val core = DebugHook.core(this, (application as WhereWattsGoApp).scope) ?: realCore()
         setContent { WhereWattsGoUiApp(core) }
         // Spec A 11: the phone model runs only while the app is the top foreground app; a blocked call waits for this.

@@ -1,5 +1,6 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -28,11 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.foundation.Image
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.midknightltd.wherewattsgo.data.Core
 import com.midknightltd.wherewattsgo.data.modelKeyOf
 import com.midknightltd.wherewattsgo.data.answerEligibility
@@ -151,7 +150,7 @@ fun UpSheetHost(core: Core) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.4f))
+            .background(Tokens.p.shade.copy(alpha = 0.4f))
             // Swallows taps so nothing behind the sheet can be pressed; it is not a control itself.
             .pointerInput(Unit) { detectTapGestures { } }
             .safeDrawingPadding(),

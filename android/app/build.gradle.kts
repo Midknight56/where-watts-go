@@ -1,4 +1,5 @@
 import java.io.File
+import javax.inject.Inject
 
 plugins {
     id("com.android.application")
@@ -31,6 +32,20 @@ val syncShared by tasks.registering(Sync::class) {
         exclude("fixtures/**", "logic/**", "**/*.test.ts")
     }
     into(sharedAssets.map { it.dir("shared") })
+}
+
+abstract class GenerateTheme @Inject constructor(private val execOperations: ExecOperations) : DefaultTask() {
+    @get:InputFile abstract val script: RegularFileProperty
+    @get:InputFiles abstract val palettes: ConfigurableFileCollection
+    @get:OutputDirectory abstract val kotlinOutput: DirectoryProperty
+    @get:OutputDirectory abstract val resourceOutput: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        execOperations.exec {
+            commandLine("node", script.get().asFile, "--android", kotlinOutput.get().asFile, resourceOutput.get().asFile)
+        }
+    }
 }
 
 android {
@@ -101,6 +116,15 @@ android {
     packaging {
         resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/LICENSE*")
     }
+}
+
+androidComponents.onVariants { variant ->
+    val generateTheme = tasks.register<GenerateTheme>("generate${variant.name.replaceFirstChar(Char::uppercaseChar)}Theme") {
+        script.set(file("${rootDir}/../tools/theme.mjs"))
+        palettes.from(sharedDir.resolve("tables/theme.json"), file("${rootDir}/../web/kit/shell-theme.json"))
+    }
+    variant.sources.kotlin!!.addGeneratedSourceDirectory(generateTheme, GenerateTheme::kotlinOutput)
+    variant.sources.res!!.addGeneratedSourceDirectory(generateTheme, GenerateTheme::resourceOutput)
 }
 
 kotlin {

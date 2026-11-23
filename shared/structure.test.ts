@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import records from './fixtures/local/records.json';
 import { withWorkspaceFields } from './fixtures/workspace-fields';
 import { joinTables, joinWorkspaceSchemas } from './logic/domainTables';
+import { checkCollectionsTable } from './logic/collections';
 
 const schemas = new URL('./schemas/', import.meta.url);
 const stringsFile = new URL('./tables/strings.en.json', import.meta.url);
@@ -42,6 +43,38 @@ describe('shared shell files', () => {
 
   it('keeps the shell schemas and the app workspace field file', () => {
     checkAppOwnedFolders(new URL('./', import.meta.url));
+  });
+
+  it('uses existing schemas and valid parents for app collections', () => {
+    const table = checkCollectionsTable(json('./tables/collections.domain.json'), json('./tables/device_only.json'));
+    for (const { schema } of Object.values(table)) {
+      expect(readdirSync(schemas, { recursive: true }).map((file) => String(file).replaceAll('\\', '/'))).toContain(schema);
+      expect(json(new URL(schema, schemas)).$id).toBe(schema);
+    }
+  });
+
+  it('rejects reserved collection names, invalid parents and private derived fields', () => {
+    const schema = 'record.schema.json';
+    expect(() => checkCollectionsTable({ jobs: { schema } }, [])).toThrow('Invalid app collection');
+    expect(() => checkCollectionsTable({ workspace: { schema } }, [])).toThrow('Invalid app collection');
+    expect(() => checkCollectionsTable({ Things: { schema } }, [])).toThrow('Invalid app collection');
+    expect(() => checkCollectionsTable({ revisions: { schema, parent: ['things'] } }, [])).toThrow('Invalid parent');
+    expect(() => checkCollectionsTable({ bills: { schema, derived: ['split'] } }, ['split'])).toThrow('Derived field is device-only');
+  });
+
+  it('accepts mixed-case ids up to 64 characters and two collection levels', () => {
+    const ajv = new Ajv2020({ strict: true });
+    addFormats(ajv);
+    ajv.addSchema(json(new URL('enums.json', schemas)));
+    const validate = ajv.compile(json(new URL('local/change.schema.json', schemas)));
+    const root = 'workspaces/workspace_ABC';
+    const child = `${root}/things/${'a'.repeat(64)}`;
+    for (const path of [root, `${root}/jobs/job-1`, child, `${child}/revisions/rev-1`]) {
+      expect(validate({ ...records.change, path }), path).toBe(true);
+    }
+    for (const path of [`${root}/Things/a`, `${child}/revisions/rev-1/x/a`, `${root}/things/${'a'.repeat(65)}`, `${child}\n`]) {
+      expect(validate({ ...records.change, path }), path).toBe(false);
+    }
   });
 
   it('allows app-owned schemas and prompts', () => {

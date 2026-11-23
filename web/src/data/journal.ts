@@ -1,7 +1,8 @@
 // The durable journal (16.A4). Every edit is a change row saved with its record in one local transaction.
 // Replay sends the rows in order, each in a Firestore transaction that compares the cloud record to base_sha256.
 import type { OwnerStore, Tx } from './ownerStore';
-import { isDomainCollection, isWorkspaceRecord, validDomainRecord } from './schemas';
+import { cloudBody, syncPath, validCloudRecord } from './schemas';
+import { pulledRecord } from './domainPull';
 
 export type ChangeState = 'pending' | 'sending' | 'acknowledged' | 'conflict' | 'rejected';
 export interface Change {
@@ -15,14 +16,7 @@ export interface Change {
   state: ChangeState;
 }
 
-const PATH = /^workspaces\/[a-f0-9-]{36}(\/(jobs|things|bills|readings|cards)\/[a-zA-Z0-9_-]+)?$/;
-export function validSyncPayload(path: string, record: Record<string, unknown> | null) {
-  if (!PATH.test(path)) return false;
-  if (record === null) return true;
-  const [, , collection, id] = path.split('/');
-  if (isDomainCollection(collection)) return validDomainRecord(collection, id!, record);
-  return collection === 'jobs' || isWorkspaceRecord(record);
-}
+export const validSyncPayload = validCloudRecord;
 
 /** Canonical JSON: object keys sorted at every depth, arrays kept in order. */
 export function canonical(v: unknown): string {
@@ -53,13 +47,16 @@ const key = (seq: number) => `c:${String(seq).padStart(10, '0')}`;
 export const writeTables = ['records', 'changes', 'meta'] as const;
 
 export async function recordChange(store: OwnerStore, tx: Tx, path: string, after: Record<string, unknown> | null): Promise<void> {
-  if (!PATH.test(path)) throw new Error('Invalid change path');
-  if (!validSyncPayload(path, after)) throw new Error('Invalid workspace record');
-  const before = await tx.get('records', path);
+  const target = syncPath(path);
+  if (!target) throw new Error('Invalid change path');
+  if (!validSyncPayload(path, cloudBody(path, after))) {
+    throw new Error(target.kind === 'workspace' ? 'Invalid workspace record' : 'Invalid sync record');
+  }
+  const before = await tx.get<Record<string, unknown>>('records', path);
   const seq = ((await tx.get<number>('meta', 'seq')) ?? 0) + 1;
   const change: Change = {
     schema_version: 1, id: crypto.randomUUID(), owner_key: store.ownerKey, path,
-    base_sha256: await recordHash(before), after, state: 'pending',
+    base_sha256: await recordHash(cloudBody(path, before ?? null)), after, state: 'pending',
   };
   tx.put('meta', 'seq', seq);
   tx.put('changes', key(seq), change);
@@ -96,10 +93,11 @@ export async function replay(store: OwnerStore, remote: SyncRemote, o: { canSync
       continue;
     }
     let out: Awaited<ReturnType<SyncRemote['apply']>> = 'denied';
-    if (validSyncPayload(c.path, c.after)) {
+    const body = cloudBody(c.path, c.after);
+    if (validSyncPayload(c.path, body)) {
       await store.put('changes', k, { ...c, state: 'sending' });
       try {
-        out = await remote.apply(c.path, c.base_sha256, c.after, await recordHash(c.after));
+        out = await remote.apply(c.path, c.base_sha256, body, await recordHash(body));
       } catch {
         await store.put('changes', k, { ...c, state: 'pending' });
         res.offline = true;
@@ -122,9 +120,13 @@ export async function replay(store: OwnerStore, remote: SyncRemote, o: { canSync
 export async function keepLocal(store: OwnerStore, changeKey: string, remote: SyncRemote, bump: (r: Record<string, unknown>, cloud: Record<string, unknown> | null) => Record<string, unknown>): Promise<void> {
   const c = await store.get<Change>('changes', changeKey);
   if (!c) return;
+  const target = syncPath(c.path);
+  if (!target) throw new Error('Invalid change path');
   const cloud = await remote.read(c.path);
-  const after = c.after && !isDomainCollection(c.path.split('/')[2]) ? bump(c.after, cloud) : c.after;
-  if (!validSyncPayload(c.path, after)) throw new Error('Invalid workspace record');
+  if (!validSyncPayload(c.path, cloud)) throw new Error('Invalid cloud record');
+  const after = c.after && (!target.domain || (typeof c.after.revision === 'number' && typeof cloud?.revision === 'number'))
+    ? bump(c.after, cloud) : c.after;
+  if (!validSyncPayload(c.path, cloudBody(c.path, after))) throw new Error('Invalid sync record');
   await store.tx(['changes', 'records'], async (t) => {
     t.put('changes', changeKey, { ...c, after, base_sha256: await recordHash(cloud), state: 'pending' });
     if (after) t.put('records', c.path, after);
@@ -135,10 +137,21 @@ export async function keepLocal(store: OwnerStore, changeKey: string, remote: Sy
 export async function takeCloud(store: OwnerStore, changeKey: string, remote: SyncRemote): Promise<void> {
   const c = await store.get<Change>('changes', changeKey);
   if (!c) return;
+  if (!syncPath(c.path)) throw new Error('Invalid change path');
   const cloud = await remote.read(c.path);
-  if (!validSyncPayload(c.path, cloud)) throw new Error('Invalid workspace record');
-  await store.tx(['changes', 'records'], (t) => {
+  if (!validSyncPayload(c.path, cloud)) throw new Error('Invalid sync record');
+  await store.tx(['changes', 'records'], async (t) => {
     t.del('changes', changeKey);
-    if (cloud) t.put('records', c.path, cloud); else t.del('records', c.path);
+    if (cloud) {
+      const rows = new Map<string, Record<string, unknown>>();
+      for (const path of await t.keys('records')) {
+        if (syncPath(path)?.domain && path.split('/')[1] === c.path.split('/')[1]) {
+          rows.set(path, (await t.get<Record<string, unknown>>('records', path))!);
+        }
+      }
+      const previous = await t.get<Record<string, unknown>>('records', c.path);
+      rows.set(c.path, cloud);
+      t.put('records', c.path, pulledRecord(c.path, cloud, previous, rows));
+    } else t.del('records', c.path);
   });
 }

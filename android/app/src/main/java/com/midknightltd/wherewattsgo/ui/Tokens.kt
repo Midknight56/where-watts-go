@@ -1,12 +1,12 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-/**
- * The three palettes of SPEC 11b, no grey anywhere.
- * Palette A, High Water, is the default.
- */
 data class Palette(
     val name: String,
     val dark: Boolean,
@@ -28,35 +28,24 @@ data class Palette(
     val error: Color,
     val errorOnRaised: Color,
     val accent: Color,
+    val focus: Color,
+    val shade: Color,
 ) {
     companion object {
-        val default = Palette(
-            name = "Shell",
-            dark = false,
-            background = Color(0xFFF6F4EF),
-            surface = Color(0xFFFFFFFF),
-            raised = Color(0xFFF1E8DC),
-            text = Color(0xFF172D47),
-            secondText = Color(0xFF45536A),
-            secondOnRaised = Color(0xFF45536A),
-            line = Color(0xFFA0AFC1),
-            main = Color(0xFF1F3A5F),
-            mainText = Color(0xFFFFFFFF),
-            deviceChip = Color(0xFFD4E8DF),
-            deviceChipText = Color(0xFF1F493B),
-            cloudChip = Color(0xFFD9E7FB),
-            cloudChipText = Color(0xFF1F3A5F),
-            waiting = Color(0xFFFAE7CD),
-            waitingText = Color(0xFF5A3315),
-            error = Color(0xFF972B2B),
-            errorOnRaised = Color(0xFF972B2B),
-            accent = Color(0xFFE07A3F),
-        )
+        val default: Palette get() = GeneratedTheme.light
     }
 }
 
+private val LocalPalette = staticCompositionLocalOf { Palette.default }
+
+@Composable
+internal fun ProvideAppPalette(content: @Composable () -> Unit) {
+    val palette = if (isSystemInDarkTheme()) GeneratedTheme.dark ?: Palette.default else Palette.default
+    CompositionLocalProvider(LocalPalette provides palette, content = content)
+}
+
 object Tokens {
-    val p = Palette.default
+    val p: Palette @Composable get() = LocalPalette.current
 
     val inner = 8.dp
     val edge = 16.dp
@@ -70,7 +59,7 @@ object Tokens {
 }
 
 object AppTheme {
-    val pal: Palette get() = Tokens.p
+    val pal: Palette @Composable get() = Tokens.p
 }
 
 typealias AppType = Type

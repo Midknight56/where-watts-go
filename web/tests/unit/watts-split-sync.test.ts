@@ -25,6 +25,29 @@ const things = [
   source: 'typed' as const, side: 'none' as const, at: '2026-10-01T15:00:00Z', photo_local_id: null,
 }));
 
+it('rebuilds the stored split after a pull and keeps it and the photo out of the cloud body', async () => {
+  const remote = createMemoryRemote();
+  const store = createMemoryOwnerStore('local/watts-derived');
+  const repo = createRepo({ store });
+  const workspace = await repo.createWorkspace({ name: 'Home', currency: 'USD' });
+  const root = workspacePath(workspace.id);
+  const path = root + '/bills/' + bill.id;
+  const { splitBill } = await import('@shared/logic/watts');
+  const split = splitBill([things[0]!], bill);
+  await store.tx([...writeTables], async tx => {
+    await recordChange(store, tx, root + '/things/' + things[0]!.id, things[0]!);
+    await recordChange(store, tx, path, { ...bill, split, photo_local_id: 'local-photo' });
+  });
+
+  await expect(replay(store, remote, { canSync: () => true })).resolves.toMatchObject({ sent: 3 });
+  expect(await remote.read(path)).toEqual(bill);
+
+  const restored = createMemoryOwnerStore('local/watts-derived-restore');
+  const second = createRepo({ store: restored });
+  await second.pullTree((await remote.tree('test-account'))!);
+  expect(await restored.get('records', path)).toMatchObject({ split });
+});
+
 it('accepts a bill at its workspace journal path', async () => {
   const store = createMemoryOwnerStore('local/watts-path');
   const path = workspacePath(ids[0]!) + '/bills/' + bill.id;

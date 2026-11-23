@@ -1,10 +1,11 @@
-import { canonical, recordChange, validSyncPayload, writeTables, type Change } from './journal';
+import { canonical, recordChange, writeTables, type Change } from './journal';
 import type { OwnerStore, Tx } from './ownerStore';
-import { isDomainCollection, isWorkspaceRecord, type DomainCollection } from './schemas';
-import type { DomainRow, TreeRemote } from './syncRemote';
+import { childCollections, cloudBody, localPrivateFields, syncPath, validCloudRecord, type DomainRecord } from './schemas';
+import { pulledRecord } from './domainPull';
+import type { DomainRow, Tree, TreeRemote } from './syncRemote';
 import { billSyncRecord } from '@shared/logic/billCheck';
-import { meterUse, periodDays, type Reading, type ThingUse } from '@shared/logic/watts';
-import deviceOnly from '@shared/tables/device_only.json';
+import { meterUse, periodDays, splitBill, type Reading, type ThingUse } from '@shared/logic/watts';
+import type deviceOnly from '@shared/tables/device_only.json';
 
 export interface Workspace extends Record<string, unknown> {
   id: string;
@@ -33,7 +34,7 @@ export interface JobDoc extends Record<string, unknown> {
 
 export interface Snapshot { workspace: Workspace | null; jobs: JobDoc[] }
 
-export interface Thing extends ThingUse, Record<string, unknown> {
+export interface Thing extends ThingUse, DomainRecord {
   id: string;
   name: string;
   quotes: Partial<Record<'watts' | 'volts' | 'amps' | 'kwh_per_year', string>>;
@@ -46,11 +47,11 @@ export type Bill = ReturnType<typeof billSyncRecord>;
 export type BillDetails = Partial<Record<(typeof deviceOnly)[number], unknown>> & {
   account_number?: string; customer_name?: string; service_address?: string;
 };
-export interface MeterReading extends Reading, Record<string, unknown> {
+export interface MeterReading extends Reading, DomainRecord {
   id: string;
   source: 'photo' | 'typed';
 }
-export interface RateCard extends Record<string, unknown> {
+export interface RateCard extends DomainRecord {
   id: string;
   topic: 'energy_rate' | 'fixed_charge' | 'tier' | 'time_of_use' | 'tax' | 'other';
   quote: string;
@@ -66,6 +67,7 @@ interface DomainSnapshot extends Snapshot {
 
 export const workspacePath = (id: string) => 'workspaces/' + id;
 const isWorkspace = (key: string) => /^workspaces\/[^/]+$/.test(key);
+const compareThings = (a: Thing, b: Thing) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id);
 export const workspaceName = (name: string) => Array.from(name.trim()).slice(0, 60).join('');
 
 export class WorkspaceExistsError extends Error {}
@@ -84,18 +86,20 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
 
   async function load() {
     try {
-      const records = await store.all<Record<string, unknown>>('records');
-      const workspace = records.find(({ key }) => isWorkspace(key))?.value as Workspace | undefined;
-      if (workspace !== undefined && !isWorkspaceRecord(workspace)) throw new Error('Invalid workspace record');
+      const records = await store.all<DomainRecord>('records');
+      const saved = records.find(({ key }) => isWorkspace(key));
+      const workspace = saved?.value as Workspace | undefined;
+      if (saved && !validCloudRecord(saved.key, cloudBody(saved.key, saved.value))) throw new Error('Invalid workspace record');
       const prefix = workspace ? workspacePath(workspace.id) + '/' : '';
-      const list = <T>(kind: DomainCollection | 'jobs') => workspace
-        ? records.filter(({ key }) => key.startsWith(prefix + kind + '/')).map(({ key, value }) => {
-          if (!validSyncPayload(key, value)) throw new Error('Invalid child record');
-          return value as T;
-        }) : [];
+      const list = <T>(kind: string) => workspace
+        ? records.filter(({ key }) => key.startsWith(prefix + kind + '/') && key.split('/').length === 4)
+          .map(({ key, value }) => {
+            if (!validCloudRecord(key, cloudBody(key, value))) throw new Error('Invalid child record');
+            return value as T;
+          }) : [];
       snapshot = {
         workspace: workspace ?? null, jobs: list<JobDoc>('jobs'),
-        things: list<Thing>('things').sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)),
+        things: list<Thing>('things').sort(compareThings),
         bills: list<Bill>('bills').sort((a, b) => b.period_end.localeCompare(a.period_end) || b.id.localeCompare(a.id)),
         readings: list<MeterReading>('readings').sort((a, b) => b.at.localeCompare(a.at)),
         cards: list<RateCard>('cards'),
@@ -114,45 +118,74 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
     return result;
   }
 
-  async function putChild(tx: Tx, path: string, kind: DomainCollection, record: Record<string, unknown>) {
-    const child = path + '/' + kind + '/' + String(record.id);
-    const next = Object.fromEntries(Object.entries(record).filter(([key]) => !deviceOnly.includes(key)));
-    const local = Object.fromEntries(Object.entries(record).filter(([key]) => deviceOnly.includes(key)));
-    if (Object.keys(local).length) tx.put('private', child, local);
-    const previous = await tx.get('records', child);
-    if (canonical(previous ?? null) === canonical(next)) return;
-    // Child schemas contain no synced revision. The journal uses the previous record's hash on replay.
-    tx.put('meta', child, ((await tx.get<number>('meta', child)) ?? 0) + 1);
-    await recordChange(store, tx, child, next);
+  async function appWorkspace(tx: Tx) {
+    const path = await root(tx);
+    if (!path) throw new Error('No workspace');
+    return path;
   }
 
-  async function importChildren(workspace: Workspace, rows: DomainRow[], baseline?: Map<string, string | null>) {
+  async function putDomainRecord(tx: Tx, workspace: string | undefined, path: string, record: DomainRecord | null) {
+    if (!workspace || !path.startsWith(workspace + '/') || !syncPath(path)?.domain) {
+      throw new Error('Invalid app record path');
+    }
+    await recordChange(store, tx, path, record);
+  }
+
+  async function putWattsRecord(tx: Tx, workspace: string, kind: string, record: DomainRecord & { id: string }) {
+    const path = workspace + '/' + kind + '/' + record.id;
+    if (canonical(await tx.get('records', path)) !== canonical(record)) {
+      await putDomainRecord(tx, workspace, path, record);
+    }
+  }
+
+  async function recordsIn<T>(tx: Tx, workspace: string, kind: string): Promise<T[]> {
+    const keys = (await tx.keys('records')).filter(key => key.startsWith(workspace + '/' + kind + '/'));
+    const rows = await Promise.all(keys.map(key => tx.get<T>('records', key)));
+    return rows.filter(row => row !== undefined);
+  }
+
+  async function savePull(
+    workspace: Workspace, rows: DomainRow[], stillCurrent: () => boolean, baseline?: Map<string, string>, seq?: number,
+  ) {
     const path = workspacePath(workspace.id);
-    await store.tx(['records', 'changes'], async tx => {
+    if (!validCloudRecord(path, workspace)) throw new Error('Invalid workspace record');
+    const isChild = (key: string) => key.startsWith(path + '/') && !!syncPath(key)?.domain;
+    for (const row of rows) {
+      if (!isChild(row.path) || !validCloudRecord(row.path, row.value)) throw new Error('Invalid remote child');
+    }
+    await store.tx(['records', 'changes', 'meta'], async (tx) => {
       const current = await root(tx);
-      if (current && current !== path || !current && baseline) return;
-      const pending = new Set(await Promise.all((await tx.keys('changes')).map(async key =>
-        (await tx.get<Change>('changes', key))?.path)));
-      if (pending.has(path)) return;
-      if (!current) tx.put('records', path, workspace);
-      const unchanged = async (child: string) => !pending.has(child) && (!baseline ||
-        baseline.get(child) !== null && baseline.get(child) === (await tx.get('records', child).then(value => value === undefined ? undefined : canonical(value))));
-      for (const { path: child, value } of rows) {
-        if (!child.startsWith(path + '/') || !isDomainCollection(child.split('/')[2])
-          || !validSyncPayload(child, value)) throw new Error('Invalid remote child');
-        if (await unchanged(child)) tx.put('records', child, value);
+      if (!stillCurrent() || (current && current !== path) || (!current && baseline)) return;
+      if (baseline && (await tx.get<number>('meta', 'seq')) !== seq) return;
+      const waiting = new Set<string>();
+      for (const key of await tx.keys('changes')) {
+        const change = await tx.get<Change>('changes', key);
+        if (change) waiting.add(change.path);
       }
+      const existing = new Map<string, DomainRecord>();
+      for (const key of await tx.keys('records')) {
+        if (isChild(key)) existing.set(key, (await tx.get<DomainRecord>('records', key))!);
+      }
+      const unchanged = (key: string) => !waiting.has(key) &&
+        (!baseline || baseline.get(key) === (existing.has(key) ? canonical(existing.get(key)) : undefined));
+      const merged = new Map(existing);
       if (baseline) {
-        const remotePaths = new Set(rows.map(row => row.path));
-        for (const child of baseline.keys()) {
-          if (!remotePaths.has(child) && await unchanged(child)) tx.del('records', child);
+        const received = new Set(rows.map((row) => row.path));
+        for (const key of baseline.keys()) {
+          if (!received.has(key) && unchanged(key)) merged.delete(key);
         }
       }
+      const updated = rows.filter(({ path }) => unchanged(path));
+      for (const row of updated) merged.set(row.path, row.value);
+      const filled = updated.map(({ path, value }) => ({ path, value: pulledRecord(path, value, existing.get(path), merged) }));
+      if (!stillCurrent()) return;
+      if (!current) tx.put('records', path, workspace);
+      for (const key of existing.keys()) if (!merged.has(key)) tx.del('records', key);
+      for (const row of filled) tx.put('records', row.path, row.value);
     });
     await load();
   }
 
-  let pulling: Promise<void> | undefined;
   return {
     load,
     snap: () => snapshot,
@@ -191,11 +224,13 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
       return write(async (tx) => {
         const path = await root(tx);
         if (!path) return;
-        for (const key of await tx.keys('records')) {
-          if (!key.startsWith(path + '/')) continue;
+        const children = (await tx.keys('records')).filter((key) => key.startsWith(path + '/') && syncPath(key));
+        for (const key of children.sort((a, b) => b.split('/').length - a.split('/').length)) {
           await recordChange(store, tx, key, null);
-          tx.del('private', key);
           tx.del('meta', key);
+        }
+        for (const key of await tx.keys('private')) {
+          if (key.startsWith(path + '/') || key.startsWith('cut-status/')) tx.del('private', key);
         }
         await recordChange(store, tx, path, null);
       });
@@ -206,24 +241,25 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
         if (path) await recordChange(store, tx, path + '/jobs/' + job.id, job);
       });
     },
+    putDomainRecord(path: string, record: DomainRecord | null) {
+      return write(async tx => putDomainRecord(tx, await root(tx), path, record));
+    },
     putThing(thing: Thing, limit = 60) {
       return write(async tx => {
-        const path = await root(tx);
-        if (!path) throw new Error('No workspace');
+        const path = await appWorkspace(tx);
         const prefix = path + '/things/';
         const keys = await tx.keys('records');
         if (!keys.includes(prefix + thing.id) && keys.filter(key => key.startsWith(prefix)).length >= limit) return false;
-        await putChild(tx, path, 'things', thing);
+        await putWattsRecord(tx, path, 'things', thing);
         return true;
       });
     },
     updateUsage(field: 'hours_per_day' | 'duty_percent', values: Record<string, number>) {
       return write(async tx => {
-        const path = await root(tx);
-        if (!path) throw new Error('No workspace');
+        const path = await appWorkspace(tx);
         for (const [id, value] of Object.entries(values)) {
           const previous = await tx.get<Thing>('records', path + '/things/' + id);
-          if (previous && previous[field] !== value) await putChild(tx, path, 'things', { ...previous, [field]: value });
+          if (previous && previous[field] !== value) await putWattsRecord(tx, path, 'things', { ...previous, [field]: value });
         }
       });
     },
@@ -243,9 +279,11 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
       return write(async tx => {
         const path = await root(tx);
         if (!path || periodDays(bill.period_start, bill.period_end) === null) throw new Error('Invalid bill');
-        const safe = billSyncRecord(bill.id, { ...bill, quotes: {} }, null);
-        const details = Object.fromEntries(deviceOnly.filter(key => key in bill).map(key => [key, bill[key]]));
-        await putChild(tx, path, 'bills', { ...safe, ...details });
+        const things = (await recordsIn<Thing>(tx, path, 'things')).sort(compareThings);
+        const safe = billSyncRecord(bill.id, { ...bill, quotes: {} }, splitBill(things, bill));
+        const details = localPrivateFields(bill);
+        if (Object.keys(details).length) tx.put('private', path + '/bills/' + bill.id, details);
+        await putWattsRecord(tx, path, 'bills', safe);
       });
     },
     billDetails(id: string) {
@@ -254,21 +292,19 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
     },
     putReading(reading: MeterReading) {
       return write(async tx => {
-        const path = await root(tx);
-        if (!path) throw new Error('No workspace');
-        const previous = await Promise.all((await tx.keys('records')).filter(key => key.startsWith(path + '/readings/'))
-          .map(key => tx.get<MeterReading>('records', key)));
-        const last = previous.filter(row => row !== undefined).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
+        const path = await appWorkspace(tx);
+        const previous = await recordsIn<MeterReading>(tx, path, 'readings');
+        const last = previous.sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
         const result = meterUse(reading, last);
-        if (result.ok) await putChild(tx, path, 'readings', reading);
+        if (result.ok) await putWattsRecord(tx, path, 'readings', reading);
         return result;
       });
     },
     putCards(cards: RateCard[], workspaceId: string) {
-      return write(async tx => {
+      return write(async (tx) => {
         const path = await root(tx);
         if (path !== workspacePath(workspaceId)) return;
-        for (const card of cards) await putChild(tx, path, 'cards', card);
+        for (const card of cards) await putWattsRecord(tx, path, 'cards', card);
       });
     },
     async seedWattsDemo() {
@@ -276,52 +312,51 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
       const { default: fixture } = await import('@shared/fixtures/logic/domain_records.json');
       await store.tx(['records', 'private'], async tx => {
         const path = await root(tx);
-        if (!path || (await tx.keys('records')).some(key => key.startsWith(path + '/') && isDomainCollection(key.split('/')[2]))) return;
-        for (const kind of ['things', 'bills', 'readings', 'cards'] as const) {
-          const schema = { things: 'thing', bills: 'bill', readings: 'reading', cards: 'card' }[kind] + '.schema.json';
-          const sample = fixture.cases.find(row => row.schema === schema)?.record;
+        if (!path || (await tx.keys('records')).some(key => key.startsWith(path + '/') && syncPath(key)?.domain)) return;
+        for (const [kind, schema] of Object.entries({ things: 'thing', bills: 'bill', readings: 'reading', cards: 'card' })) {
+          const sample = fixture.cases.find(row => row.schema === schema + '.schema.json')?.record;
           if (!sample || !('id' in sample)) throw new Error('Invalid demo data');
           const child = path + '/' + kind + '/' + sample.id;
-          const record = Object.fromEntries(Object.entries(sample).filter(([key]) => !deviceOnly.includes(key)));
+          const record = cloudBody(child, sample)!;
           if (kind === 'bills') {
             record.reading_kind = 'estimated';
             tx.put('private', child, {
               customer_name: 'SAMPLE CUSTOMER', account_number: 'DUMMY ACCOUNT', service_address: 'SAMPLE ADDRESS',
             });
           }
-          if (!validSyncPayload(child, record)) throw new Error('Invalid demo data');
+          if (!validCloudRecord(child, record)) throw new Error('Invalid demo data');
           tx.put('records', child, record);
         }
       });
       await load();
     },
+    pullTree(tree: Tree, stillCurrent: () => boolean = () => true) {
+      return savePull(tree.workspace, tree.children ?? [], stillCurrent);
+    },
     async pullWorkspace(remote: TreeRemote, uid: string) {
       const tree = await remote.tree(uid);
-      if (tree) {
-        if (!isWorkspaceRecord(tree.workspace)) throw new Error('Invalid workspace record');
-        await importChildren(tree.workspace, tree.children ?? []);
-      }
+      if (tree) await savePull(tree.workspace, tree.children ?? [], () => true);
     },
-    pullChildren(remote: TreeRemote) {
-      if (pulling) return pulling;
-      const ws = snapshot.workspace;
-      if (!ws || !remote.children) return Promise.resolve();
-      const prefix = workspacePath(ws.id) + '/';
-      pulling = (async () => {
-        const baseline = await store.tx(['records', 'changes'], async tx => {
-          const local = new Map<string, string | null>();
-          for (const key of await tx.keys('records')) {
-            if (key.startsWith(prefix) && isDomainCollection(key.split('/')[2])) local.set(key, canonical(await tx.get('records', key)));
-          }
-          for (const key of await tx.keys('changes')) {
-            const path = (await tx.get<Change>('changes', key))?.path;
-            if (path?.startsWith(prefix)) local.set(path, null);
-          }
-          return local;
-        });
-        await importChildren(ws, await remote.children!(ws.id), baseline);
-      })().finally(() => { pulling = undefined; });
-      return pulling;
+    async pullChildren(remote: TreeRemote, stillCurrent: () => boolean = () => true) {
+      const workspace = snapshot.workspace;
+      if (!workspace || !remote.children || !childCollections().length) return;
+      const prefix = workspacePath(workspace.id) + '/';
+      const baseline = await store.tx(['records', 'changes', 'meta'], async (tx) => {
+        const rows = new Map<string, string>();
+        for (const path of await tx.keys('records')) {
+          if (path.startsWith(prefix) && syncPath(path)?.domain) rows.set(path, canonical(await tx.get('records', path)));
+        }
+        const pending = new Set<string>();
+        for (const key of await tx.keys('changes')) {
+          const change = await tx.get<Change>('changes', key);
+          if (change) pending.add(change.path);
+        }
+        return { rows, pending, seq: await tx.get<number>('meta', 'seq') };
+      });
+      const rows = await remote.children(workspace.id);
+      // If anything was journaled during the read, retry on the next sync instead of applying an old snapshot.
+      await savePull(workspace, rows.filter(({ path }) => !baseline.pending.has(path)), stillCurrent,
+        new Map([...baseline.rows].filter(([path]) => !baseline.pending.has(path))), baseline.seq);
     },
   };
 }

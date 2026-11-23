@@ -3,6 +3,7 @@ import { deleteDeviceData } from '../../kit/deviceData';
 import { app, set, adoptAccountInside, duringOwnerChange, rememberArchive, signIn, kvOf, dropOwner, beginDeletion } from './core';
 import { waitingCount } from '../data/journal';
 import { readWorkspace } from '../data/syncRemote';
+import { childCollections, domainCollections } from '../data/schemas';
 import type { Workspace } from '../data/repo';
 
 type Side = { name: string; count: number; updated: string | null };
@@ -119,7 +120,7 @@ export interface CloudDelete {
   clearCache(): Promise<void>;
 }
 
-const CHILDREN = ['jobs'];
+const CHILDREN = ['jobs', ...Object.keys(domainCollections).filter((kind) => domainCollections[kind]!.parent), ...childCollections()];
 const ORDER: DeleteProgress['phase'][] = ['requested', 'children', 'workspace', 'auth', 'local', 'done'];
 
 async function firestoreDelete(ownerKey: string): Promise<CloudDelete | null> {
@@ -137,7 +138,13 @@ async function firestoreDelete(ownerKey: string): Promise<CloudDelete | null> {
     },
     async workspaceLeft() { return (await roots()).length > 0; },
     async serverIds(kind) {
-      const rows = await Promise.all((await roots()).map((root) => getDocsFromServer(collection(root.ref, kind))));
+      const workspaces = await roots();
+      const parentKinds = domainCollections[kind]?.parent;
+      const parents = parentKinds
+        ? (await Promise.all(workspaces.flatMap((root) => parentKinds.map((parent) =>
+          getDocsFromServer(collection(root.ref, parent)))))).flatMap((found) => found.docs)
+        : workspaces;
+      const rows = await Promise.all(parents.map((parent) => getDocsFromServer(collection(parent.ref, kind))));
       return rows.flatMap((query) => query.docs.map((row) => row.ref.path));
     },
     async deleteChildren(_kind, ids) {

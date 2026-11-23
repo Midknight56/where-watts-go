@@ -1,6 +1,5 @@
 /// <reference types="node" />
-// Every colour, type size, radius, spacing and icon size lives in src/ui/tokens.css, so a redesign is a theme swap.
-// This fails on a raw colour, a px size, an inline style object or a numeric size prop in any screen, shell or UI file.
+// The theme supplies colours; tokens.css owns type size, radius, spacing and icon size.
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 const SRC = fileURLToPath(new URL('../../src', import.meta.url));
 const DIRS = ['screens', 'app', 'ui'];
 const RULES: Array<[string, RegExp]> = [
-  ['raw colour', /(?<![&\w])#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/],
   ['px size', /\b\d+(?:\.\d+)?px\b/],
   // A style object may only pass data in as custom properties (style={{ '--fill': ... }}).
   ['inline style', /\bstyle=\{\{(?!\s*'--)/],
@@ -30,7 +28,16 @@ export function themeFaults(): string[] {
 }
 
 describe('theme lives in one file', () => {
-  it('no raw colour, px size, inline style or numeric size outside tokens.css', () => {
+  it('uses no raw colour anywhere in web src', () => {
+    const colour = /(?<![&\w])#(?:[\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|(?:[:,]\s*|['"])(?:black|white)(?=\s*[;),'"])/i;
+    const faults = readdirSync(SRC, { recursive: true, withFileTypes: true })
+      .filter(file => file.isFile() && /\.(?:[jt]sx?|css|svg|html)$/.test(file.name))
+      .flatMap(file => readFileSync(join(file.parentPath, file.name), 'utf8').split('\n')
+        .flatMap((line, index) => colour.test(line) ? [`${file.name}:${index + 1}: ${line.trim()}`] : []));
+    expect(faults).toEqual([]);
+  });
+
+  it('uses no raw px size, inline style or numeric size outside tokens.css', () => {
     expect(themeFaults()).toEqual([]);
   });
 });

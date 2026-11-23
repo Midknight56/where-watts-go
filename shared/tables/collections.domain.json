@@ -1,0 +1,6 @@
+{
+  "things": { "schema": "thing.schema.json" },
+  "bills": { "schema": "bill.schema.json", "derived": ["split"] },
+  "readings": { "schema": "reading.schema.json" },
+  "cards": { "schema": "card.schema.json" }
+}

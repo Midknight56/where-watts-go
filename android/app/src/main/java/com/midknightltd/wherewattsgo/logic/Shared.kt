@@ -1,6 +1,7 @@
 package com.midknightltd.wherewattsgo.logic
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
@@ -8,12 +9,13 @@ import kotlinx.serialization.json.jsonObject
 object Shared {
     @Volatile var reader: (String) -> String = { error("Shared.reader is not set") }
 
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, JsonObject>()
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, JsonElement>()
 
-    fun json(path: String): JsonObject = cache.getOrPut(path) { Json.parseToJsonElement(reader(path)).jsonObject }
+    fun element(path: String): JsonElement = cache.getOrPut(path) { Json.parseToJsonElement(reader(path)) }
+    fun json(path: String): JsonObject = element(path).jsonObject
 
     internal fun joinedTable(shell: String, app: String, kind: String): JsonObject =
-        cache.getOrPut("$shell+$app") { joinTables(json(shell), json(app), kind) }
+        cache.getOrPut("$shell+$app") { joinTables(json(shell), json(app), kind) }.jsonObject
 
     fun text(path: String): String = reader(path)
 

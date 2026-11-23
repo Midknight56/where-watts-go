@@ -26,7 +26,7 @@
     },
     "path": {
       "type": "string",
-      "pattern": "^workspaces/[a-f0-9-]{36}(/jobs/[a-f0-9-]{36})?$"
+      "pattern": "^workspaces/[A-Za-z0-9_-]{1,64}(?:/jobs/[A-Za-z0-9_-]{1,64}|/(?!jobs/|workspace/)[a-z][a-z_]{0,31}/[A-Za-z0-9_-]{1,64}(?:/(?!jobs/|workspace/)[a-z][a-z_]{0,31}/[A-Za-z0-9_-]{1,64})?)?(?![\\s\\S])"
     },
     "base_sha256": {
       "type": [

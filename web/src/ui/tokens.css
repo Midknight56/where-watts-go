@@ -1,10 +1,4 @@
 :root {
-  --bg: #F6F4EF; --surface: #FFFDFA; --raised: #E5ECF5; --text: #1F3A5F; --text2: #465C76;
-  --line: #A7B5C8; --main: #E07A3F; --main-text: #191A26; --device: #D9F1E5; --device-text: #19513E;
-  --cloud: #DDECFB; --cloud-text: #1F3A5F; --wait: #F9E5B4; --wait-text: #693B12; --error: #9B352C;
-  --focus: #1F3A5F;
-}
-:root {
   --font: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --edge: 16px; --gap: 12px; --pad: 8px; --btn-h: 52px; --radius: 14px; --chip-h: 28px;
@@ -12,7 +6,6 @@
   --bp-wide: 900px; --bp-narrow: 360px;
   --mark: 28px;
   --waterline: 140px; --waterline-narrow: 60px; --waterline-wide: 200px;
-  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -61,7 +54,7 @@ h1, h2, h3 { margin: 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--btn-h); padding: var(--pad) 16px;
   border-radius: var(--radius); border: 2px solid var(--line); border-bottom-width: 4px; background: transparent; color: var(--text);
   font-size: 17px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; max-width: 100%; }
-.btn.main { background: var(--main); color: var(--main-text); border-color: color-mix(in srgb, var(--main) 70%, black); }
+.btn.main { background: var(--main); color: var(--main-text); border-color: var(--line); }
 .btn.danger { border-color: var(--error); color: var(--error); }
 .btn.wide { width: 100%; }
 .btn[disabled] { opacity: .55; cursor: not-allowed; }
@@ -70,7 +63,7 @@ h1, h2, h3 { margin: 0; }
 .row-btns > .btn { flex: 1 1 120px; }
 
 /* Chips */
-.chip { display: inline-flex; align-items: center; min-height: var(--chip-h); padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; border: 0; }
+.chip { display: inline-flex; align-items: center; min-height: var(--chip-h); padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; border: 0; box-shadow: inset 0 0 0 1px var(--line); }
 .chip.device { background: var(--device); color: var(--device-text); }
 .chip.cloud { background: var(--cloud); color: var(--cloud-text); }
 .chip.wait { background: var(--wait); color: var(--wait-text); }
@@ -96,12 +89,12 @@ button.chip { cursor: pointer; min-height: 44px; padding: 8px 12px; }
 textarea.input { min-height: 96px; resize: vertical; }
 .input[aria-invalid='true'] { border-color: var(--error); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; cursor: pointer; }
-.check input { width: 24px; height: 24px; accent-color: var(--main); flex: 0 0 auto; }
+.check input { width: 24px; height: 24px; accent-color: var(--focus); flex: 0 0 auto; }
 .seg { display: flex; flex-wrap: wrap; gap: var(--gap); }
-.seg .btn[aria-pressed='true'] { background: var(--raised); border-color: var(--main); }
+.seg .btn[aria-pressed='true'] { background: var(--raised); border-color: var(--focus); }
 
 /* Sheets */
-.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; }
+.scrim { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--shade) 55%, transparent); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 640px; max-height: calc(100dvh - 72px); overflow: hidden; background: var(--surface); border-radius: 20px 20px 0 0; padding: var(--edge);
   padding-bottom: calc(var(--edge) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--gap); }
 @media (min-width: 900px) { .scrim { align-items: center; } .sheet { border-radius: 20px; } }
@@ -143,7 +136,7 @@ body:has(.scrim) .toast { top: calc(8px + env(safe-area-inset-top)); bottom: aut
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .dot.on { background: var(--main); }
 .switch { display: flex; align-items: center; gap: var(--gap); min-height: 52px; cursor: pointer; }
-.switch input { width: 52px; height: 28px; accent-color: var(--main); flex: 0 0 auto; }
+.switch input { width: 52px; height: 28px; accent-color: var(--focus); flex: 0 0 auto; }
 .bar { height: 10px; border-radius: 6px; background: var(--raised); overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--main); }
 .tablewrap { overflow-x: auto; }

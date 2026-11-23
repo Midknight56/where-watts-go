@@ -17,7 +17,7 @@ function fakeCloud(o: { killAt?: string; workspaceLingers?: boolean } = {}) {
   const cloud: CloudDelete = {
     async markDeletion() { kill('marker'); if (!marker) log.push('set marker'); marker = true; },
     async workspaceLeft() { log.push('read workspace'); const l = workspace || workspaceLingers; workspaceLingers = false; return l; },
-    async serverIds(k) { log.push(`read ${k}`); return [...docs[k]!]; },
+    async serverIds(k) { log.push(`read ${k}`); return [...(docs[k] ?? [])]; },
     async deleteChildren(k, ids) { kill(`children ${k}`); log.push(`delete ${k} ${ids.length}`); docs[k] = docs[k]!.filter((x) => !ids.includes(x)); },
     async deleteWorkspace() { if (Object.values(docs).some((d) => d.length)) throw new Error('workspace before children'); kill('workspace'); log.push('delete workspace'); workspace = false; },
     async deleteUser() { if (workspace) throw new Error('user before data'); kill('user'); log.push('delete user'); user = false; },

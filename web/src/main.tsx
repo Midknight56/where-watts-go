@@ -3,6 +3,7 @@ import { render } from 'preact';
 import '@fontsource/atkinson-hyperlegible-next/400.css';
 import '@fontsource/atkinson-hyperlegible-next/700.css';
 import '@fontsource/jetbrains-mono/400.css';
+import 'virtual:app-theme.css';
 import './ui/tokens.css';
 import { start } from './app/core';
 import { t } from './app/copy';
