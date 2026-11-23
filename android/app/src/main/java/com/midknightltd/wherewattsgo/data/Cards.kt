@@ -26,7 +26,7 @@ internal fun Core.saveRateCards(checked: JsonArray, source: String, workspaceId:
         val card = it.jsonObject
         val topic = card.getValue("topic").jsonPrimitive.content
         val quote = card.getValue("quote").jsonPrimitive.content
-        val key = java.util.UUID.nameUUIDFromBytes("$source\n$topic\n$quote".toByteArray()).toString()
+        val key = cardId(source, topic, quote)
         CardRecord(key, topic, quote, source)
     }.associateBy { it.id }
     if (rows.isEmpty()) return true

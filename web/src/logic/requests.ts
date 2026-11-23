@@ -6,6 +6,7 @@ import { cloudHoursBody, matchHours, type HoursItem } from '@shared/logic/hoursM
 import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
 import { checkCutText, checkNoteText, cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
 import { personalHit } from '@shared/logic/personalScan';
+import { cardId } from '@shared/logic/cardId';
 import type { Reading } from '@shared/logic/watts';
 import f1 from '@shared/prompts/f1_label_photo.txt?raw';
 import f3 from '@shared/prompts/f3_hours.txt?raw';
@@ -196,9 +197,11 @@ function createRateQueue(owner: OwnerStore) {
     const result = await readRates(app.hybrid.router, schedule, { consentGiven: true, modelIndex, stepDown: false });
     if (!result.cards) throw new HybridError(result.failure ?? 'bad_output', result.reason);
     if (owner !== app.store) throw new HybridError('cloud_off', 'owner changed');
-    const cards = result.cards.map((card, index) => ({
-      ...card, id: job.id + '-' + index, source_name: name || t('rate_source'),
-    })) as RateCard[];
+    const sourceName = name || t('rate_source');
+    const cards = [...new Map(result.cards.map(card => {
+      const id = cardId(sourceName, card.topic, card.quote);
+      return [id, { ...card, id, source_name: sourceName } as RateCard];
+    })).values()];
     await repo.putCards(cards, workspaceId);
     app.telemetry.log('rates_read', { outcome: cards.length ? 'cards' : 'empty', count: cards.length });
     return { count: cards.length, side: result.side };
