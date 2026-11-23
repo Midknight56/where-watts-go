@@ -1,0 +1,24 @@
+Where Watts Go: kit update to cf2bebe, deploy and live read back
+Date: 23 Nov 2026, 5:30 PM local (2026-11-23T22:30Z)
+Code: main a4f5230 (kit_commit cf2bebe in kit-shell.json)
+
+Update: scaffold_app --update wrote 5 files and added android ui/BottomBarWrapTest.kt. More's cloud model list now
+scrolls inside its own box at 320 px; the Android bottom bar wraps; reach-320 also runs from the kit root.
+
+Checks on a4f5230 before the push:
+  reach_320: PASS (22 screens at 320 px, text 200%, keyboard open where there is a field)
+  shared tests, typecheck, Firestore rules tests, web unit tests, e2e build and e2e: passed
+  gates: every *_gate.mjs passed except release_gate before a production build (web/dist not built yet);
+    the deploy below is that production build, and its guard passed
+  Android :app:testDebugUnitTest 126 tests, 0 failures; :app:assembleRelease BUILD SUCCESSFUL (releaseCheck in it)
+  typed_words passed; wiring_gate android PASS
+No known fails. The reach-320 fail named in kit-update-4caecbe-2026-11-23.txt is fixed by this update.
+
+Deploy: node tools/deploy_preview.mjs --only "Where Watts Go" --expires 30d (in the kit)
+  DEPLOYED: https://where-watts-go--judges-5w1zt8zq.web.app; fresh build of origin/main a4f5230; the web apiKey
+  from configs/where-watts-go/web-config.json is in assets/firebase-DGmaDXC3.js; entry assets/index-CnYbSUhr.js
+  Channel read back (firebasehosting v1beta1 channels/judges): updateTime 2026-11-23T22:29:13Z,
+  expireTime 2026-12-23T22:29:10Z
+Live: firebase hosting:clone where-watts-go:judges where-watts-go:live: cloned
+  Read back: https://where-watts-go.web.app serves assets/index-CnYbSUhr.js (the same entry as the preview);
+  assets/firebase-DGmaDXC3.js HTTP 200
