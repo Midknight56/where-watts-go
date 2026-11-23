@@ -68,7 +68,7 @@ final class LocalStore {
   /// The schema file of a kind. An app row's kind is its collection path (`things`, `shifts/<id>/revisions`).
   private let schemaOf: (String) -> String
   /// Set when the file is there but could not be read or is damaged. Saves are refused until `load()` reads it, so a
-  /// damaged file is never written over with an empty store (lane B, 18 Nov). Delete my data may still clear it.
+  /// damaged file is never written over with an empty store (found 18 Nov). Delete my data may still clear it.
   private(set) var loadError: String?
 
   init(file: String, folder: URL? = nil, guards: [String: SchemaGuard], schemaOf: @escaping (String) -> String = { "\($0).schema.json" }) {
