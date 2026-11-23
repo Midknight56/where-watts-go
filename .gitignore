@@ -17,7 +17,10 @@ google-services.json
 GoogleService-Info.plist
 firebase-config*.json
 web/src/firebase-config.local.ts
-configs/
+# Private configs stay out of git; the example files show judges and builders what goes there.
+configs/**
+!configs/*/
+!configs/*/*.example.json
 *.p8
 *.p12
 *.pem
@@ -46,8 +49,6 @@ web/dist-proof/
 web/tests/real/.receipts/
 
 # Filled by tools/fill-kit.mjs
-web/kit/
-android/kit/
 tools/gates/*.mjs
 tools/gates/*.ps1
 tools/gates/README.md

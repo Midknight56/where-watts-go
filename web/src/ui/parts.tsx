@@ -5,6 +5,10 @@ import { createPortal } from 'preact/compat';
 import { t } from '../app/strings';
 export { t };
 
+export function WholeWords({ text }: { text: string }) {
+  return <>{text.split(/(\s+)/u).map((word) => /\S/u.test(word) ? <span class="whole-word">{word}</span> : word)}</>;
+}
+
 type BtnProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & { kind?: 'main' | 'second' | 'danger'; wide?: boolean; small?: boolean; disabled?: boolean; type?: 'button' | 'submit' };
 export function Button({ kind = 'second', wide, small, class: cls, children, type = 'button', ...rest }: BtnProps) {
   const c = ['btn', kind === 'main' ? 'main' : kind === 'danger' ? 'danger' : '', wide ? 'wide' : '', small ? 'small-btn' : '', cls ?? ''].filter(Boolean).join(' ');

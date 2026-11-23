@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { WholeWords } from './parts';
 
 type Cell = { value: string | number; mono?: boolean; bytes?: number };
 type Column = { label: string; numeric?: boolean };
@@ -26,7 +27,7 @@ export function AdaptiveTable({ columns, rows, ...attrs }: {
   }, []);
 
   const value = (cell: Cell) => <span class={cell.mono ? 'mono' : undefined} data-bytes={cell.bytes}>
-    {String(cell.value).split(/(\s+)/u).map((word) => /\S/u.test(word) ? <span class="table-word">{word}</span> : word)}
+    <WholeWords text={String(cell.value)} />
   </span>;
 
   return <div class="table-frame" ref={frame} {...attrs}>

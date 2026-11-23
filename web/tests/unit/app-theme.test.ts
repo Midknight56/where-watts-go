@@ -95,6 +95,14 @@ it('rejects grey text on white and names the pair', () => {
   });
 });
 
+it('rejects an accent below 3:1 on the background', () => {
+  withTheme(theme({ ...copper, accent: copper.background }), () => {
+    const result = androidTheme('generated-low-accent');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Copper wire light: accent on background.*3:1/);
+  });
+});
+
 it('uses the shell palette when the app theme is missing', () => {
   withTheme(null, () => {
     const shellTheme = JSON.parse(readFileSync(join(copy, 'web/kit/shell-theme.json'), 'utf8'));

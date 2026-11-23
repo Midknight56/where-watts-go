@@ -26,23 +26,28 @@ function TopBar() {
   const narrow = useNarrow();
   const top = useLoose<HTMLElement>(1 / 5);
   const [status, setStatus] = useState(false);
-  const signal = s.online ? <span class="chip plain" data-chip="signal">{t('chip.online')}</span> : <span class="chip wait" data-chip="signal">{t('chip.offline')}</span>;
+  const signalWord = t(s.online ? 'chip.online' : 'chip.offline');
+  const signal = <span class={`chip ${s.online ? 'plain' : 'wait'}`} data-chip="signal"><span class="chip-label">{signalWord}</span></span>;
   const syncWord = !s.consent.sync_on || s.account === 'none' ? (s.waiting > 0 && s.consent.sync_on ? t('chip.waiting', { n: s.waiting }) : t('chip.saved_here'))
     : s.waiting > 0 ? t('chip.waiting', { n: s.waiting }) : t('chip.synced');
   return (
     <header class="topbar" ref={top}>
       <div class="mark" aria-label={appInfo.app_name}>
-        <span class="mark-row"><img class="app-icon" src="/icon.svg" alt="" /> {narrow ? '' : appInfo.app_name}</span>
+        <span class="mark-row"><img class="app-icon" src="/icon.svg" alt="" />{!narrow && <span class="mark-name">{appInfo.app_name}</span>}</span>
         <Waterline />
       </div>
-      {narrow ? (
-        <button class="chip plain" onClick={() => setStatus(true)} aria-label={t('chip.status')} data-chip="status"> {t('chip.status_line', { signal: t(s.online ? 'chip.online' : 'chip.offline'), sync: syncWord })}</button>
-      ) : (
-        <>
-          {signal}
-          <button class="chip plain" data-chip="sync" onClick={() => go('ledger')}>{syncWord}</button>
-        </>
-      )}
+      <div class="strip">
+        {narrow ? (
+          <button class="chip plain" onClick={() => setStatus(true)} aria-label={t('chip.status')} data-chip="status">
+            <span class="chip-label">{t('chip.status_line', { signal: signalWord, sync: syncWord })}</span>
+          </button>
+        ) : (
+          <>
+            {signal}
+            <button class="chip plain" data-chip="sync" onClick={() => go('ledger')}><span class="chip-label">{syncWord}</span></button>
+          </>
+        )}
+      </div>
       {status && (
         <Sheet title={t('chip.status')} onClose={() => setStatus(false)}>
           <div class="row-btns">{signal}</div>

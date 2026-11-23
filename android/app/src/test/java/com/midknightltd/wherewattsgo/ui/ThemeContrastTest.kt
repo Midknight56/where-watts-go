@@ -32,6 +32,7 @@ class ThemeContrastTest {
         pair("errorOnRaised on raised", p.errorOnRaised, p.raised),
         pair("error chip text on error", p.background, p.error),
         pair("error banner text on error", p.surface, p.error),
+        pair("accent on background", p.accent, p.background, large = true),
         pair("line on background", p.line, p.background, large = true),
         pair("line on surface", p.line, p.surface, large = true),
         pair("line on raised", p.line, p.raised, large = true),

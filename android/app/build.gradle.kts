@@ -15,7 +15,7 @@ apply(from = "../kit/release-check.gradle.kts")
 // The Firebase config file is never committed. It is copied in from the private configs folder when present.
 val firebaseConfig = file("google-services.json")
 val privateConfig = File(
-    (findProperty("wherewattsgo.configs") as String?) ?: "${rootDir}/../../hybrid-kit/configs/where-watts-go",
+    (findProperty("wherewattsgo.configs") as String?) ?: "${rootDir}/../configs/where-watts-go",
     "google-services.json",
 )
 // Copied on every build when it differs, so a stale copy (one without the Google sign in client) never ships.
@@ -23,6 +23,21 @@ if (privateConfig.exists() && (!firebaseConfig.exists() || !firebaseConfig.readB
     privateConfig.copyTo(firebaseConfig, overwrite = true)
 }
 if (firebaseConfig.exists()) apply(plugin = "com.google.gms.google-services")
+// An app built without its Firebase config has no Firebase at all, so a build, bundle or install stops here with one
+// plain line. Unit tests do not need the file and still run.
+if (!firebaseConfig.exists()) {
+    gradle.taskGraph.whenReady {
+        // Only the top level tasks (assembleRelease, bundleDebug, installDebug); unit tests use inner bundle tasks.
+        val topLevel = Regex("^(assemble|bundle|install)([A-Z][a-z]+)?$")
+        val builds = allTasks.any { task -> task.project == project && topLevel.matches(task.name) }
+        if (builds) {
+            throw GradleException(
+                "google-services.json is missing: put it in ${privateConfig.parentFile.canonicalPath} " +
+                    "(copy google-services.example.json there and see README, Build it).",
+            )
+        }
+    }
+}
 
 // shared/ (rules, schemas, prompts, strings, fonts, fixtures) is the one source for all three platforms.
 val sharedDir = file("${rootDir}/../shared")

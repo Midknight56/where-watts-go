@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -235,7 +236,8 @@ enum class ChipKind { Device, Cloud, Waiting, Error, Plain }
 fun ChipView(
     text: String,
     kind: ChipKind = ChipKind.Plain,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = false,
 ) {
     val (bg, fg) = when (kind) {
         ChipKind.Device -> Tokens.p.deviceChip to Tokens.p.deviceChipText
@@ -260,6 +262,9 @@ fun ChipView(
             style = Type.smallBold,
             color = fg,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            softWrap = !singleLine,
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+            overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
         )
     }
 }
@@ -284,7 +289,8 @@ fun SignalChip(
     ChipView(
         text = if (online) S("chip.online") else S("chip.offline"),
         kind = if (online) ChipKind.Plain else ChipKind.Waiting,
-        modifier = modifier
+        modifier = modifier,
+        singleLine = true,
     )
 }
 
@@ -303,7 +309,7 @@ fun SyncChip(
     } else modifier
 
     Box(m, contentAlignment = Alignment.Center) {
-        ChipView(text = text, kind = ChipKind.Plain)
+        ChipView(text = text, kind = ChipKind.Plain, singleLine = true)
     }
 }
 

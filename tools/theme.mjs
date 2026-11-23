@@ -41,6 +41,7 @@ const textPairs = {
   surface: ['error'],
 };
 const uiPairs = {
+  accent: ['background'],
   line: [...surfaces, 'device', 'cloud', 'wait'],
   focus: [...surfaces, 'wait'],
 };

@@ -1,8 +1,12 @@
 package com.midknightltd.wherewattsgo.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -41,7 +45,29 @@ private val LocalPalette = staticCompositionLocalOf { Palette.default }
 @Composable
 internal fun ProvideAppPalette(content: @Composable () -> Unit) {
     val palette = if (isSystemInDarkTheme()) GeneratedTheme.dark ?: Palette.default else Palette.default
-    CompositionLocalProvider(LocalPalette provides palette, content = content)
+    val controls = remember(palette) {
+        val base = if (palette.dark) darkColorScheme() else lightColorScheme()
+        base.copy(
+            primary = palette.accent,
+            onPrimary = palette.background,
+            primaryContainer = palette.background,
+            onPrimaryContainer = palette.text,
+            secondary = palette.focus,
+            secondaryContainer = palette.raised,
+            surface = palette.surface,
+            onSurface = palette.text,
+            surfaceContainerHighest = palette.raised,
+            onSurfaceVariant = palette.line,
+            outline = palette.line,
+            inverseSurface = palette.text,
+            inverseOnSurface = palette.background,
+            error = palette.error,
+            onError = palette.background,
+        )
+    }
+    CompositionLocalProvider(LocalPalette provides palette) {
+        MaterialTheme(colorScheme = controls, content = content)
+    }
 }
 
 object Tokens {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { t, Button, Sheet, Field } from '../ui/parts';
+import { t, Button, Sheet, Field, WholeWords } from '../ui/parts';
 import { app, useApp, saveConsent, closedReason, kickSync, guarded, toast } from '../app/core';
 import { act } from '../app/act';
 import { go } from '../app/route';
@@ -159,7 +159,7 @@ export function More({ sheet }: { sheet: string | null }) {
           {(closed === 'country_missing' || closed === 'age') && <Button small onClick={() => go('up?ask=1')}>{t('up.continue')}</Button>}
           <span class="small">{t(s.consent.sync_on ? 'more.cloud_off' : 'up.sync_off')}</span>
           {s.consent.text_features.length > 0 && <Button small onClick={() => saveConsent({ text_features: [] })}>{t('more.ask_again')}</Button>}
-          <span class="small mono">{app.hybrid.config.modelList('cloud_models_light').join(', ')}</span>
+          <span class="small mono"><WholeWords text={app.hybrid.config.modelList('cloud_models_light').join(', ')} /></span>
           <button class="linkline small" onClick={() => go('up?tab=model')}>{t('up.title')}</button>
         </div>
         <div class="card">

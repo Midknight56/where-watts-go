@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,62 +47,71 @@ fun TopBar(
 ) {
     // At a large font (over 1.3) the two chips go on their own line under the name, so the name keeps its words.
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
-    val chips: @Composable () -> Unit = {
-        Row(
+    val chips: @Composable (Modifier) -> Unit = { strip ->
+        FlowRow(
+            modifier = strip,
             horizontalArrangement = Arrangement.spacedBy(Tokens.inner),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(Tokens.inner),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             SignalChip(online = online)
             SyncChip(text = syncWords, onClick = onOpenLedger)
         }
     }
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .background(Tokens.p.background)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Tokens.edge, vertical = 6.dp)
-                .heightIn(min = 52.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Tokens.gap)
-        ) {
-            if (onBack != null) {
-                Box(
-                    modifier = Modifier
-                        .size(Tokens.touch)
-                        .clip(CircleShape)
-                        .testTag("btn:back")
-                        .semantics { role = Role.Button }
-                        .clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("<", style = Type.title, color = Tokens.p.text)
-                }
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    AppMark(size = 24.dp)
-                    Waterline(color = Tokens.p.accent, width = 24.dp)
-                }
-            }
-
-            Text(
-                text = title,
-                style = Type.bodyBold,
-                color = Tokens.p.text,
+        val markWidth = if (onBack == null) 24.dp else Tokens.touch
+        val stripWidth = (maxWidth - Tokens.edge * 2 - markWidth - Tokens.gap * 2 - 24.dp)
+            .coerceAtLeast(0.dp)
+        Column {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() }
-            )
+                    .fillMaxWidth()
+                    .padding(horizontal = Tokens.edge, vertical = 6.dp)
+                    .heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.gap)
+            ) {
+                if (onBack != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(Tokens.touch)
+                            .clip(CircleShape)
+                            .testTag("btn:back")
+                            .semantics { role = Role.Button }
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("<", style = Type.title, color = Tokens.p.text)
+                    }
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        AppMark(size = 24.dp)
+                        Waterline(color = Tokens.p.accent, width = 24.dp)
+                    }
+                }
 
-            if (!large) chips()
+                Text(
+                    text = title,
+                    style = Type.bodyBold,
+                    color = Tokens.p.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
+                )
+
+                if (!large) chips(Modifier.widthIn(max = stripWidth))
+            }
+            if (large) chips(Modifier.padding(start = Tokens.edge, end = Tokens.edge, bottom = 6.dp))
         }
-        if (large) Row(Modifier.padding(start = Tokens.edge, end = Tokens.edge, bottom = 6.dp)) { chips() }
     }
 }
 

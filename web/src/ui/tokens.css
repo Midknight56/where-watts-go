@@ -13,6 +13,7 @@ html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); f
 body { min-height: 100dvh; -webkit-text-size-adjust: 100%; }
 #app { min-height: 100dvh; }
 button, input, select, textarea { font: inherit; color: inherit; }
+input:is([type='range'], [type='checkbox'], [type='radio']), progress { accent-color: var(--accent); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3 { margin: 0; }
 button, summary, [role='button'], .chip, h1, h2, h3, h4, h5, h6, [role='heading'] { word-break: normal; overflow-wrap: normal; }
@@ -27,8 +28,11 @@ button, summary, [role='button'], .chip, h1, h2, h3, h4, h5, h6, [role='heading'
 .shell { display: flex; flex-direction: column; min-height: 100dvh; }
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--gap); min-height: var(--bar-h);
   padding: 8px var(--edge); background: var(--bg); border-bottom: 1px solid var(--line); }
-.topbar .mark { display: flex; flex-direction: column; font-weight: 700; margin-right: auto; min-width: 0; }
-.topbar .mark span { white-space: nowrap; }
+.topbar .mark { display: flex; flex: 1 1 0; flex-direction: column; font-weight: 700; min-width: var(--mark); }
+.topbar .mark-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .strip { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--gap); min-width: 0; }
+.topbar .strip > .chip { flex: 0 0 auto; }
+.topbar .chip-label { overflow: hidden; text-overflow: ellipsis; }
 /* 320 px with the largest text (reach-320.mjs): tabs that do not fit go to a second row (the space under the page is the
    bar's measured --tab-h, ui/fit.ts); a bar higher than its share of the screen scrolls with the page (.loose); on a
    phone the tab bar hides while a text field is in use, but the space under the page stays (--tab-h-space), so the bar
@@ -90,7 +94,7 @@ button.chip { cursor: pointer; min-height: 44px; padding: 8px 12px; }
 textarea.input { min-height: 96px; resize: vertical; }
 .input[aria-invalid='true'] { border-color: var(--error); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; cursor: pointer; }
-.check input { width: 24px; height: 24px; accent-color: var(--focus); flex: 0 0 auto; }
+.check input { width: 24px; height: 24px; flex: 0 0 auto; }
 .seg { display: flex; flex-wrap: wrap; gap: var(--gap); }
 .seg .btn[aria-pressed='true'] { background: var(--raised); border-color: var(--focus); }
 
@@ -116,7 +120,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .table th, .table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .table, .table-stack, .table th, .table td { word-break: normal; overflow-wrap: normal; }
 .table td.num, .table th.num { width: 1%; text-align: right; font-family: var(--mono); white-space: nowrap; }
-.table-word { white-space: nowrap; }
+.whole-word { white-space: nowrap; }
 .table-measure { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
 .table-stack { overflow-x: auto; font-size: 15px; }
 .table-record { margin: 0; padding: 8px 6px; border-bottom: 1px solid var(--line); }
@@ -146,7 +150,7 @@ body:has(.scrim) .toast { top: calc(8px + env(safe-area-inset-top)); bottom: aut
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
 .dot.on { background: var(--main); }
 .switch { display: flex; align-items: center; gap: var(--gap); min-height: 52px; cursor: pointer; }
-.switch input { width: 52px; height: 28px; accent-color: var(--focus); flex: 0 0 auto; }
+.switch input { width: 52px; height: 28px; flex: 0 0 auto; }
 .bar { height: 10px; border-radius: 6px; background: var(--raised); overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--main); }
 /* File pickers are opened by their buttons; the input itself is never shown. */
@@ -173,7 +177,6 @@ input[type='file'] { display: none; }
 .app-icon { width: var(--mark); height: var(--mark); flex: 0 0 auto; }
 .content.full-content { padding-bottom: var(--edge); }
 .tour .card { padding-block: calc(var(--edge) * 2); }
-.card, .sheet-body, .pre-line { overflow-wrap: anywhere; }
 a { color: var(--text); }
 .tour { display: flex; flex-direction: column; gap: var(--gap); }
 .payload { max-height: 40dvh; overflow: auto; font-size: 0.875rem; font-family: var(--mono); }
