@@ -38,4 +38,20 @@ struct WattsSyncRulesTests {
       #expect(hits.isEmpty, "\(path) holds \(hits.sorted())")
     }
   }
+
+  /// A rate card is saved under the id every platform gives it (shared/fixtures/logic/card_ids.json, first case).
+  @Test func aRateCardIsSavedUnderItsSharedId() throws {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = fixture.makeApp()
+    #expect(app.startTestWorkspace(name: "Studio"))
+    var job = CloudJob(id: "job-rates", kind: "f6_rates", feature: "f6_rates",
+                       payload: #"{"text":"The fixed charge is $9.","source":"City Power public schedule"}"#,
+                       deviceId: app.prefs.deviceId, now: .now, approved: true)
+    job.status = .done
+    job.result = #"[{"topic":"fixed_charge","quote":"The fixed charge is $9."}]"#
+    app.applyWattsRateJob(job)
+    #expect(app.store.records["card/f8e4483b-4c63-311f-973e-97c35aecfd52"] != nil)
+    #expect(app.wattsCards.map(\.id) == ["f8e4483b-4c63-311f-973e-97c35aecfd52"])
+  }
 }

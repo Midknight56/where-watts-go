@@ -47,8 +47,8 @@ extension AppModel {
           let cards = try? JSONDecoder().decode([RateCard].self, from: Data(payload.utf8)),
           let source = try? JSONDecoder().decode(WattsRateSchedule.self, from: Data(job.payload.utf8)) else { return }
     var changes: [(kind: String, id: String, value: any Encodable)] = []
-    for (index, card) in cards.enumerated() {
-      let id = "\(job.id)-\(index)"
+    for card in cards {
+      let id = cardId(source: source.source, topic: card.topic, quote: card.quote)
       let record = WattsRate(id: id, topic: card.topic, quote: card.quote, sourceName: source.source)
       changes.append(("card", id, record))
     }

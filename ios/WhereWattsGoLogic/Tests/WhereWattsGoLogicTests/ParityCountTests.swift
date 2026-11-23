@@ -5,7 +5,7 @@ struct ParityCountTests {
     private static let coverage = [
         labelFixtures.coverage, hoursFixtures.coverage, billFixtures.coverage, meterFixtures.coverage,
         rateFixtures.coverage, cutFixtures.coverage, noteFixtures.coverage, savingsFixtures.coverage,
-        recordFixtures.coverage,
+        recordFixtures.coverage, cardIdFixtures.coverage,
     ]
 
     @Test func everyFixtureFileHasAReplay() throws {
@@ -60,7 +60,8 @@ struct ParityCountTests {
         let url = try sharedURL().appending(path: "fixtures/\(fixture.path)")
         let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
         let rawCases = try #require(json["cases"] as? [[String: Any]])
-        let names = try rawCases.map { try #require($0["name"] as? String) }
+        // A case is known by its name, or by its id when the file has no names (logic/card_ids.json).
+        let names = try rawCases.map { try #require(($0["name"] ?? $0["id"]) as? String) }
         let replayed = try fixture.argumentNames()
         #expect(replayed.count == rawCases.count, "\(fixture.path)")
         #expect(Set(replayed).count == rawCases.count, "\(fixture.path)")
