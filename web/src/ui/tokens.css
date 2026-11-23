@@ -15,6 +15,7 @@ body { min-height: 100dvh; -webkit-text-size-adjust: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 h1, h2, h3 { margin: 0; }
+button, summary, [role='button'], .chip, h1, h2, h3, h4, h5, h6, [role='heading'] { word-break: normal; overflow-wrap: normal; }
 .title { font-size: 22px; font-weight: 700; }
 .small { font-size: 14px; color: var(--text2); }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
@@ -70,7 +71,7 @@ h1, h2, h3 { margin: 0; }
 .chip.plain { background: var(--raised); color: var(--text); }
 button.chip { cursor: pointer; min-height: 44px; padding: 8px 12px; }
 .chip { max-width: 100%; }
-:not(.strip) > .chip { white-space: normal; overflow-wrap: anywhere; }
+:not(.strip) > .chip { white-space: normal; }
 
 /* Cards and lists */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: var(--gap); }
@@ -80,7 +81,7 @@ button.chip { cursor: pointer; min-height: 44px; padding: 8px 12px; }
 .stack-s { display: flex; flex-direction: column; gap: 4px; }
 .rowlink { display: flex; align-items: center; gap: var(--gap); width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 14px;
   background: var(--surface); border: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; font-size: 17px; }
-.rowlink .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rowlink .grow { flex: 1; min-width: 0; }
 .rowlink.dashed { border-style: dashed; border-width: 2px; }
 /* Forms */
 .field { display: flex; flex-direction: column; gap: 6px; }
@@ -110,9 +111,18 @@ textarea.input { min-height: 96px; resize: vertical; }
 .waterline-anim { animation: drift 1.2s linear infinite; }
 @keyframes drift { from { transform: translateX(0); } to { transform: translateX(-48px); } }
 @media (prefers-reduced-motion: reduce) { .waterline-anim { animation: none; transition: none; } }
-.table { width: 100%; border-collapse: collapse; font-size: 15px; }
-.table th, .table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
-.table td.num, .table th.num { text-align: right; font-family: var(--mono); }
+.table-frame { position: relative; overflow: clip; min-width: 0; }
+.table { width: 100%; min-width: min-content; border-collapse: collapse; font-size: 15px; }
+.table th, .table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table, .table-stack, .table th, .table td { word-break: normal; overflow-wrap: normal; }
+.table td.num, .table th.num { width: 1%; text-align: right; font-family: var(--mono); white-space: nowrap; }
+.table-word { white-space: nowrap; }
+.table-measure { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+.table-stack { overflow-x: auto; font-size: 15px; }
+.table-record { margin: 0; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.table-record > div { display: flex; flex-wrap: wrap; gap: 0 0.4em; }
+.table-record dt { font-weight: 700; }
+.table-record dd { margin: 0; }
 .quote { border-left: 4px solid var(--main); padding: 8px 12px; background: var(--bg); border-radius: 8px; white-space: pre-wrap; }
 .toast { position: fixed; left: var(--edge); right: var(--edge); bottom: calc(var(--tab-h) + var(--edge)); z-index: 50; display: flex; align-items: center; gap: var(--gap);
   padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); max-width: 640px; margin: 0 auto; }
@@ -139,7 +149,6 @@ body:has(.scrim) .toast { top: calc(8px + env(safe-area-inset-top)); bottom: aut
 .switch input { width: 52px; height: 28px; accent-color: var(--focus); flex: 0 0 auto; }
 .bar { height: 10px; border-radius: 6px; background: var(--raised); overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--main); }
-.tablewrap { overflow-x: auto; }
 /* File pickers are opened by their buttons; the input itself is never shown. */
 input[type='file'] { display: none; }
 /* The top bar keeps 16 px above and below its controls. */
@@ -164,7 +173,7 @@ input[type='file'] { display: none; }
 .app-icon { width: var(--mark); height: var(--mark); flex: 0 0 auto; }
 .content.full-content { padding-bottom: var(--edge); }
 .tour .card { padding-block: calc(var(--edge) * 2); }
-.card, .sheet-body, .pre-line, .table { overflow-wrap: anywhere; }
+.card, .sheet-body, .pre-line { overflow-wrap: anywhere; }
 a { color: var(--text); }
 .tour { display: flex; flex-direction: column; gap: var(--gap); }
 .payload { max-height: 40dvh; overflow: auto; font-size: 0.875rem; font-family: var(--mono); }

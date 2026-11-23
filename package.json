@@ -7,6 +7,7 @@
   "scripts": {
     "test:shared": "vitest run",
     "test:rules": "node tools/rules-test/run.mjs",
+    "test:typecheck": "node tools/fill-kit.mjs && npm run typecheck && npm --prefix web run typecheck",
     "gates": "node tools/run-gates.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

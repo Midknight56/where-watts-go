@@ -9,6 +9,7 @@ import { go } from '../app/route';
 import { matches } from '../ui/theme';
 import { time } from '../app/format';
 import { features, modelTest } from '../ai/features';
+import { AdaptiveTable } from '../ui/AdaptiveTable';
 
 const FEATURES = [modelTest, ...features].map((feature) => feature.id);
 const STATE: Record<Job['status'], string> = { waiting: 'ledger.waiting', running: 'common.reading', waiting_quota: 'ledger.waiting', done: 'common.done', failed: 'ledger.failed', removed: 'ledger.cancelled', blocked: 'ledger.blocked', superseded: 'common.done' };
@@ -28,6 +29,8 @@ export function Ledger() {
   const jobs = [...s.jobs].sort((a, b) => b.createdAt - a.createdAt);
   useEffect(() => { app.hybrid.ledger.counts(s.jobs).then(setCounts); }, [s.jobs, s.waiting]);
   const desk = matches('wide');
+  const fixtureLabel = import.meta.env.MODE === 'e2e' && s.fake ? new URLSearchParams(location.search).get('ledgerLabel') : null;
+  const columns = [{ label: t('up.feature') }, ...['device', 'cloud', 'waiting', 'rejected'].map((key) => ({ label: t(`ledger.${key}`), numeric: true }))];
   return (
     <section data-screen="S22" class="stack">
       <Button small class="backbtn" onClick={() => go('more')}>{t('common.back')}</Button>
@@ -39,14 +42,13 @@ export function Ledger() {
         return <p key={c.key} class="small" data-refused={c.change.path}><strong>{name}</strong>: {t('err.cloud_refused')}</p>;
       })}
       <p class="small">{t('chip.unknown')}. {t('ledger.unreported')}</p>
-      <div class="tablewrap">
-        <table class="table" data-ledger>
-          <thead><tr><th>{t('up.feature')}</th><th class="num">{t('ledger.device')}</th><th class="num">{t('ledger.cloud')}</th><th class="num">{t('ledger.waiting')}</th><th class="num">{t('ledger.rejected')}</th></tr></thead>
-          <tbody>{FEATURES.map((f) => { const c = counts[f]; return (
-            <tr key={f} data-feature={f}><th>{t(`up.feature_${f}`)}</th><td class="num mono">{c?.device ?? 0}</td><td class="num mono">{c?.cloud ?? 0}</td><td class="num mono">{c?.waiting ?? 0}</td><td class="num mono">{c?.rejected ?? 0}</td></tr>
-          ); })}</tbody>
-        </table>
-      </div>
+      <AdaptiveTable data-ledger columns={columns} rows={FEATURES.map((f) => {
+        const c = counts[f];
+        return { id: f, cells: [
+          { value: (f === modelTest.id && fixtureLabel) || t(`up.feature_${f}`) },
+          ...[c?.device, c?.cloud, c?.waiting, c?.rejected].map((value) => ({ value: value ?? 0, mono: true })),
+        ] };
+      })} />
       <h2 class="title">{t('ledger.jobs')}</h2>
       {jobs.length === 0 ? <p class="small">{t('ledger.none')}</p> : (
         <div class="list" role="list">

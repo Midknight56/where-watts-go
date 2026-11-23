@@ -2,7 +2,6 @@ package com.midknightltd.wherewattsgo.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,10 +58,8 @@ fun ScreensWhatGoesUp(
                 log.forEach { e ->
                     CardBox {
                         Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Tokens.inner)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                                Text(text = featureWords(e.feature), style = AppType.bodyBold, color = AppTheme.pal.text, modifier = Modifier.weight(1f))
-                                Text(text = bytesText(e.bytes.toLong()), style = AppType.money, color = AppTheme.pal.secondText)
-                            }
+                            AdaptiveTableRow(featureWords(e.feature), bytesText(e.bytes.toLong()), AppType.money,
+                                AppTheme.pal.secondText, numeric = true, stackedValueLabel = S("up.size"))
                             Text(text = Format.clock(e.at), style = AppType.small, color = AppTheme.pal.secondText)
                             Text(text = e.text, style = AppType.small, color = AppTheme.pal.text, maxLines = 6)
                         }

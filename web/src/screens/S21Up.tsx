@@ -8,6 +8,7 @@ import { app, useApp, saveConsent, closedReason, type AskRequest } from '../app/
 import { go, parse } from '../app/route';
 import { time } from '../app/format';
 import { CLOSED_WORDS, REGION_CODES } from '../ai/consent';
+import { AdaptiveTable } from '../ui/AdaptiveTable';
 
 // Country names come from strings.en.json (country.XX). The open list is cloud-regions.json; the rest close the cloud.
 const OTHER = ['GB', 'IE', 'FR', 'DE', 'MX', 'BS', 'BB', 'TT', 'ZZ'] as const;
@@ -61,11 +62,11 @@ export function WhatGoesUp({ req }: { req: AskRequest }) {
           <Button onClick={() => answer('not_now')}>{t('up.not_now')}</Button></div>
       ) : (
         <div class="stack" data-preview>
-          <table class="table"><tbody>
-            <tr><th>{t('up.feature')}</th><td>{t(`up.feature_${d.feature}`)}</td></tr>
-            <tr><th>{t('up.model')}</th><td class="mono">{d.modelName ?? ''}</td></tr>
-            <tr><th>{t('up.size')}</th><td class="mono" data-bytes={d.bytes}>{bytesText(d.bytes)}</td></tr>
-          </tbody></table>
+          <AdaptiveTable rows={[
+            { id: 'feature', cells: [{ value: t('up.feature') }, { value: t(`up.feature_${d.feature}`) }] },
+            { id: 'model', cells: [{ value: t('up.model') }, { value: d.modelName ?? '', mono: true }] },
+            { id: 'size', cells: [{ value: t('up.size') }, { value: bytesText(d.bytes), mono: true, bytes: d.bytes }] },
+          ]} />
           {req.image && <img class="crop-preview" src={req.image.url} alt="" width={req.image.width} height={req.image.height} />}
           {req.image && <span class="small mono">{req.image.width} x {req.image.height}</span>}
           {d.attachments.filter((a) => a.mimeType === 'application/pdf').map((a) => <span key={a.label} class="small">{a.label}, {bytesText(a.bytes)}</span>)}
@@ -103,10 +104,12 @@ export function UpLog() {
       {tab === 'model' ? (
         <div class="stack">
           <div class="card"><strong class="mono">{t('up.sent_total', { n: bytesText(sent) })}</strong><span class="mono">{t('up.kept_total', { n: bytesText(app.hybrid.preview.totals().keptBytes) })}</span><span class="small">{t('up.content_size')}</span></div>
-          {rows.length === 0 ? <p>{t('up.nothing')}</p> : <table class="table" data-up-log>
-            <thead><tr><th>{t('up.time')}</th><th>{t('up.feature')}</th><th>{t('up.model')}</th><th class="num">{t('up.size')}</th></tr></thead>
-            <tbody>{rows.map((r) => <tr key={r.id}><td>{time(r.at)}</td><td>{t(`up.feature_${r.feature}`)}</td><td class="mono">{r.modelName ?? ''}</td><td class="num mono">{bytesText(r.bytesUp)}</td></tr>)}</tbody>
-          </table>}
+          {rows.length === 0 ? <p>{t('up.nothing')}</p> : <AdaptiveTable data-up-log
+            columns={[{ label: t('up.time') }, { label: t('up.feature') }, { label: t('up.model') }, { label: t('up.size'), numeric: true }]}
+            rows={rows.map((r) => ({ id: r.id, cells: [
+              { value: time(r.at) }, { value: t(`up.feature_${r.feature}`) },
+              { value: r.modelName ?? '', mono: true }, { value: bytesText(r.bytesUp), mono: true },
+            ] }))} />}
           {previews.length > 0 && <div class="stack">
             <h2 class="title">{t('up.last_sends', { n: previews.length })}</h2>
             {previews.map((entry, i) => <details class="card" key={i}>
