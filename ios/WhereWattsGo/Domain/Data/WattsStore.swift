@@ -128,7 +128,7 @@ extension AppModel {
 
   func wattsPrivateDataHits(_ text: String) -> Bool {
     let values = wattsBills.flatMap { wattsBillPrivate($0.id).values }
-    return PersonalScan.hit(text, values: values)
+    return personalScan.hit(text, values: values)
   }
 
   var wattsArchiveRecords: JSONValue? {
