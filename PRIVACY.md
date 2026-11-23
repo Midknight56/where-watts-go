@@ -9,7 +9,7 @@ The ledger records the feature, where the model ran, the model name, the time, t
 What goes up keeps your last 50 model sends on this device. It shows the feature, the model, the size, and the exact words sent.
 
 The app signs you in as a guest. You can link a Google account under **More**, **Account**.
-When **Sync my data** is on, your workspace and job status are saved in your account in Google Cloud Firestore.
+When **Sync my data** is on, your workspace, job status, the things you add, your bills, meter readings and saving cards are saved in your account in Google Cloud Firestore. How a bill is split stays on this device.
 Job status includes the kind, state, size, tries, model position, last error code, times, a random device identifier, and a reference to the request on that device.
 The request text and attachments stay on the device. The workspace record contains its identifier, schema version, name, revision, and creation and update times.
 
@@ -58,6 +58,17 @@ Event names and their allowed values follow.
 - `sign_out_end` carries ok (0, 1).
 - `delete_data_start` carries ok (0, 1).
 - `delete_data_end` carries ok (0, 1).
+- `thing_add` carries source (label, typed, typical).
+- `label_check` carries outcome (accepted, refused, check).
+- `hours_match` carries matched (a count 0 to 999), pick (a count 0 to 999), refused (a count 0 to 999).
+- `bill_add` carries source (photo, paste, typed), kind (read, estimated, unknown).
+- `bill_split` carries state (no_bill, under, exact, over).
+- `cut_write` carries count (a count 0 to 999), source (cloud, device, builtin).
+- `cut_done` carries kind (one_hour_less, lower_watts).
+- `meter_add` carries source (photo, typed), outcome (accepted, refused, check).
+- `bill_check` carries outcome (read, estimated, unknown, readings_differ).
+- `note_export` carries action (copy, share).
+- `rates_read` carries count (a count 0 to 999), outcome (cards, empty, queued).
 - `check_reject` carries feature (model_test), reason (schema, not_json, empty, ids, digits, personal, length, paragraphs, words, unknown_slot, missing_slot, forbidden, stale, offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown).
 - `error_shown` carries code (offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown, device_busy, device_quota, save_failed).
 - `workspace_create_start` has no values.

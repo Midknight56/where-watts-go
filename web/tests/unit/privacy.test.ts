@@ -6,11 +6,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import events from '../../../shared/tables/events.json';
+import appEvents from '../../../shared/tables/events.domain.json';
 import { createTelemetry } from '../../kit/telemetry';
 import { guardCounts } from '../../src/app/telemetry';
 import { boot, stop } from './app/boot';
 
-const table = events as unknown as Record<string, Record<string, 'int' | string[]>>;
+const table = { ...events, ...appEvents } as unknown as Record<string, Record<string, 'int' | string[]>>;
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const privacy = readFileSync(here('../../../PRIVACY.md'), 'utf8');
 
