@@ -22,11 +22,11 @@ struct WattsSyncRulesTests {
     #expect(app.startTestWorkspace(name: "Studio"))
     #expect(app.saveWattsThing(WattsThing(name: "Fan", watts: 60, hoursPerDay: 5), photo: Data([1, 2, 3])))
     let use = BillUse(periodStart: "2026-10-01", periodEnd: "2026-10-31", kwhBilled: 400, totalAmount: 15000)
-    let details = WattsBillPrivate(billText: "Total 150.00", accountNumber: "DUMMY ACCOUNT", customerName: "SAMPLE CUSTOMER",
-                                   serviceAddress: "SAMPLE ADDRESS")
+    let details = WattsBillPrivate(billText: "Total 150.00", accountNumber: "12345", customerName: "Alex Lee",
+                                   serviceAddress: "12 Elm Street")
     #expect(app.saveWattsBill(id: "bill-rules", bill: BillFields(use: use), details: details))
 
-    let bill = try #require(app.store.records["bill/bill-rules"])
+    let bill = try #require(app.store.records["bills/bill-rules"])
     #expect(bill["split"] == .null)
     #expect(app.wattsSplit(for: nil) != nil)
 
@@ -51,7 +51,7 @@ struct WattsSyncRulesTests {
     job.status = .done
     job.result = #"[{"topic":"fixed_charge","quote":"The fixed charge is $9."}]"#
     app.applyWattsRateJob(job)
-    #expect(app.store.records["card/f8e4483b-4c63-311f-973e-97c35aecfd52"] != nil)
+    #expect(app.store.records["cards/f8e4483b-4c63-311f-973e-97c35aecfd52"] != nil)
     #expect(app.wattsCards.map(\.id) == ["f8e4483b-4c63-311f-973e-97c35aecfd52"])
   }
 }

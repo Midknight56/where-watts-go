@@ -95,12 +95,17 @@ private struct WattsBillEntry: View {
       WattsField(key: "bill_period_end", id: "S07.end", text: $form.end, hint: "date_hint", keyboard: .numbersAndPunctuation)
       WattsField(key: "bill_energy", id: "S07.energy", text: $form.energy, keyboard: .decimalPad)
       WattsField(key: "bill_total", id: "S07.total", text: $form.total, keyboard: .numbersAndPunctuation)
-      Picker(S.t("bill_reading_kind"), selection: $form.kind) {
-        Text(S.t("reading_kind_unknown")).tag(ReadingKind.unknown)
-        Text(S.t("reading_kind_read")).tag(ReadingKind.read)
-        Text(S.t("reading_kind_estimated")).tag(ReadingKind.estimated)
+      // A menu picker draws no label of its own, so the label sits above it as on every other field.
+      VStack(alignment: .leading, spacing: T.space.snug) {
+        Text(S.t("bill_reading_kind")).font(T.smallBold).foregroundStyle(T.p.secondText)
+          .accessibilityIdentifier("S07.kind.label")
+        Picker(S.t("bill_reading_kind"), selection: $form.kind) {
+          Text(S.t("reading_kind_unknown")).tag(ReadingKind.unknown)
+          Text(S.t("reading_kind_read")).tag(ReadingKind.read)
+          Text(S.t("reading_kind_estimated")).tag(ReadingKind.estimated)
+        }
+        .accessibilityIdentifier("S07.kind")
       }
-      .accessibilityIdentifier("S07.kind")
       DisclosureGroup(S.t("note_readings"), isExpanded: $showOptional) {
         WattsField(key: "bill_fixed", id: "S07.fixed", text: $form.fixed, keyboard: .numbersAndPunctuation)
         WattsField(key: "bill_previous_reading", id: "S07.previous", text: $form.previous, keyboard: .decimalPad)

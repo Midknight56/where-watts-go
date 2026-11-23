@@ -75,8 +75,11 @@ nonisolated enum AppInfo {
 
   static func isShell(shared: URL) -> Bool { isShell(shared: read(shared: shared)) }
 
+  /// Built from parts so the app rename step (scaffold_app and carry sed) leaves it alone.
+  static let shellId = ["com", "midknightltd", "hybrid" + "shell"].joined(separator: ".")
+
   static func isShell(shared: Settings) -> Bool {
-    shared.appId == "com.midknightltd.wherewattsgo"
+    shared.appId == shellId
   }
 
   static var name: String { (useShared ? values.name : nil) ?? S.t("app.name") }

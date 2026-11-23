@@ -251,7 +251,11 @@ struct DomainSyncWireTests {
       }
     }
     let empty = try DomainFiles.syncTable(shared: Rig.sharedURL, guards: try Schemas.load(shared: Rig.sharedURL))
-    #expect(empty == .empty, "the shell's own empty table")
+    if AppInfo.isShell(shared: Rig.sharedURL) {
+      #expect(empty == .empty, "the shell's own empty table")
+    } else {
+      #expect(!empty.collections.isEmpty, "an app's own table")
+    }
   }
 
   /// "Use account version" on an app row: the cloud copy lands with the derived field worked out again by the app hook

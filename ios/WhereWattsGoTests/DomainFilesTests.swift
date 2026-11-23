@@ -126,7 +126,7 @@ struct DomainFilesTests {
     for directory in ["tables", "schemas"] {
       try FileManager.default.createDirectory(at: shared.appending(path: directory), withIntermediateDirectories: true)
     }
-    try write(#"{"app_id":"com.midknightltd.wherewattsgo","strings":{"setup.title":"Set up"}}"#,
+    try write(#"{"app_id":""# + AppInfo.shellId + #"","strings":{"setup.title":"Set up"}}"#,
               to: "tables/app.json", in: shared)
     try write(#"{"setup_start":{}}"#, to: "tables/events.json", in: shared)
     try write(#"{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string"}}}"#,

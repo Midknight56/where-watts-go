@@ -10,7 +10,7 @@ struct PrivacyTests {
     let tables = shared.appending(path: "tables")
     try FileManager.default.createDirectory(at: tables, withIntermediateDirectories: true)
     let url = "https://example.com/privacy"
-    let settings = ["app_id": "com.midknightltd.wherewattsgo", "privacy_url": url]
+    let settings = ["app_id": AppInfo.shellId, "privacy_url": url]
     try JSONEncoder().encode(settings).write(to: tables.appending(path: "app.json"))
     #expect(AppInfo.privacyURL(shared: shared) == URL(string: url))
   }

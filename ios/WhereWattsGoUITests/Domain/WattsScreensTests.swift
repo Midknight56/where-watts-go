@@ -109,6 +109,12 @@ final class WattsScreensTests: WattsWalk {
 
   func testS04PhotoIsReviewedAndCanBeDeclined() {
     let app = launch("S04.photo")
+    see(app, "S04.title")
+    // With cloud help and the real typical table, Add a thing offers all 3 ways, as on web and Android.
+    XCTAssertTrue(app.buttons["S04.photo"].exists)
+    XCTAssertTrue(app.buttons["S04.type"].exists)
+    XCTAssertTrue(app.buttons["S04.typical"].exists)
+    picture("S04-all-ways")
     press(app, "S04.photo")
     see(app, "watts.photo-review.title")
     XCTAssertTrue(app.images["Your photo"].exists)
@@ -270,6 +276,7 @@ final class WattsScreensTests: WattsWalk {
     XCTAssertTrue(app.textFields["S07.energy"].exists)
     XCTAssertEqual(app.textFields["S07.start"].placeholderValue, "YYYY-MM-DD")
     XCTAssertEqual(app.textFields["S07.end"].placeholderValue, "YYYY-MM-DD")
+    XCTAssertTrue(app.staticTexts["S07.kind.label"].exists, "the reading kind picker has a label")
     picture("S07-typed-bill")
   }
 

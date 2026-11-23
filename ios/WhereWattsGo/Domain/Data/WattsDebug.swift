@@ -29,7 +29,7 @@ enum WattsDebug {
                         totalAmount: 15000)
       let bill = BillFields(use: use, readingKind: screen == "S12" || suffix == "estimated" ? .estimated : .read,
                             previousReading: 600, currentReading: 1000)
-      let details = suffix == "ready" ? WattsBillPrivate(accountNumber: "DUMMY ACCOUNT", customerName: "SAMPLE CUSTOMER", serviceAddress: "SAMPLE ADDRESS") : WattsBillPrivate()
+      let details = suffix == "ready" ? WattsBillPrivate(accountNumber: "12345", customerName: "Alex Lee", serviceAddress: "12 Elm Street") : WattsBillPrivate()
       app.saveWattsBill(id: billID, bill: bill, details: details)
     }
     if suffix == "lower" { app.saveWattsReading(WattsReading(at: "2026-11-21", value: 100)) }
