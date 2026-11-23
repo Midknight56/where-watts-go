@@ -175,5 +175,7 @@
   "photo_take": "Take a photo",
   "photo_pick": "Choose a photo",
   "photo_added": "Your photo",
-  "photo_error": "Could not read the photo. Type it instead."
+  "photo_error": "Could not read the photo. Type it instead.",
+  "hours_suggest_confirm": "{thing} · {hours} h · Confirm",
+  "meter_use_kwh": "Use since your last reading · {kwh} kWh"
 }

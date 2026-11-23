@@ -96,7 +96,7 @@ export function MeterLog() {
         return (
           <article key={row.id} class="card stack">
             <strong>{logLines[index]}</strong>
-            {use.ok && use.kwh !== null && <p>{t('meter_use')} Ãƒâ€šÃ‚Â· {t('energy_kwh', { kwh: energyNumber(use.kwh) })}</p>}
+            {use.ok && use.kwh !== null && <p>{t('meter_use_kwh', { kwh: energyNumber(use.kwh) })}</p>}
           </article>
         );
       })}

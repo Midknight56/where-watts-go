@@ -61,7 +61,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
           <Button key={index} onClick={() => {
             setChanges({ ...changes, [id]: item.hours_per_day });
             setSuggestions(suggestions.filter((_, i) => i !== index));
-          }}>{item.thing_name} Ãƒâ€šÃ‚Â· {t('hour_value', { hours: item.hours_per_day })} Ãƒâ€šÃ‚Â· {t('confirm')}</Button>
+          }}>{t('hours_suggest_confirm', { thing: item.thing_name, hours: item.hours_per_day })}</Button>
         ))}
         {picks.map((item, index) => (
           <Field key={index} id={'pick-' + index} label={item.thing_name} hint={t('hour_value', { hours: item.hours_per_day })}>

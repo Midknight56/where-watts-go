@@ -38,7 +38,7 @@ const judgeStep = (page: Page, testInfo: TestInfo) =>
   (number: number, title: string, action: (picture: () => Promise<Buffer>) => Promise<void>) =>
     test.step(`${number}. ${title}`, () => action(() => page.screenshot({
       path: resolve('..', 'docs', 'judge-walk', testInfo.project.name, `step-${number}.png`),
-      fullPage: true,
+      fullPage: false,
     })));
 
 async function openWalk(page: Page, device: 'available' | 'no_api') {
