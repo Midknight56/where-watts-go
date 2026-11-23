@@ -107,7 +107,7 @@ struct BottomBar: View {
             Text(t.title).font(T.smallBold)
             if tab == t { WaveShape().stroke(T.p.main, lineWidth: T.stroke.edge).frame(width: T.size.tabWaveWidth, height: T.size.tabWaveHeight) } else { Color.clear.frame(width: T.size.tabWaveWidth, height: T.size.tabWaveHeight) }
           }
-          .foregroundStyle(tab == t ? T.p.main : T.p.secondText)
+          .foregroundStyle(tab == t ? T.p.text : T.p.secondText)
           .frame(maxWidth: .infinity, minHeight: T.size.listRow)
         }
         .buttonStyle(.plain)

@@ -46,7 +46,9 @@ extension T {
 @MainActor
 enum Icon {
   static func render(to path: String) {
-    let view = AppMark(size: 1024, background: Palette.shell.background, line: Palette.shell.main, ink: Palette.shell.text, square: true)
+    // The icon always uses the default palette's light colours.
+    let light = Theme.light
+    let view = AppMark(size: 1024, background: light.background, line: light.main, ink: light.text, square: true)
     let r = ImageRenderer(content: view)
     r.scale = 1
     if let data = r.uiImage?.pngData() { try? data.write(to: URL(fileURLWithPath: path)) }

@@ -22,16 +22,14 @@ struct TourScreen: View {
       }
       .padding(.horizontal, T.edge)
       TabView(selection: $card) {
-        cardView(icon: T.icon.tabHome, head: S.t("tour.1.title"), line: S.t("tour.1.line")).tag(0)
-        cardView(icon: T.icon.model, head: S.t("tour.2.title"),
-                 line: deviceModel ? S.t("tour.2.line_model") : S.t("tour.2.line_none")).tag(1)
-        cardView(icon: T.icon.lockFilled, head: S.t("tour.3.title"),
-                 line: S.t("tour.3.line")).tag(2)
+        cardView(icon: T.icon.tabHome, head: Tour.title(1), line: Tour.line(1, model: deviceModel)).tag(0)
+        cardView(icon: T.icon.model, head: Tour.title(2), line: Tour.line(2, model: deviceModel)).tag(1)
+        cardView(icon: T.icon.lockFilled, head: Tour.title(3), line: Tour.line(3, model: deviceModel)).tag(2)
       }
       .tabViewStyle(.page(indexDisplayMode: .never))
       HStack(spacing: T.space.menu) {
         ForEach(0..<3, id: \.self) { i in
-          Capsule().fill(i == card ? T.p.main : T.p.line).frame(width: i == card ? T.size.tourDotCurrent : T.size.tourDot, height: T.size.tourDot)
+          Capsule().fill(i == card ? T.p.text : T.p.line).frame(width: i == card ? T.size.tourDotCurrent : T.size.tourDot, height: T.size.tourDot)
         }
       }
       .padding(.vertical, T.gap)
@@ -52,7 +50,7 @@ struct TourScreen: View {
     ScrollView {
       VStack(spacing: T.gap * 2) {
         Spacer(minLength: T.gap * 3)
-        Image(systemName: icon).font(T.hero).foregroundStyle(T.p.main).accessibilityHidden(true).frame(maxWidth: .infinity, minHeight: T.size.tourPicture)
+        Image(systemName: icon).font(T.hero).foregroundStyle(T.p.text).accessibilityHidden(true).frame(maxWidth: .infinity, minHeight: T.size.tourPicture)
         Text(head).font(T.title).foregroundStyle(T.p.text).multilineTextAlignment(.center)
         Text(line).font(T.body).foregroundStyle(T.p.secondText).multilineTextAlignment(.center)
       }
