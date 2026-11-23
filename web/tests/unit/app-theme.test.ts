@@ -5,16 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { copper, darkCopper, darkSeries, series, theme } from '../theme-fixture';
 
 const shell = fileURLToPath(new URL('../../../', import.meta.url));
-const copper = {
-  background: '#F7F5F0', surface: '#FFFFFF', raised: '#E8E6E0', text: '#1E2422',
-  second_text: '#414743', second_on_raised: '#414743', line: '#202722',
-  main: '#C0622B', main_text: '#000000', device: '#1C8C5E', device_text: '#000000',
-  cloud: '#DAE8EF', cloud_text: '#1E2422', wait: '#FAE6B9', wait_text: '#1E2422',
-  error: '#792921', error_on_raised: '#792921', accent: '#C0622B', focus: '#33352B', shade: '#000000',
-};
-const theme = (light = copper) => ({ default: 'Copper wire', palettes: { 'Copper wire': { light } } });
 const vite = join(shell, 'web/node_modules/vite/bin/vite.js');
 let copy: string;
 let dependencies: string;
@@ -73,6 +66,122 @@ it('builds web CSS from the copied app theme', () => {
     expect(css.match(new RegExp(`--${role}:\\s*(#[a-f0-9]+)\\b`, 'i'))?.[1]?.toUpperCase(), role).toBe(value);
   }
   expect(css).not.toContain('prefers-color-scheme:dark');
+});
+
+it('writes series CSS properties from the active palette', () => {
+  withTheme(theme(copper, undefined, series), () => {
+    const css = builtCss('dist-series');
+    expect(css).toMatch(/--series-1:\s*#006152/i);
+    expect(css).toMatch(/--series-2:\s*#8b3472/i);
+    expect(css).toMatch(/--series-count:\s*3/);
+  });
+});
+
+it('rejects a series colour below 3:1 on the light surface', () => {
+  withTheme(theme(copper, undefined, [copper.surface, ...series]), () => {
+    const result = androidTheme('generated-low-series');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Copper wire light: series 1.*surface.*1\.00:1.*3:1/i);
+  });
+});
+
+it('rejects duplicate series colours regardless of case', () => {
+  withTheme(theme(copper, undefined, [series[1], series[1].toLowerCase()]), () => {
+    const result = androidTheme('generated-duplicate-series');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Copper wire light: series 2.*duplicate.*series 1/i);
+  });
+});
+
+it('uses the light series when the dark series is absent', () => {
+  const common = ['#A66939', '#A46390'];
+  withTheme(theme(copper, darkCopper, common), () => {
+    const css = builtCss('dist-series-dark-fallback');
+    expect(css).toMatch(/prefers-color-scheme:\s*dark/i);
+    expect(css).toMatch(/--series-1:\s*#a66939/i);
+    expect(css.match(/--series-1:\s*(#[a-f0-9]+)/ig)).toHaveLength(1);
+    const result = androidTheme('generated-series-dark-fallback');
+    expect(result.status, result.stderr).toBe(0);
+    const kotlin = readFileSync(join(copy, 'generated-series-dark-fallback/kotlin/GeneratedTheme.kt'), 'utf8');
+    expect(kotlin.match(/series = listOf\(Color\(0xFFA66939\), Color\(0xFFA46390\)\)/g)).toHaveLength(2);
+  });
+});
+
+it('uses role defaults without the error colour when series is absent', () => {
+  withTheme(theme(), () => {
+    const result = androidTheme('generated-default-series');
+    expect(result.status, result.stderr).toBe(0);
+    const kotlin = readFileSync(join(copy, 'generated-default-series/kotlin/GeneratedTheme.kt'), 'utf8');
+    expect(kotlin).toContain('series = listOf(Color(0xFFC0622B), Color(0xFF1E2422), Color(0xFF414743))');
+  });
+});
+
+it('checks inherited light series against the dark surface', () => {
+  withTheme(theme(copper, darkCopper, ['#1F2A25', series[1]]), () => {
+    const result = androidTheme('generated-low-series-dark-fallback');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Copper wire dark: series 1.*surface.*1\.00:1.*3:1/i);
+  });
+});
+
+it('checks each configured palette, including an unselected palette with a dark series', () => {
+  const selected = theme();
+  const muted = theme(copper, darkCopper, series, [darkSeries[0], darkCopper.surface]);
+  const palettes = { ...selected.palettes, Muted: muted.palettes['Copper wire'] };
+  withTheme({ ...selected, palettes }, () => {
+    const result = androidTheme('generated-invalid-unselected');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Muted dark: series 2.*surface.*1\.00:1.*3:1/i);
+  });
+});
+
+it.each([
+  { light: [series[0]] },
+  { light: Array(9).fill(series[0]) },
+  { light: [series[0], '#123'] },
+  { dark: darkSeries },
+  { light: series, dark: null },
+  null,
+])('rejects a malformed series (%j)', (badSeries) => {
+  withTheme({ default: 'Copper wire', palettes: { 'Copper wire': { light: copper, series: badSeries } } }, () => {
+    const result = androidTheme('generated-malformed-series');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Copper wire (light|dark): series/i);
+  });
+});
+
+it('generates each explicit Android series in order', () => {
+  withTheme(theme(copper, darkCopper, series, darkSeries), () => {
+    const result = androidTheme('generated-explicit-series');
+    expect(result.status, result.stderr).toBe(0);
+    const kotlin = readFileSync(join(copy, 'generated-explicit-series/kotlin/GeneratedTheme.kt'), 'utf8');
+    expect(kotlin).toContain('series = listOf(Color(0xFF006152), Color(0xFF8B3472), Color(0xFF284C79))');
+    expect(kotlin).toContain('series = listOf(Color(0xFF72DDBD), Color(0xFFF5AFE0))');
+  });
+});
+
+it('keeps the default series distinct even when every eligible role has the same colour', () => {
+  const inkRoles = new Set(['text', 'second_text', 'second_on_raised', 'line', 'main_text', 'device_text',
+    'cloud_text', 'wait_text', 'error', 'error_on_raised', 'accent', 'focus', 'shade']);
+  const mono = Object.fromEntries(Object.keys(copper).map(role => [role, inkRoles.has(role) ? '#000000' : '#FFFFFF']));
+  withTheme(theme(mono as typeof copper), () => {
+    const result = androidTheme('generated-monochrome-series');
+    expect(result.status, result.stderr).toBe(0);
+    const kotlin = readFileSync(join(copy, 'generated-monochrome-series/kotlin/GeneratedTheme.kt'), 'utf8');
+    expect(kotlin).toContain('series = listOf(Color(0xFF000000), Color(0xFF666666))');
+  });
+});
+
+it('uses a dark series on the light surface when there are no dark roles', () => {
+  withTheme(theme(copper, undefined, series, ['#284C79', '#006152']), () => {
+    const css = builtCss('dist-dark-series-only');
+    expect(css).toMatch(/prefers-color-scheme:\s*dark[^}]*--series-1:\s*#284c79/i);
+    expect(css).not.toMatch(/color-scheme:\s*dark\b(?!\s*\))/i);
+    const result = androidTheme('generated-dark-series-only');
+    expect(result.status, result.stderr).toBe(0);
+    const kotlin = readFileSync(join(copy, 'generated-dark-series-only/kotlin/GeneratedTheme.kt'), 'utf8');
+    expect(kotlin).toContain('val dark: Palette? = light.copy(series = listOf(Color(0xFF284C79), Color(0xFF006152)))');
+  });
 });
 
 it('generates the Android palette and window background from the copied app theme', () => {

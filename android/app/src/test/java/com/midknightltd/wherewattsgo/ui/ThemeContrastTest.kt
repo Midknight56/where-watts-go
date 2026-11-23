@@ -6,7 +6,9 @@ import com.midknightltd.hybridkit.a11y.Contrast
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -56,20 +58,54 @@ class ThemeContrastTest {
         assertTrue(Contrast.faults(pairs(poor)).any { it.startsWith("text on background:") && it.endsWith("needs 4.5") })
     }
 
-    @Test fun theDefaultUsesTheShellColors() {
+    private val themeTable by lazy {
         val shared = File(System.getProperty("shared.dir"))
         val theme = shared.resolve("tables/theme.json").takeIf(File::exists)
             ?: shared.resolve("../web/kit/shell-theme.json")
-        val table = kotlinx.serialization.json.Json.parseToJsonElement(
-            theme.readText(),
-        ).jsonObject
-        val name = table.getValue("default").jsonPrimitive.content
-        val light = table.getValue("palettes").jsonObject.getValue(name).jsonObject.getValue("light").jsonObject
+        kotlinx.serialization.json.Json.parseToJsonElement(theme.readText()).jsonObject
+    }
+
+    private val themeName get() = themeTable.getValue("default").jsonPrimitive.content
+    private val themePalette get() = themeTable.getValue("palettes").jsonObject.getValue(themeName).jsonObject
+
+    @Test fun theDefaultUsesTheShellColors() {
+        val light = themePalette.getValue("light").jsonObject
         val palette = Palette.default
-        assertEquals(name, palette.name)
+        assertEquals(themeName, palette.name)
         for ((role, color) in mapOf("main" to palette.main, "background" to palette.background, "accent" to palette.accent)) {
             val expected = light.getValue(role).jsonPrimitive.content.removePrefix("#").toLong(16)
             assertEquals((0xff000000L or expected).toInt(), color.toArgb(), role)
+        }
+    }
+
+    @Test fun generatedSeriesAreReadableAndUseRoleDefaults() {
+        val configured = themePalette["series"]?.jsonObject
+        val dark = if (themePalette["dark"] != null || configured?.get("dark") != null) {
+            assertNotNull(GeneratedTheme.dark)
+        } else {
+            Palette.default
+        }
+        for ((mode, palette) in listOf("light" to Palette.default, "dark" to dark)) {
+            val colors = palette.seriesColors()
+            assertTrue(colors.size in 2..8, mode)
+            assertEquals(colors, colors.distinct(), mode)
+            assertEquals(emptyList(), Contrast.faults(colors.mapIndexed { index, color ->
+                pair("series ${index + 1} on surface", color, palette.surface, large = true)
+            }), mode)
+
+            val explicit = configured?.get(mode) ?: configured?.get("light")
+            if (explicit != null) {
+                val expected = explicit.jsonArray.map {
+                    Color(0xff000000L or it.jsonPrimitive.content.removePrefix("#").toLong(16))
+                }
+                assertEquals(expected, colors, mode)
+            } else {
+                // error is never a default slice: a slice is not an error.
+                val expected = listOf(palette.accent, palette.main, palette.text, palette.secondText)
+                    .distinct().filter { Contrast.ratio(it.toArgb(), palette.surface.toArgb()) >= 3 }
+                assertEquals(expected, colors.take(expected.size), mode)
+                assertEquals(maxOf(expected.size, 2), colors.size, mode)
+            }
         }
     }
 

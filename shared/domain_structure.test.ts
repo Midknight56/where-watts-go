@@ -70,7 +70,7 @@ describe('domain schemas and samples', () => {
     expect(readdirSync(new URL('fixtures/ai/', import.meta.url)).sort()).toEqual(
       features.flatMap(feature => 'fixture' in feature ? [`${feature.fixture}.json`] : []).sort(),
     );
-    const shellLogicFixtures = ['bytes_text.json'];
+    const shellLogicFixtures = ['bytes_text.json', 'personal_scan.json'];
     const logicFixtures = readdirSync(new URL('fixtures/logic/', import.meta.url)).filter(name => !shellLogicFixtures.includes(name));
     expect(logicFixtures.sort()).toEqual(['card_ids.json', 'domain_records.json', 'savings.json']);
   });

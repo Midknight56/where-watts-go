@@ -1,3 +1,4 @@
+/* The app theme supplies the colour roles, --series-count and the numbered series properties. */
 :root {
   --font: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;

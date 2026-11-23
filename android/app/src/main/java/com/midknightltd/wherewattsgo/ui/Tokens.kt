@@ -34,7 +34,10 @@ data class Palette(
     val accent: Color,
     val focus: Color,
     val shade: Color,
+    private val series: List<Color>,
 ) {
+    fun seriesColors(): List<Color> = series
+
     companion object {
         val default: Palette get() = GeneratedTheme.light
     }
@@ -86,6 +89,9 @@ object Tokens {
 
 object AppTheme {
     val pal: Palette @Composable get() = Tokens.p
+
+    @Composable
+    fun seriesColors(): List<Color> = pal.seriesColors()
 }
 
 typealias AppType = Type
