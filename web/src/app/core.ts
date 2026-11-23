@@ -8,6 +8,7 @@ import { createRepo, workspacePath, type Repo, type Snapshot } from '../data/rep
 import { replay, waitingCount, changes, type Change } from '../data/journal';
 import { createMemoryRemote, type TreeRemote } from '../data/syncRemote';
 import { createHybrid, type Hybrid } from '../ai/hybrid';
+import { features } from '../ai/features';
 import { traceBackend, traceRouter } from '../ai/trace';
 // Types only: the demo model loads through a dynamic import in start(), so a production build leaves it out.
 import type { DemoBackend, DeviceState } from '../ai/demoBackend';
@@ -58,7 +59,10 @@ export const app = {
   fb: null as null | Awaited<ReturnType<Firebase['startFirebase']>>,
   // Debug builds assert on a refused event or a count outside 0 to 999 (T32); release builds drop or cap it quietly.
   // Events go only to the local log in memory until Analytics is on (7d, PRIVACY.md).
-  telemetry: guardCounts(createTelemetry({ events: eventTable, sink: localEvents.sink, strict: import.meta.env.DEV }), import.meta.env.DEV),
+  telemetry: guardCounts(createTelemetry({
+    events: eventTable, featureIds: () => features.map((feature) => feature.id),
+    sink: localEvents.sink, strict: import.meta.env.DEV,
+  }), import.meta.env.DEV),
   events: localEvents.list,
   subs: new Set<(s: AppState) => void>(),
 };

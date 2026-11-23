@@ -18,10 +18,12 @@ import kotlin.test.*
 class ConsentModeTest {
     @Before fun setUp() = TestShared.install()
 
-    @Test fun theRegistryStartsEmptyAndCloudBuildsOnlyAfterExplicitSend() = runTest {
+    @Test fun registeringFeaturesDoesNotBuildTheCloudRouteBeforeExplicitSend() = runTest {
         val w = DebugWorld(backgroundScope)
         w.core.start()
-        assertTrue(AppFeatures.isEmpty())
+        for (feature in AppFeatures) {
+            assertEquals(feature, w.core.router.feature(feature.id))
+        }
         w.core.answerEligibility(true, "US")
         w.core.setCloudHelp(true)
         val call = async { w.core.tryCloud("A test sentence.") }

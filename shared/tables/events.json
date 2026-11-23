@@ -48,9 +48,7 @@
     ]
   },
   "preview_send": {
-    "feature": [
-      "model_test"
-    ],
+    "feature": "feature",
     "kind": [
       "text",
       "photo",
@@ -58,9 +56,7 @@
     ]
   },
   "preview_not_now": {
-    "feature": [
-      "model_test"
-    ],
+    "feature": "feature",
     "kind": [
       "text",
       "photo",
@@ -80,9 +76,7 @@
     ]
   },
   "consent_start": {
-    "feature": [
-      "model_test"
-    ],
+    "feature": "feature",
     "kind": [
       "text",
       "photo",
@@ -95,9 +89,7 @@
     ]
   },
   "consent_end": {
-    "feature": [
-      "model_test"
-    ],
+    "feature": "feature",
     "kind": [
       "text",
       "photo",
@@ -134,9 +126,7 @@
     ]
   },
   "wait_cloud_shown": {
-    "feature": [
-      "model_test"
-    ]
+    "feature": "feature"
   },
   "job_wait": {
     "kind": [
@@ -280,9 +270,7 @@
     ]
   },
   "check_reject": {
-    "feature": [
-      "model_test"
-    ],
+    "feature": "feature",
     "reason": [
       "schema",
       "not_json",

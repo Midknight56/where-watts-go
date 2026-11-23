@@ -45,5 +45,6 @@ it('the saved payloads match the workspace create, job and revision update sent 
   time = 5;
   await repo.updateWorkspace({ name: 'Example workspace' });
   await sync();
-  expect(JSON.parse(syncPayloadsFile('where-watts-go', 'web', writes, UID, fs))).toEqual(JSON.parse(stableIds(JSON.stringify(webSyncFixture()))));
+  const fixture = webSyncFixture();
+  expect(JSON.parse(syncPayloadsFile(fixture.app, 'web', writes, UID, fs))).toEqual(JSON.parse(stableIds(JSON.stringify(fixture))));
 });

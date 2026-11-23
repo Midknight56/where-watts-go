@@ -110,11 +110,15 @@ describe('shared shell files', () => {
     expect(ajv.validate(workspace.$id, savedWorkspace), JSON.stringify(ajv.errors)).toBe(true);
   });
 
-  it('keeps the shell identity and cloud settings in sync', () => {
-    expect(json('./tables/app.json')).toMatchObject({
-      app_name: 'Where Watts Go', short_name: 'Watts Go', app_id: 'com.midknightltd.wherewattsgo',
-      version: '0.1.0', privacy_url: 'https://where-watts-go.web.app/privacy',
+  it('keeps the app identity and cloud settings in sync', () => {
+    const app = json('./tables/app.json');
+    const strings = joinTables(json(stringsFile), json('./tables/strings.domain.en.json'), 'string key');
+    expect(app).toMatchObject({
+      app_name: expect.stringMatching(/\S/), short_name: expect.stringMatching(/\S/),
+      app_id: expect.stringMatching(/\S/), version: expect.stringMatching(/\S/),
     });
+    expect(app.app_name).toBe(strings['app.name']);
+    expect(new URL(app.privacy_url).protocol).toBe('https:');
     const regions = json('./rules/cloud-regions.json');
     const config = json('../firebase/remoteconfig.template.json');
     expect(regions.codes).toEqual(['US', 'CA', 'AU', 'NZ', 'JM']);

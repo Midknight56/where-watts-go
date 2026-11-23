@@ -28,7 +28,7 @@ Account deletion removes the guest account too. If deletion stops part way, the 
 ## Events
 
 The app holds up to 500 events in memory while it is open. It never saves or sends them. Google Analytics is off.
-Events contain only fixed values or whole numbers from 0 to 999. They contain no personal details, text you typed, times of day, or identifiers.
+Events contain only fixed values, app feature names, or whole numbers from 0 to 999. They contain no personal details, text you typed, times of day, or identifiers for you or your device.
 
 Event names and their allowed values follow.
 
@@ -38,17 +38,17 @@ Event names and their allowed values follow.
 - `model_get_start` carries platform (web, android), ok (0, 1).
 - `model_get_end` carries platform (web, android), ok (0, 1).
 - `model_state` carries platform (web, android, ios), state (no_api, unavailable, downloadable, downloading, available, error).
-- `preview_send` carries feature (model_test), kind (text, photo, pdf).
-- `preview_not_now` carries feature (model_test), kind (text, photo, pdf).
+- `preview_send` carries feature (a feature name of this app), kind (text, photo, pdf).
+- `preview_not_now` carries feature (a feature name of this app), kind (text, photo, pdf).
 - `cloud_switch` carries on (0, 1).
 - `sync_switch` carries on (0, 1).
-- `consent_start` carries feature (model_test), kind (text, photo, pdf), result (send, not_now, cancel).
-- `consent_end` carries feature (model_test), kind (text, photo, pdf), result (send, not_now, cancel).
+- `consent_start` carries feature (a feature name of this app), kind (text, photo, pdf), result (send, not_now, cancel).
+- `consent_end` carries feature (a feature name of this app), kind (text, photo, pdf), result (send, not_now, cancel).
 - `save_copy_start` carries ok (0, 1).
 - `save_copy_end` carries ok (0, 1).
 - `restore_start` carries ok (0, 1).
 - `restore_end` carries ok (0, 1).
-- `wait_cloud_shown` carries feature (model_test).
+- `wait_cloud_shown` carries feature (a feature name of this app).
 - `job_wait` carries kind (task), reason (schema, not_json, empty, ids, digits, personal, length, paragraphs, words, unknown_slot, missing_slot, forbidden, stale, offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown).
 - `job_done` carries kind (task), reason (schema, not_json, empty, ids, digits, personal, length, paragraphs, words, unknown_slot, missing_slot, forbidden, stale, offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown).
 - `job_fail` carries kind (task), reason (schema, not_json, empty, ids, digits, personal, length, paragraphs, words, unknown_slot, missing_slot, forbidden, stale, offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown).
@@ -69,7 +69,7 @@ Event names and their allowed values follow.
 - `bill_check` carries outcome (read, estimated, unknown, readings_differ).
 - `note_export` carries action (copy, share).
 - `rates_read` carries count (a count 0 to 999), outcome (cards, empty, queued).
-- `check_reject` carries feature (model_test), reason (schema, not_json, empty, ids, digits, personal, length, paragraphs, words, unknown_slot, missing_slot, forbidden, stale, offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown).
+- `check_reject` carries feature (a feature name of this app), reason (schema, not_json, empty, ids, digits, personal, length, paragraphs, words, unknown_slot, missing_slot, forbidden, stale, offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown).
 - `error_shown` carries code (offline, http_429, http_503, http_401, http_403, http_413, check_failed, unknown, device_busy, device_quota, save_failed).
 - `workspace_create_start` has no values.
 - `workspace_create_end` carries result (success, failed, cancelled, blocked).

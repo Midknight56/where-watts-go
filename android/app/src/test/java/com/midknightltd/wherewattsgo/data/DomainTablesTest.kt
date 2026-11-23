@@ -1,5 +1,6 @@
 package com.midknightltd.wherewattsgo.data
 
+import com.midknightltd.hybridkit.telemetry.TelemetryRefused
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.Shared
 import com.midknightltd.wherewattsgo.logic.TestShared
@@ -14,6 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -53,6 +55,35 @@ class DomainTablesTest {
         val telemetry = DebugWorld(backgroundScope, online = false).core.telemetry
         assertTrue(telemetry.log("hours_setup", mapOf("period_kind" to "weekly", "rule_kind" to "none")))
         assertTrue(telemetry.log("save_copy_start"))
+    }
+
+    @Test fun allowsRegisteredFeaturesAndTheModelCheck() = runTest {
+        val core = DebugWorld(backgroundScope, online = false).core
+        core.router.register(core.router.feature(MODEL_TEST).copy(id = "f7_cuts"))
+        val telemetry = core.telemetry
+        assertTrue(telemetry.log("wait_cloud_shown", mapOf("feature" to "f7_cuts")))
+        assertTrue(telemetry.log("wait_cloud_shown", mapOf("feature" to MODEL_TEST)))
+        assertEquals(listOf("f7_cuts", MODEL_TEST), telemetry.events.value.map { it.params["feature"] })
+    }
+
+    @Test fun allowsFeaturesRegisteredAfterTheFirstEvent() = runTest {
+        val core = DebugWorld(backgroundScope, online = false).core
+        val telemetry = core.telemetry
+        assertTrue(telemetry.log("wait_cloud_shown", mapOf("feature" to MODEL_TEST)))
+        val params = mapOf("feature" to "late_feature")
+        assertFailsWith<TelemetryRefused> { telemetry.log("wait_cloud_shown", params) }
+        core.router.register(core.router.feature(MODEL_TEST).copy(id = "late_feature"))
+        assertTrue(telemetry.log("wait_cloud_shown", params))
+    }
+
+    @Test fun refusesUnregisteredFeaturesInStrictAndReleaseBuilds() = runTest {
+        val params = mapOf("feature" to "f9_none")
+        val strict = DebugWorld(backgroundScope, online = false).core.telemetry
+        assertFailsWith<TelemetryRefused> { strict.log("wait_cloud_shown", params) }
+        val release = DebugWorld(backgroundScope, online = false, strictEvents = false).core.telemetry
+        assertFalse(release.log("wait_cloud_shown", params))
+        assertEquals(1, release.refused)
+        assertTrue(release.events.value.isEmpty())
     }
 
     @Test fun checksAndKeepsWorkspaceFields() = runTest {

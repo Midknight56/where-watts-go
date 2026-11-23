@@ -3,21 +3,21 @@
 // Fails on words written straight into a screen, the shell, the UI parts: JSX text, a text prop
 // (title, label, aria-label, placeholder, alt), a toast or error string, or a quoted sentence.
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = fileURLToPath(new URL('../../src', import.meta.url));
-const FILES = [
-  ...['screens', 'app', 'ui'].flatMap((d) => readdirSync(join(SRC, d)).filter((f) => /\.(tsx?|jsx?)$/.test(f)).map((f) => join(d, f))),
-];
+const files = (src: string) =>
+  ['screens', 'app', 'ui'].flatMap((d) => readdirSync(join(src, d)).filter((f) => /\.(tsx?|jsx?)$/.test(f)).map((f) => join(d, f)));
 // Code words that look like text but are not shown: CSS classes, ids, routes, keys, enum values, file and MIME types.
 const CODE = /^[\w./:#@%+*=-]*$|^(?:[a-z][\w-]*)(?: [a-z][\w-]*)*$/;
 
-export function literalFaults(): string[] {
+export function literalFaults(src = SRC): string[] {
   const out: string[] = [];
-  for (const rel of FILES) {
-    const lines = readFileSync(join(SRC, rel), 'utf8').split('\n');
+  for (const rel of files(src)) {
+    const lines = readFileSync(join(src, rel), 'utf8').split(/\r?\n/);
     lines.forEach((raw, i) => {
       const line = raw.replace(/\/\/.*$/, '').replace(/\/\*.*?\*\//g, '');
       if (/^\s*(\*|import |export \* )/.test(line)) return;
@@ -43,6 +43,23 @@ export function literalFaults(): string[] {
 describe('user facing words live in strings.en.json', () => {
   it('no text written straight into a screen, the shell, the UI parts ', () => {
     expect(literalFaults()).toEqual([]);
+  });
+
+  it('finds the same literal text faults in LF and CRLF source', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kit-strings-eol-'));
+    try {
+      const outcomes = ['\n', '\r\n'].map((eol) => {
+        for (const rel of files(SRC)) {
+          const target = join(dir, rel);
+          mkdirSync(dirname(target), { recursive: true });
+          writeFileSync(target, readFileSync(join(SRC, rel), 'utf8').replace(/\r?\n/g, eol));
+        }
+        return literalFaults(dir);
+      });
+      expect(outcomes[1]).toEqual(outcomes[0]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

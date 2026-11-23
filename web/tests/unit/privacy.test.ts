@@ -7,11 +7,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import events from '../../../shared/tables/events.json';
 import appEvents from '../../../shared/tables/events.domain.json';
+import type { EventsTable } from '@kit';
 import { createTelemetry } from '../../kit/telemetry';
 import { guardCounts } from '../../src/app/telemetry';
 import { boot, stop } from './app/boot';
 
-const table = { ...events, ...appEvents } as unknown as Record<string, Record<string, 'int' | string[]>>;
+const table = { ...events, ...appEvents } as EventsTable;
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const privacy = readFileSync(here('../../../PRIVACY.md'), 'utf8');
 
@@ -64,12 +65,12 @@ describe('analytics privacy', () => {
     expect(found.filter((n) => !(n in table))).toEqual([]);
   });
 
-  it('no value can hold free text, an id or a time: every value is a count or one of a few fixed words', () => {
+  it('allows only counts, app features, and short fixed words', () => {
     const bad: string[] = [];
     for (const [name, spec] of Object.entries(table)) {
       for (const [k, rule] of Object.entries(spec ?? {})) {
         if (BANNED_KEY.test(k)) bad.push(`${name}.${k}: the name says it may hold personal data, an id or a time`);
-        if (rule === 'int') continue;
+        if (rule === 'int' || rule === 'feature') continue;
         if (!Array.isArray(rule)) { bad.push(`${name}.${k}: ${JSON.stringify(rule)} is not a fixed list`); continue; }
         if (rule.length === 0 || rule.length > 32) bad.push(`${name}.${k}: ${rule.length} words; a fixed list has 1 to 32`);
         for (const w of rule) if (!/^[a-z0-9_]{1,24}$/.test(w)) bad.push(`${name}.${k}: "${w}" is not a short fixed word`);

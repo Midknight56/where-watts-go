@@ -2,17 +2,18 @@ package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.wherewattsgo.logic.Shared
 import com.midknightltd.hybridkit.ai.RunRecord
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 internal fun eventsTable(): JsonObject =
     Shared.joinedTable("tables/events.json", "tables/events.domain.json", "event name")
 
-/** The values an event's parameter may take, from the shared events table. */
+/** The fixed list of values for an event parameter, if it has one. */
 private fun allowed(event: String, param: String): Set<String> =
-    eventsTable()[event]?.jsonObject?.get(param)?.jsonArray?.map { it.jsonPrimitive.content }?.toSet().orEmpty()
+    (eventsTable()[event]?.jsonObject?.get(param) as? JsonArray)
+        ?.map { it.jsonPrimitive.content }?.toSet().orEmpty()
 
 /** A reason as the events table names it, or "unknown". Free text never reaches telemetry. */
 internal fun reasonValue(event: String, raw: String?): String =

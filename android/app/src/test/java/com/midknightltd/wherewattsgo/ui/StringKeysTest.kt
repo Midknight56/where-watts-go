@@ -1,8 +1,7 @@
 package com.midknightltd.wherewattsgo.ui
 
+import com.midknightltd.wherewattsgo.logic.Shared
 import com.midknightltd.wherewattsgo.logic.TestShared
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
@@ -10,7 +9,8 @@ import java.io.File
 class StringKeysTest {
     @Test
     fun everyScreenKeyIsInTheSharedTables() {
-        val words = Json.parseToJsonElement(File(TestShared.dir, "tables/strings.en.json").readText()).jsonObject
+        TestShared.install()
+        val words = Shared.joinedTable("tables/strings.en.json", "tables/strings.domain.en.json", "string key")
         val ui = File("src/main/java/com/midknightltd/wherewattsgo/ui")
         val call = Regex("""\bS\(\s*"([^"$]+)"""")
         val missing = ui.walkTopDown().filter { it.extension == "kt" }.flatMap { f ->

@@ -123,11 +123,6 @@ class Core(val env: Env) {
 
     val defaults: Map<String, String> = remoteDefaults
 
-    /** The app's events, as web logs them: kept in memory on this device only, cleared by Delete my data. */
-    val telemetry = com.midknightltd.hybridkit.telemetry.Telemetry(
-        com.midknightltd.hybridkit.telemetry.parseEventsTable(eventsTable().toString()),
-        strict = env.strictEvents,
-    )
     val config = ModelConfig(env.configValue, defaults, allowList)
 
     /** A number from Remote Config, or its in app default. */
@@ -147,6 +142,13 @@ class Core(val env: Env) {
         listener = object : com.midknightltd.hybridkit.ai.RunListener {
             override suspend fun onRun(record: com.midknightltd.hybridkit.ai.RunRecord) { ledger.onRun(record); logReject(record) }
         },
+    )
+
+    /** The app's events, as web logs them: kept in memory on this device only, cleared by Delete my data. */
+    val telemetry = com.midknightltd.hybridkit.telemetry.Telemetry(
+        com.midknightltd.hybridkit.telemetry.parseEventsTable(eventsTable().toString()),
+        strict = env.strictEvents,
+        featureIds = router::featureIds,
     )
 
     data class SheetRequest(
