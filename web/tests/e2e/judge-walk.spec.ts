@@ -267,11 +267,23 @@ test('a judge can follow the web walk with Cloud help', async ({ page }, testInf
     await expect(page.getByRole('switch', { name: 'Cloud help', exact: true })).toBeChecked();
     await button('Ledger').click();
     await expect(heading('Ledger')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'On this device', exact: true })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'In the cloud', exact: true })).toBeVisible();
+    // A narrow screen shows each feature as a stacked record (label: value); a wide one shows the table.
+    const records = page.locator('[data-ledger] dl.table-record');
+    const stacked = await records.first().isVisible().catch(() => false);
+    if (stacked) {
+      await expect(records.first().locator('dt')).toContainText(['On this device:', 'In the cloud:']);
+    } else {
+      await expect(page.getByRole('columnheader', { name: 'On this device', exact: true })).toBeVisible();
+      await expect(page.getByRole('columnheader', { name: 'In the cloud', exact: true })).toBeVisible();
+    }
     for (const feature of ['Label values', 'Hours line', 'Cut list', 'Rate schedule']) {
-      const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: feature, exact: true }) });
-      await expect(row.getByRole('cell')).toHaveText(['0', '1', '0', '0']);
+      if (stacked) {
+        const record = records.filter({ has: page.locator('dd', { hasText: new RegExp(`^${feature}$`) }) });
+        await expect(record.locator('dd')).toHaveText([feature, '0', '1', '0', '0']);
+      } else {
+        const row = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: feature, exact: true }) });
+        await expect(row.getByRole('cell')).toHaveText(['0', '1', '0', '0']);
+      }
     }
     await picture();
     await back();
