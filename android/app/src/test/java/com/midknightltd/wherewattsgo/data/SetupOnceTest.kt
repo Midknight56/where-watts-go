@@ -1,12 +1,12 @@
 package com.midknightltd.wherewattsgo.data
 
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
 import com.midknightltd.wherewattsgo.ui.Seed
@@ -52,11 +52,10 @@ class SetupOnceTest {
         val w = DebugWorld(scope, online = false)
         rule.setContent { WhereWattsGoApp(w.core) }
         rule.onNodeWithText(S("common.skip")).performClick()
-        rule.onNode(hasSetTextAction()).performTextInput("New workspace")
-        rule.onNodeWithText(S("setup.start")).assertIsEnabled().performClick()
+        val name = AppSetup.completeSetup(rule)
         rule.onNodeWithTag("home-screen").assertExists()
-        rule.onNodeWithText(S("home.empty")).assertExists()
-        assertEquals("New workspace", w.store.workspace.record?.name)
+        rule.onNode(hasText(AppSetup.homeHeading) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertExists()
+        assertEquals(name, w.store.workspace.record?.name)
     }
 
     @Test fun finishingTheTourWithASavedWorkspaceGoesHome() {

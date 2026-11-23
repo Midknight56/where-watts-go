@@ -60,11 +60,13 @@ class DebugWorld(
     refreshAppCheck: (suspend () -> Unit)? = null,
     derivedFields: DerivedFields? = null,
     strictEvents: Boolean = true,
+    val account: LocalOnlyAccount = LocalOnlyAccount(
+        if (signedIn) SignInState.SignedIn("uid-test", null) else SignInState.NeedsSignal, acceptWrites = signedIn,
+    ),
 ) {
     val engine = FakeEngine(world, answers)
     val signal = FixedSignal(online)
     val store = MemoryStore()
-    val account = LocalOnlyAccount(if (signedIn) SignInState.SignedIn("uid-test", null) else SignInState.NeedsSignal, acceptWrites = signedIn)
     val clock = StepClock()
     val env = Env(
         store = deviceStore ?: store,

@@ -29,6 +29,7 @@ enum class DomainWrite { ACKNOWLEDGED, CONFLICT, REFUSED }
 
 interface Account {
     val state: StateFlow<SignInState>
+    val isFreshEmptyMemoryRemote: Boolean get() = false
     suspend fun ensure(online: Boolean): SignInState
     suspend fun write(path: String, data: JsonObject): Boolean
     suspend fun applyDomain(path: String, before: JsonObject?, after: JsonObject?): DomainWrite
@@ -55,6 +56,7 @@ open class LocalOnlyAccount(initial: SignInState = SignInState.NeedsSignal, var 
     private val s = MutableStateFlow(initial)
     override val state: StateFlow<SignInState> get() = s
     val written = mutableMapOf<String, JsonObject>()
+    override val isFreshEmptyMemoryRemote: Boolean get() = written.isEmpty()
 
     override suspend fun ensure(online: Boolean): SignInState = s.value
 

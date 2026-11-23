@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import type { app } from '../../src/app/core';
+import { completeSetup, homeHeading } from './app-setup';
 
 // Every route opens with a saved workspace, with no script error.
 const ROUTES = { home: 'S3', more: 'S19', model: 'S20', up: 'S21', ledger: 'S22', about: 'S23', conflicts: 'Conflicts' };
@@ -28,13 +30,14 @@ for (const [r, screen] of Object.entries(ROUTES)) {
 
 test('setup saves a named workspace and a reload goes straight home', async ({ page }) => {
   await page.goto('/?fake=1#/setup');
-  const screen = page.locator('[data-screen="S2"]');
-  await expect(screen.getByRole('textbox')).toHaveCount(1);
-  await screen.getByRole('textbox', { name: 'Workspace name' }).fill('My workspace');
-  await screen.getByRole('button', { name: 'Start', exact: true }).click();
+  await completeSetup(page);
   const home = page.locator('[data-screen="S3"]');
-  await expect(home.getByRole('heading', { name: 'Home' })).toBeVisible();
-  await expect(home.getByText('Your workspace is ready.')).toBeVisible();
-  await page.goto('/?fake=1#/tour');
-  await expect(home).toBeVisible();
+  const heading = home.getByRole('heading', { name: homeHeading, exact: true });
+  const workspace = () => page.evaluate(() => (window as Window & { __shell: typeof app }).__shell.repo.snap().workspace);
+  await expect(heading).toBeVisible();
+  const saved = await workspace();
+  expect(saved?.name.trim()).toBeTruthy();
+  await page.goto('/?fake=1&reload=1#/tour');
+  await expect(heading).toBeVisible();
+  expect(await workspace()).toEqual(saved);
 });

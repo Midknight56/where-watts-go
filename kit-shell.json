@@ -1,5 +1,5 @@
 {
-  "kit_commit": "688cdeaadc78c6a30bb073604ab3571722086e14",
+  "kit_commit": "5a4ab0a1261f27be5b0d9dfa7d6b9a6613affd74",
   "name": "Where Watts Go",
   "short": "Watts Go",
   "slug": "where-watts-go",
@@ -7,5 +7,9 @@
   "class": "WhereWattsGo",
   "project": "where-watts-go",
   "ios": false,
-  "resolved": {}
+  "resolved": {
+    "android/app/src/main/java/com/midknightltd/wherewattsgo/data/Core.kt": "5a4ab0a1261f27be5b0d9dfa7d6b9a6613affd74",
+    "android/app/src/main/java/com/midknightltd/wherewattsgo/ui/Strings.kt": "5a4ab0a1261f27be5b0d9dfa7d6b9a6613affd74",
+    "web/src/data/repo.ts": "5a4ab0a1261f27be5b0d9dfa7d6b9a6613affd74"
+  }
 }

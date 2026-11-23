@@ -1,6 +1,6 @@
 import shellStrings from '@shared/tables/strings.en.json';
 import appStrings from '@shared/tables/strings.domain.en.json';
-import { joinTables } from '@shared/logic/domainTables';
+import { joinTables, pickTourCopy } from '@shared/logic/domainTables';
 
 const strings = joinTables<string>(shellStrings, appStrings, 'string key');
 
@@ -17,3 +17,5 @@ export function pickNameHint(table: Record<string, string>): string {
 }
 
 export const nameHint = (): string => pickNameHint(strings);
+
+export const tourCopy = (card: 1 | 2 | 3, hasModel = false) => pickTourCopy(shellStrings, appStrings, card, hasModel);

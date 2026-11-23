@@ -87,14 +87,14 @@ fun TourScreen(
                 0 -> {
                     AppMark(size = 64.dp, modifier = Modifier.padding(bottom = Tokens.gap * 2))
                     Text(
-                        text = S("tour.1.title"),
+                        text = S.tourCopy(1, title = true),
                         style = Type.title,
                         color = Tokens.p.text,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(Tokens.gap))
                     Text(
-                        text = S("tour.1.line"),
+                        text = S.tourCopy(1),
                         style = Type.body,
                         color = Tokens.p.secondText,
                         textAlign = TextAlign.Center
@@ -102,14 +102,14 @@ fun TourScreen(
                 }
                 1 -> {
                     Text(
-                        text = S("tour.2.title"),
+                        text = S.tourCopy(2, title = true),
                         style = Type.title,
                         color = Tokens.p.text,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(Tokens.gap))
                     Text(
-                        text = if (deviceModel) S("tour.2.line_model") else S("tour.2.line_none"),
+                        text = S.tourCopy(2, hasModel = deviceModel),
                         style = Type.body,
                         color = Tokens.p.secondText,
                         textAlign = TextAlign.Center
@@ -117,14 +117,14 @@ fun TourScreen(
                 }
                 else -> {
                     Text(
-                        text = S("tour.3.title"),
+                        text = S.tourCopy(3, title = true),
                         style = Type.title,
                         color = Tokens.p.text,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(Tokens.gap))
                     Text(
-                        text = S("tour.3.line"),
+                        text = S.tourCopy(3),
                         style = Type.body,
                         color = Tokens.p.secondText,
                         textAlign = TextAlign.Center

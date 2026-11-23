@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.logic.Shared
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,14 +22,17 @@ import kotlin.test.assertTrue
 class TourCenterTest {
     @get:Rule val rule = createComposeRule()
 
-    @Before fun setUp() = TestShared.install()
+    @Before fun setUp() {
+        TestShared.install()
+        Shared.clear()
+    }
 
     @Test fun eachCardTitleIsCenteredInTheRoot() {
         val world = DebugWorld(CoroutineScope(SupervisorJob() + Dispatchers.Main))
         rule.setContent { WhereWattsGoApp(world.core, initialScreen = Screen.Tour) }
 
         for (card in 1..3) {
-            val title = rule.onNodeWithText(S("tour.$card.title")).fetchSemanticsNode().boundsInRoot
+            val title = rule.onNodeWithText(S.tourCopy(card, title = true)).fetchSemanticsNode().boundsInRoot
             val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
             val titleCenter = (title.left + title.right) / 2f
             val rootCenter = (root.left + root.right) / 2f
@@ -38,5 +42,19 @@ class TourCenterTest {
             )
             if (card < 3) rule.onNodeWithText(S("common.next")).performClick()
         }
+    }
+
+    @Test fun appTourCopyOverridesAndMissingCopyFallsBackToShell() {
+        val shellReader = Shared.reader
+        Shared.reader = { path -> if (path == "tables/strings.domain.en.json") """{"app.tour.1.title":"Your hours, kept by you.","app.tour.1.line":"Track every shift."}""" else shellReader(path) }
+        Shared.clear()
+        val world = DebugWorld(CoroutineScope(SupervisorJob() + Dispatchers.Main))
+        rule.setContent { WhereWattsGoApp(world.core, initialScreen = Screen.Tour) }
+        rule.onNodeWithText("Your hours, kept by you.").assertExists()
+        rule.onNodeWithText("Track every shift.").assertExists()
+        rule.onNodeWithText(S("common.next")).performClick()
+        rule.onNodeWithText(S("tour.2.title")).assertExists()
+        rule.onNodeWithText(S("common.next")).performClick()
+        rule.onNodeWithText(S("tour.3.line")).assertExists()
     }
 }

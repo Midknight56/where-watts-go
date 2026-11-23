@@ -409,7 +409,7 @@ export async function start(): Promise<void> {
       getString: (k) => (!fetched ? undefined : k === 'cloud_enabled' ? String(cloud) : k === 'cloud_allowed_countries' ? '["US","CA","AU","NZ","JM"]' : undefined),
       hasFetched: () => fetched,
     };
-    const memory = createMemoryRemote();
+    const memory = createMemoryRemote(import.meta.env.MODE === 'e2e' ? window.sessionStorage : undefined);
     const other = { ...workspaceSample, id: crypto.randomUUID(), schema_version: 1 as const, name: t('test.account_workspace'), revision: 1, created_at: nowIso(), updated_at: nowIso() };
     app.remote = { ...memory, tree: async (uid) => uid === "test-account" ? { workspace: other } : null };
     if (owner.startsWith("accounts/")) set({ account: "anonymous" });

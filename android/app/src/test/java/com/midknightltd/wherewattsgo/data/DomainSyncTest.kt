@@ -4,6 +4,7 @@ import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.Shared
 import com.midknightltd.wherewattsgo.logic.TestShared
 import com.midknightltd.wherewattsgo.ui.Seed
+import com.midknightltd.hybridkit.base.SignInState
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.*
@@ -59,6 +60,46 @@ class DomainSyncTest {
     private fun DebugWorld.root(uid: String = "uid-test") = "users/$uid/workspaces/${core.workspace.value.record!!.id}"
 
     private fun Core.rows() = workspace.value.domainRecords
+
+    private suspend fun TestScope.syncedRecords() = world().also { w ->
+        assertTrue(w.core.recordDomainChange(thingKey, thing))
+        assertTrue(w.core.recordDomainChange(revisionKey, revision))
+        assertTrue(w.core.recordDomainChange(billKey, bill))
+        w.core.syncNow()
+        assertTrue(w.core.workspace.value.unsynced.isEmpty())
+        assertEquals(setOf(thingKey, revisionKey, billKey), w.core.rows().keys)
+    }
+
+    @Test fun freshMemoryAccountKeepsThreeSyncedRecordsOnRestart() = runTest {
+        val w = syncedRecords()
+        val restarted = DebugWorld(backgroundScope, signedIn = true, deviceStore = w.store).core
+        restarted.syncNow()
+        assertEquals(w.core.rows(), restarted.rows())
+    }
+
+    @Test fun populatedMemoryAccountStillReportsRemoteDeletes() = runTest {
+        val w = syncedRecords()
+        val root = w.root()
+        for (key in listOf(revisionKey, thingKey, billKey)) w.account.written.remove("$root/$key")
+        w.core.syncNow()
+        assertTrue(w.core.rows().isEmpty())
+    }
+
+    @Test fun failedServerReadKeepsEveryRecordAndPendingChange() = runTest {
+        val w = syncedRecords()
+        w.account.acceptWrites = false
+        assertTrue(w.core.recordDomainChange(billKey, JsonObject(bill + ("name" to JsonPrimitive("Pending edit")))))
+        val saved = w.store.workspace
+        assertEquals(setOf(billKey), saved.unsynced)
+        val offline = object : LocalOnlyAccount(SignInState.SignedIn("uid-test", null)) {
+            override suspend fun listIds(collection: String): List<String> = error("server unavailable")
+        }
+        val restarted = DebugWorld(backgroundScope, deviceStore = w.store, account = offline).core
+        val error = assertFailsWith<IllegalStateException> { restarted.syncNow() }
+        assertEquals("server unavailable", error.message)
+        assertEquals(saved, restarted.workspace.value)
+        assertEquals(saved, w.store.workspace)
+    }
 
     @Test fun journalsPushesAndReadsAThingAndNestedRevision() = runTest {
         val w = world()

@@ -1,6 +1,7 @@
 // S1 Tour: three cards, first run only.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, Button } from '../ui/parts';
+import { tourCopy } from '../app/strings';
 import { app, useApp, savePrefs } from '../app/core';
 import { go } from '../app/route';
 
@@ -9,11 +10,7 @@ export function Tour() {
   const [n, setN] = useState(0);
   useEffect(() => { app.telemetry.log('tour_start', { skipped: '0' }); }, []);
   const hasModel = s.gate.kind === 'available' || s.gate.kind === 'downloadable' || s.gate.kind === 'downloading';
-  const cards = [
-    { title: t('tour.1.title'), line: t('tour.1.line') },
-    { title: t('tour.2.title'), line: hasModel ? t('tour.2.line_model') : t('tour.2.line_none') },
-    { title: t('tour.3.title'), line: t('tour.3.line') },
-  ];
+  const cards = [tourCopy(1), tourCopy(2, hasModel), tourCopy(3)];
   const finish = async () => { await savePrefs({ tour_done: true }); app.telemetry.log('tour_end', { skipped: n < 2 ? '1' : '0' }); go('setup'); };
   const c = cards[n]!;
   const x0 = useRef(0);

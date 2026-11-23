@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createSchemaGuard } from '@kit';
 import { schemaGuard } from '../../src/data/schemas';
 import { joinWorkspaceSchemas } from '@shared/logic/domainTables';
+import { pickTourCopy } from '@shared/logic/domainTables';
 import workspaceSchema from '@shared/schemas/workspace.schema.json';
 import enums from '@shared/schemas/enums.json';
 import { app } from '../../src/app/core';
@@ -49,6 +50,12 @@ vi.mock('@shared/tables/events.domain.json', () => ({ default: fixture.events })
 afterAll(fixture.cleanup);
 
 describe('app shared files', () => {
+  it('uses app tour words first and falls back to shell words card by card', () => {
+    const shell = { 'tour.1.title': 'Shell title', 'tour.1.line': 'Shell first line', 'tour.3.title': 'Third title', 'tour.3.line': 'Shell third line', 'tour.2.line_model': 'Model shell', 'tour.2.line_none': 'No model shell' };
+    const domain = { 'app.tour.1.title': 'Your hours, kept by you.', 'app.tour.1.line': 'Track your hours.' };
+    expect(pickTourCopy(shell, domain, 1)).toEqual({ title: 'Your hours, kept by you.', line: 'Track your hours.' });
+    expect(pickTourCopy(shell, domain, 3)).toEqual({ title: 'Third title', line: 'Shell third line' });
+  });
   // These sample schemas reference each other, independently of the app's schemas.
   const guard = createSchemaGuard({
     'enums.json': enums,

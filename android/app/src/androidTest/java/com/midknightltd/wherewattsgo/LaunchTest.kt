@@ -13,6 +13,6 @@ class LaunchTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     @Test fun newInstallShowsTheTour() {
-        rule.onNodeWithText(S("tour.1.title")).assertExists()
+        rule.onNodeWithText(S.tourCopy(1, title = true)).assertExists()
     }
 }

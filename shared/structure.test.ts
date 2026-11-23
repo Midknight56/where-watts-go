@@ -13,6 +13,18 @@ const schemas = new URL('./schemas/', import.meta.url);
 const stringsFile = new URL('./tables/strings.en.json', import.meta.url);
 const json = (path: string | URL) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 
+function checkAppTourStrings(table: Record<string, unknown>, shell = false): void {
+  if (shell) return;
+  const line = table['app.tour.1.line'];
+  if (typeof line !== 'string' || !line.trim()) throw new Error('Missing required app string: app.tour.1.line');
+  for (const [key, value] of Object.entries(table)) {
+    if (!key.startsWith('app.tour.')) continue;
+    if (typeof value !== 'string' || !value.trim() || value.length > 120 || /[\u2012-\u2015]|[\p{L}\p{N}]-[\p{L}\p{N}]/u.test(value)) {
+      throw new Error(`Invalid app tour string: ${key}`);
+    }
+  }
+}
+
 function checkAppOwnedFolders(folder: URL) {
   const schemas = new URL('schemas/', folder);
   expect(existsSync(schemas), 'schema directory exists').toBe(true);
@@ -117,6 +129,25 @@ describe('shared shell files', () => {
       expect(table).not.toBeNull();
       expect(Array.isArray(table)).toBe(false);
       expect(() => joinTables(json(`./tables/${base}`), table, kind)).not.toThrow();
+    }
+  });
+
+  it('checks the tour lines of this app (an app folder holds kit-shell.json; the kit shell does not)', () => {
+    const app = existsSync(new URL('../kit-shell.json', import.meta.url));
+    expect(() => checkAppTourStrings(json('./tables/strings.domain.en.json'), !app)).not.toThrow();
+  });
+
+  it('requires a first tour line in app strings but allows the shell domain table to be empty', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'shell-tour-strings-'));
+    const path = join(folder, 'strings.domain.en.json');
+    try {
+      writeFileSync(path, '{}');
+      expect(() => checkAppTourStrings(JSON.parse(readFileSync(path, 'utf8')), true)).not.toThrow();
+      expect(() => checkAppTourStrings(JSON.parse(readFileSync(path, 'utf8')))).toThrow('app.tour.1.line');
+      writeFileSync(path, JSON.stringify({ 'app.tour.1.line': 'Your hours, kept by you.' }));
+      expect(() => checkAppTourStrings(JSON.parse(readFileSync(path, 'utf8')))).not.toThrow();
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
     }
   });
 

@@ -52,8 +52,49 @@ async function setup() {
   const workspace = await repo.createWorkspace(withWorkspaceFields({ name: 'Domain test' }));
   const remote = createMemoryRemote();
   await replay(store, remote, sync);
-  return { store, remote, workspace };
+  return { store, repo, remote, workspace };
 }
+
+async function syncedRecords() {
+  const fixture = await setup();
+  const { store, remote } = fixture;
+  await write(store, thingPath, thing);
+  await write(store, revisionPath, revision);
+  await write(store, billPath, bill);
+  expect(await replay(store, remote, sync)).toMatchObject({ sent: 3 });
+  expect(await store.all('changes')).toEqual([]);
+  return fixture;
+}
+
+it('keeps three synced records when pulling from a fresh memory remote', async () => {
+  const { store, repo } = await syncedRecords();
+  const fresh = createMemoryRemote();
+  expect(fresh.docs.size).toBe(0);
+  await repo.pullChildren(fresh);
+  expect(await store.get('records', thingPath)).toEqual(thing);
+  expect(await store.get('records', revisionPath)).toEqual(revision);
+  expect(await store.get('records', billPath)).toEqual(bill);
+});
+
+it('removes synced records when a populated remote reports they were deleted', async () => {
+  const { store, repo, remote } = await syncedRecords();
+  for (const path of [revisionPath, thingPath, billPath]) remote.docs.delete(path);
+  await repo.pullChildren(remote);
+  expect((await store.all('records')).map(({ key }) => key)).toEqual([root]);
+});
+
+it('keeps every record and pending change when the server read throws', async () => {
+  const { store, repo, remote } = await syncedRecords();
+  await write(store, billPath, { ...bill, name: 'Pending edit' });
+  const records = await store.all('records');
+  const changes = await store.all('changes');
+  expect(changes).toHaveLength(1);
+  const children = vi.fn(async () => { throw new Error('server unavailable'); });
+  await expect(repo.pullChildren({ ...remote, children })).rejects.toThrow('server unavailable');
+  expect(children).toHaveBeenCalledWith(id);
+  expect(await store.all('records')).toEqual(records);
+  expect(await store.all('changes')).toEqual(changes);
+});
 
 it('journals, pushes and reads a thing and its revision', async () => {
   const { store, remote } = await setup();

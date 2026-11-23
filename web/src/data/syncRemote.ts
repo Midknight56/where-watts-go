@@ -10,6 +10,7 @@ export type Tree = { workspace: Workspace; children?: DomainRow[] };
 export type TreeRemote = SyncRemote & {
   tree(ownerUid: string): Promise<Tree | null>;
   children?(workspaceId: string): Promise<DomainRow[]>;
+  isFreshEmptyMemoryRemote?(): boolean;
 };
 
 type ListRecords = (collection: string) => Promise<Array<{ id: string; value: DomainRecord }>>;
@@ -87,8 +88,11 @@ export function createFirestoreRemote(db: Firestore, uid: () => string | null): 
 }
 
 /** In memory cloud for tests. `crashAfterCommit` makes the next apply commit and then throw, like a killed app. */
-export function createMemoryRemote() {
-  const docs = new Map<string, Record<string, unknown>>();
+export function createMemoryRemote(storage?: Storage) {
+  const storageKey = 'where-watts-go-test-cloud';
+  const saved = storage?.getItem(storageKey);
+  const docs = new Map<string, Record<string, unknown>>(saved ? JSON.parse(saved) : []);
+  let hasSavedDocs = docs.size > 0;
   let online = true;
   let crashNext = false;
   let validate: (p: string, d: Record<string, unknown> | null) => boolean = () => true;
@@ -99,6 +103,7 @@ export function createMemoryRemote() {
     setValidator(f: typeof validate): void;
   } = {
     docs,
+    isFreshEmptyMemoryRemote: () => !hasSavedDocs && docs.size === 0,
     setOnline(v) { online = v; },
     crashAfterCommit() { crashNext = true; },
     setValidator(f) { validate = f; },
@@ -112,7 +117,14 @@ export function createMemoryRemote() {
       // Revisions advance one step per write, as in Firestore rules.
       if (cur && after && 'revision' in cur && !(after.id === cur.id && after.created_at === cur.created_at && after.revision === Number(cur.revision) + 1)) return 'denied';
       if (!validate(p, after)) return 'denied';
-      if (after) docs.set(p, structuredClone(after)); else docs.delete(p);
+      const value = after ? structuredClone(after) : null;
+      if (storage) {
+        const updated = new Map(docs);
+        if (value) updated.set(p, value); else updated.delete(p);
+        storage.setItem(storageKey, JSON.stringify([...updated]));
+      }
+      if (value) docs.set(p, value); else docs.delete(p);
+      hasSavedDocs ||= docs.size > 0;
       if (crashNext) { crashNext = false; throw new Error('killed after commit'); }
       return 'ok';
     },

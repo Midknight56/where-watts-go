@@ -33,6 +33,6 @@ class AfterDeleteTest {
         rule.waitForIdle()
         rule.runOnIdle { w.core.deleteAllData() }
         rule.waitForIdle()
-        rule.onNodeWithText(S("tour.1.title")).assertExists("the tour shows after the delete, as on web")
+        rule.onNodeWithText(S.tourCopy(1, title = true)).assertExists("the tour shows after the delete, as on web")
     }
 }
