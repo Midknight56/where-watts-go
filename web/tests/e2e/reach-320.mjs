@@ -10,10 +10,9 @@
 // Headless and muted. Builds the e2e build (fake model), starts its own preview server on a free port (never the
 // layout gate's 4191, which another run may hold), and stops it.
 import { execSync } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { holdIfGameUp } from '../../../tools/gates/_common.mjs';
-import { loadChromium, runStep, startServer, stopServer, waitForMemory, slug } from '../../../tools/gates/_browser.mjs';
+import { pathToFileURL } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..', '..', '..');
 const argv = process.argv.slice(2);
@@ -73,6 +72,12 @@ async function reach(page) {
 }
 
 async function main() {
+  const gates = [join(root, 'tools/gates'), resolve(root, '../tools/gates')].find((dir) =>
+    ['_common.mjs', '_browser.mjs'].every((file) => existsSync(join(dir, file))));
+  if (!gates) throw new Error('Could not find the browser gate files in tools/gates');
+  const { holdIfGameUp } = await import(pathToFileURL(join(gates, '_common.mjs')).href);
+  const { loadChromium, runStep, startServer, stopServer, waitForMemory, slug } =
+    await import(pathToFileURL(join(gates, '_browser.mjs')).href);
   holdIfGameUp('reach_320');
   if (process.exitCode) return;
   const notRun = await waitForMemory('reach_320', 8, 10);
