@@ -20,7 +20,9 @@
   "releaseScan": [
     "web/dist"
   ],
-  "secretsIgnore": [],
+  "secretsIgnore": [
+    "docs/jobs/"
+  ],
   "prodGuard": {
     "keys": [
       "VITE_FIREBASE_API_KEY",
@@ -51,5 +53,6 @@
   ],
   "consentSheets": [
     "WattsPhotoReview"
-  ]
+  ],
+  "secretsIgnoreWhy": "docs/jobs/: job briefs; deleted before the repo goes public (WORK-PLAN job 17)."
 }

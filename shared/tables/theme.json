@@ -1,5 +1,5 @@
 {
-  "_source": "SPEC-E-POWER-BILL section 11. Copper wire is the default. Every pair a screen uses meets WCAG AA (text 4.5 to 1, lines and focus 3 to 1).",
+  "_source": "Where Watts Go theme. Copper wire is the default. Every pair a screen uses meets WCAG AA (text 4.5 to 1, lines and focus 3 to 1).",
   "default": "copper_wire",
   "palettes": {
     "copper_wire": {
