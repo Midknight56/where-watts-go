@@ -5,6 +5,8 @@ import com.midknightltd.hybridkit.core.KitFailure
 import com.midknightltd.hybridkit.core.Side
 import com.midknightltd.hybridkit.queue.HandlerResult
 import com.midknightltd.wherewattsgo.logic.*
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
 
@@ -16,24 +18,19 @@ enum class RateRequestState { QUEUED, CARDS, EMPTY, FAILED, CLOSED }
 suspend fun Core.queueRates(schedule: String, source: String): RateRequestState {
     val workspaceId = workspace.value.record?.id ?: return RateRequestState.FAILED
     if (schedule.isBlank() || source.isBlank()) return RateRequestState.FAILED
+    if (!cloudOpen()) return RateRequestState.CLOSED
     val request = RateRequest(schedule, source, workspaceId)
     val prompt = wattsPrompt(F6_RATES, mapOf("schedule" to schedule))
-    val approved = if (cloudOpen()) {
-        if (!approveWatts(F6_RATES, prompt)) return RateRequestState.CLOSED
-        true
-    } else if (!online && cloudHelpPasses()) false else return RateRequestState.CLOSED
+    if (!approveWatts(F6_RATES, prompt)) return RateRequestState.CLOSED
 
     if (workspace.value.record?.id != workspaceId) return RateRequestState.FAILED
-    if (online && approved) {
+    if (online) {
         val result = readWattsInCloud(F6_RATES, prompt)
         val count = saveRateAnswer(request, result) ?: return RateRequestState.FAILED
-        for (pending in env.jobStore.all().filter { it.kind == F6_RATES && it.target == workspaceId && !it.approved }) {
-            env.jobStore.remove(pending.id)
-        }
         return if (count == 0) RateRequestState.EMPTY else RateRequestState.CARDS
     }
     queue.enqueue(F6_RATES, payload = StoreJson.encodeToString(RateRequest.serializer(), request),
-        target = workspaceId, id = newId(), approved = approved)
+        target = workspaceId, id = newId(), approved = true)
     telemetry.log("rates_read", mapOf("count" to 0, "outcome" to "queued"))
     return RateRequestState.QUEUED
 }
@@ -47,6 +44,12 @@ private fun Core.saveRateAnswer(request: RateRequest, result: WattsAnswer): Int?
 }
 
 internal fun Core.registerRates() {
+    // Clean up jobs saved by older builds before a new request can reuse their queue entries.
+    env.scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        for (job in env.jobStore.all()) {
+            if (job.kind == F6_RATES && !job.approved) env.jobStore.remove(job.id)
+        }
+    }
     queue.register(F6_RATES) { job, _ ->
         val request = job.payload?.let { raw -> runCatching { StoreJson.decodeFromString(RateRequest.serializer(), raw) }.getOrNull() }
         if (!job.approved || request == null || request.workspaceId != workspace.value.record?.id)
