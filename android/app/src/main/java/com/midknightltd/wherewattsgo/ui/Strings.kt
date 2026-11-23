@@ -10,10 +10,24 @@ import com.midknightltd.wherewattsgo.data.*
  * Supports {name|one|many} template forms and variable expansion.
  */
 object S {
+    private val appStrings: JsonObject
+        get() = Shared.json("tables/strings.domain.en.json")
     private val shared: JsonObject
         get() = Shared.joinedTable("tables/strings.en.json", "tables/strings.domain.en.json", "string key")
 
     fun nameHint(): String = pickNameHint(shared)
+
+    fun tourCopy(card: Int, hasModel: Boolean = false, title: Boolean = false): String {
+        val appKey = "app.tour.$card.${if (title) "title" else "line"}"
+        if (title) return appStrings[appKey]?.jsonPrimitive?.content ?: invoke("tour.$card.title")
+        if (card == 2) {
+            val specific = "app.tour.2.${if (hasModel) "line_model" else "line_none"}"
+            appStrings[specific]?.jsonPrimitive?.content?.let { return it }
+            appStrings["app.tour.2.line"]?.jsonPrimitive?.content?.let { return it }
+            return invoke(if (hasModel) "tour.2.line_model" else "tour.2.line_none")
+        }
+        return appStrings[appKey]?.jsonPrimitive?.content ?: invoke("tour.$card.line")
+    }
 
     operator fun invoke(key: String, vararg args: Pair<String, Any?>): String {
         var text = fillForms(shared[key]?.jsonPrimitive?.content ?: key, args.toMap())

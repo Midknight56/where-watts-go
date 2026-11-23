@@ -461,6 +461,7 @@ class Core(val env: Env) {
     private suspend fun pullDomain(uid: String, id: String) {
         val baseline = ws.value
         val rows = env.account.readDomainChildren("users/$uid/workspaces/$id") ?: return
+        if (rows.isEmpty() && env.account.isFreshEmptyMemoryRemote) return
         synchronized(wsLock) {
             val current = ws.value
             if (!syncsWorkspace(uid, id, current)) return

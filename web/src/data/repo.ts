@@ -354,6 +354,7 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
         return { rows, pending, seq: await tx.get<number>('meta', 'seq') };
       });
       const rows = await remote.children(workspace.id);
+      if (rows.length === 0 && remote.isFreshEmptyMemoryRemote?.()) return;
       // If anything was journaled during the read, retry on the next sync instead of applying an old snapshot.
       await savePull(workspace, rows.filter(({ path }) => !baseline.pending.has(path)), stillCurrent,
         new Map([...baseline.rows].filter(([path]) => !baseline.pending.has(path))), baseline.seq);
