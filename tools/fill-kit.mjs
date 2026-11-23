@@ -1,10 +1,18 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const shell = fileURLToPath(new URL('../', import.meta.url));
-const kit = fileURLToPath(new URL('../../', import.meta.url));
+const parent = resolve(shell, '..');
+const sibling = join(parent, 'hybrid-kit');
+const override = process.env.HYBRID_KIT ? resolve(process.env.HYBRID_KIT) : undefined;
+const kit = [override, parent, sibling].find((folder) =>
+  folder && statSync(join(folder, 'tools', 'vendor.mjs'), { throwIfNoEntry: false })?.isFile());
+if (!kit) {
+  console.error(`Could not find tools/vendor.mjs in HYBRID_KIT (${override ?? 'not set'}), ${parent}, or ${sibling}.`);
+  process.exit(1);
+}
 const web = join(shell, 'web');
 const android = join(shell, 'android');
 const tools = join(shell, 'tools');

@@ -2,6 +2,7 @@ package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.ui.Seed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -29,7 +30,7 @@ class ConflictTest {
         val w = DebugWorld(scope, online = true, signedIn = true)
         try {
             w.core.start()
-            w.core.createWorkspace("Example workspace")
+            Seed.workspace(w.core, "Example workspace")
             w.core.syncNow()
             val path = w.account.written.keys.single { "/workspaces/" in it }
             val synced = w.account.written.getValue(path)

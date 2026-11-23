@@ -32,7 +32,7 @@ data class WorkspaceRecord(
 @OptIn(ExperimentalSerializationApi::class)
 internal object WorkspaceRecordSerializer : JsonTransformingSerializer<WorkspaceRecord>(WorkspaceRecord.generatedSerializer()) {
     private const val DOMAIN_FIELDS = "domainFields"
-    private val shellFields = descriptor.elementNames.toSet() - DOMAIN_FIELDS
+    val shellFields = descriptor.elementNames.toSet() - DOMAIN_FIELDS
 
     override fun transformSerialize(element: JsonElement): JsonElement {
         val record = element.jsonObject

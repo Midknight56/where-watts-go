@@ -3,6 +3,7 @@ package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.ui.Seed
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,10 +18,10 @@ class RestoreTest {
     @Test fun theCopyRoundTripsAndOpeningAnOlderWorkspaceSavesTheCurrentOne() = runTest {
         val w = DebugWorld(backgroundScope, online = false)
         w.core.start()
-        assertTrue(w.core.createWorkspace("First"))
+        Seed.workspace(w.core, "First")
         val copy = w.core.copyArchive()
         assertTrue(w.core.deleteMyData(false))
-        assertTrue(w.core.createWorkspace("Current"))
+        Seed.workspace(w.core, "Current")
         val ready = assertIs<RestoreOut.Ready>(w.core.restoreCopy(copy.size.toLong()) { copy.inputStream() })
         assertTrue(w.core.openOlderWorkspace(ready.name))
         assertEquals("First", w.core.workspace.value.record?.name)
@@ -32,7 +33,7 @@ class RestoreTest {
 
     @Test fun malformedAndOverlargeCopiesLeaveTheWorkspaceAndArchiveAlone() = runTest {
         val w = DebugWorld(backgroundScope, online = false)
-        assertTrue(w.core.createWorkspace("Current"))
+        Seed.workspace(w.core, "Current")
         val b = """{"record":{"id":"../outside"}}""".toByteArray()
         assertIs<RestoreOut.Bad>(w.core.restoreCopy(b.size.toLong()) { b.inputStream() })
         assertIs<RestoreOut.TooBig>(w.core.restoreCopy(Long.MAX_VALUE) { error("Overlarge copy was opened") })

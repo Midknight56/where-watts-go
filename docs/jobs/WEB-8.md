@@ -75,6 +75,10 @@ node tools/gates/public_text_gate.mjs
 
 Playwright on this PC: free memory 8 GB or more before e2e; headless only.
 
+The e2e build's fake world (the data `?fake=1` loads) holds one bill whose device only text carries the test names
+`SAMPLE CUSTOMER`, `DUMMY ACCOUNT` and `SAMPLE ADDRESS`. They are the `prodGuard.markers` in `kit.gates.json`: the
+release gate proves they are in the e2e build and absent from the production build.
+
 The production build (`npm --prefix web run build`) needs `.env.production`, which the lane makes later. Do not
 make it, read it or print it. The shell's own tests must stay green: they build every workspace with
 `shared/fixtures/workspace_fields.sample.json` merged in. Never edit a shell test to make it pass; if one fails

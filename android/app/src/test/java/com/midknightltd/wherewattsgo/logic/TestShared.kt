@@ -19,4 +19,20 @@ object TestShared {
         Json.parseToJsonElement(File(dir, "fixtures/$name").readText(Charsets.UTF_8)).jsonObject
 
     fun cases(fx: JsonObject, key: String): List<JsonObject> = fx.getValue(key).jsonArray.map { it.jsonObject }
+
+    private val shellWorkspaceFields by lazy {
+        val schema = Json.parseToJsonElement(File(dir, "schemas/workspace.schema.json").readText()).jsonObject
+        schema.getValue("properties").jsonObject.keys
+    }
+
+    fun workspaceFields(sample: File = File(dir, "fixtures/workspace_fields.sample.json")): JsonObject {
+        if (!sample.exists()) return JsonObject(emptyMap())
+        val fields = Json.parseToJsonElement(sample.readText(Charsets.UTF_8)).jsonObject
+        for (field in fields.keys) {
+            require(field !in shellWorkspaceFields) { "Workspace sample field overlaps a shell field: $field" }
+        }
+        return fields
+    }
+
+    fun workspaceFixture(record: JsonObject): JsonObject = JsonObject(workspaceFields() + record)
 }

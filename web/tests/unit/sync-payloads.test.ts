@@ -1,5 +1,4 @@
 import { it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { Timestamp, serverTimestamp, increment, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { createMemoryOwnerStore } from '../../src/data/ownerStore';
 import { createRepo } from '../../src/data/repo';
@@ -11,8 +10,9 @@ import { syncPayloadsFile, type FirestoreFns, type SyncOp } from '../../kit/test
 import { stableIds } from '../../kit/syncPayloads';
 import { createCloudQueue, createManualSignal, createMemoryJobStore, createMemoryStore } from '../../kit';
 import { queuePolicy } from '../../src/ai/hybrid';
+import { withWorkspaceFields } from '../../../shared/fixtures/workspace-fields';
+import { webSyncFixture } from './workspace-fixtures';
 
-const saved = new URL('../../../shared/fixtures/sync-payloads/web.json', import.meta.url);
 const fs = { doc, setDoc, updateDoc, deleteDoc, Timestamp, serverTimestamp, increment } as unknown as FirestoreFns;
 const UID = 'uid-test';
 
@@ -32,7 +32,7 @@ it('the saved payloads match the workspace create, job and revision update sent 
     return out;
   } };
   const sync = async () => expect(await replay(store, remote, { canSync: () => true })).toMatchObject({ denied: 0, conflicts: 0 });
-  await repo.createWorkspace({ name: 'Example workspace' });
+  await repo.createWorkspace(withWorkspaceFields({ name: 'Example workspace' }));
   const created = Date.UTC(2026, 10, 17, 20, 30);
   const queue = createCloudQueue({
     store: createMemoryJobStore(), payloads: createMemoryStore(), deviceId,
@@ -45,5 +45,5 @@ it('the saved payloads match the workspace create, job and revision update sent 
   time = 5;
   await repo.updateWorkspace({ name: 'Example workspace' });
   await sync();
-  expect(JSON.parse(syncPayloadsFile('where-watts-go', 'web', writes, UID, fs))).toEqual(JSON.parse(stableIds(readFileSync(saved, 'utf8'))));
+  expect(JSON.parse(syncPayloadsFile('where-watts-go', 'web', writes, UID, fs))).toEqual(JSON.parse(stableIds(JSON.stringify(webSyncFixture()))));
 });

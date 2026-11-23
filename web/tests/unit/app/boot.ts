@@ -2,10 +2,12 @@
 // Boots the real app (core.start) in fake mode inside Node, with the demo backend. Only the browser objects that
 // start() touches are stood in. The ask sheet (S21) is answered by `answerAsks`.
 import type { PreviewDecision } from '@kit';
+import records from '../../../../shared/fixtures/local/records.json';
+import { withWorkspaceFields } from '../../../../shared/fixtures/workspace-fields';
 
 type Core = typeof import('../../../src/app/core');
 
-export async function boot(query = ''): Promise<Core> {
+export async function boot(query = '', { seedWorkspace = false } = {}): Promise<Core> {
   const g = globalThis as Record<string, unknown>;
   g.location = new URL(`http://127.0.0.1/?fake=1${query}`);
   g.window = globalThis;
@@ -15,6 +17,13 @@ export async function boot(query = ''): Promise<Core> {
   Object.defineProperty(navigator, 'language', { value: 'en-CA', configurable: true });
   const core = await import('../../../src/app/core');
   await core.start();
+  const { app } = core;
+  if (seedWorkspace) {
+    const record = withWorkspaceFields(records.change.after);
+    await app.store.put('records', records.change.path, record);
+    await app.repo.load();
+    await core.savePrefs({ tour_done: true });
+  }
   return core;
 }
 

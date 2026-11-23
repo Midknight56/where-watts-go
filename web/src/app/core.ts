@@ -77,6 +77,9 @@ export function useApp(): AppState {
 /** Dev and the e2e build. Vite replaces both parts at build time, so in a release build every `if (TEST_BUILD)` block,
  *  and the demo model it imports, is left out of the bundle (tools/gates/prod_guard.mjs proves it). */
 const TEST_BUILD = import.meta.env.DEV || import.meta.env.MODE === 'e2e';
+const workspaceSample = TEST_BUILD ? Object.values(import.meta.glob<Record<string, unknown>>(
+  '@shared/fixtures/workspace_fields.sample.json', { eager: true, import: 'default' },
+))[0] ?? {} : {};
 
 /** Fake mode: dev builds only. A production URL with ?fake=1 gets the real app (R37). */
 /** Dev builds and the end to end test build only (`vite build --mode e2e`). A release build drops this code. */
@@ -401,7 +404,7 @@ export async function start(): Promise<void> {
       hasFetched: () => fetched,
     };
     const memory = createMemoryRemote();
-    const other = { id: crypto.randomUUID(), schema_version: 1 as const, name: t('test.account_workspace'), revision: 1, created_at: nowIso(), updated_at: nowIso() };
+    const other = { ...workspaceSample, id: crypto.randomUUID(), schema_version: 1 as const, name: t('test.account_workspace'), revision: 1, created_at: nowIso(), updated_at: nowIso() };
     app.remote = { ...memory, tree: async (uid) => uid === "test-account" ? { workspace: other } : null };
     if (owner.startsWith("accounts/")) set({ account: "anonymous" });
     (window as unknown as { __shell: unknown }).__shell = app;
@@ -453,7 +456,7 @@ export async function start(): Promise<void> {
   const shellRoute = /^#\/(home|more|model|up|ledger|about|conflicts)(\?|$)/.test(location.hash);
   if (TEST_BUILD && fake && (params.get('seed') === 'workspace' || shellRoute) && !app.repo.snap().workspace) {
     const stamp = nowIso();
-    const workspace = { id: crypto.randomUUID(), schema_version: 1, name: t('test.workspace'), revision: 1, created_at: stamp, updated_at: stamp };
+    const workspace = { ...workspaceSample, id: crypto.randomUUID(), schema_version: 1, name: t('test.workspace'), revision: 1, created_at: stamp, updated_at: stamp };
     await app.store.put('records', workspacePath(workspace.id), workspace);
     await app.repo.load();
     await savePrefs({ tour_done: true });

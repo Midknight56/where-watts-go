@@ -1,6 +1,9 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createSchemaGuard } from '@kit';
-import { schemas, schemaGuard } from '../../src/data/schemas';
+import { schemaGuard } from '../../src/data/schemas';
+import { joinWorkspaceSchemas } from '@shared/logic/domainTables';
+import workspaceSchema from '@shared/schemas/workspace.schema.json';
+import enums from '@shared/schemas/enums.json';
 import { app } from '../../src/app/core';
 import { t } from '../../src/app/copy';
 import { changes, replay } from '../../src/data/journal';
@@ -46,6 +49,12 @@ vi.mock('@shared/tables/events.domain.json', () => ({ default: fixture.events })
 afterAll(fixture.cleanup);
 
 describe('app shared files', () => {
+  // These sample schemas reference each other, independently of the app's schemas.
+  const guard = createSchemaGuard({
+    'enums.json': enums,
+    'workspace.schema.json': joinWorkspaceSchemas(workspaceSchema, fixture.schemas['workspace_fields.schema.json']),
+    ...fixture.schemas,
+  });
   const workspace = {
     id: '00000000-0000-4000-8000-000000000001',
     schema_version: 1, name: 'Hours', revision: 1,
@@ -65,7 +74,6 @@ describe('app shared files', () => {
   });
 
   it('checks both sets of workspace fields and rejects unknown fields', () => {
-    const guard = createSchemaGuard(schemas(fixture.schemas));
     const check = (record: unknown) => guard.check('workspace.schema.json', record).ok;
     expect(check(workspace)).toBe(true);
     expect(check({ ...workspace, unexpected: true })).toBe(false);
@@ -75,7 +83,6 @@ describe('app shared files', () => {
   });
 
   it('keeps app fields on save and refuses an invalid queued workspace before sync', async () => {
-    const guard = createSchemaGuard(schemas(fixture.schemas));
     const check = vi.spyOn(schemaGuard, 'check').mockImplementation(guard.check);
     try {
       const store = createMemoryOwnerStore('local/domain-tables');

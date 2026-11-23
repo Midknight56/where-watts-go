@@ -8,7 +8,7 @@ afterEach(() => stop(core));
 
 describe('an account with an existing workspace', () => {
   it('shows both workspaces and archives this device before the switch', async () => {
-    core = await boot('&seed=workspace&link=collision');
+    core = await boot('&link=collision', { seedWorkspace: true });
     const { app } = core;
     const { linkGoogle, useAccountWorkspace } = await import('../../../src/app/account');
     const { olderWorkspaces, openOlderWorkspace } = await import('../../../src/app/workspaces');

@@ -8,7 +8,7 @@ afterEach(() => stop(core));
 describe('a different account on the same device', () => {
   for (const uid of ['uid-b', 'uid-new-anon']) {
     it('keeps private data and waiting writes with their owner when switching to ' + uid, async () => {
-      core = await boot('&seed=workspace');
+      core = await boot('', { seedWorkspace: true });
       await core.signIn();
       const { app } = core;
       const old = app.store;

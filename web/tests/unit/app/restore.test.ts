@@ -7,7 +7,7 @@ const file = (o: unknown) => new Blob([JSON.stringify(o)], { type: 'application/
 
 describe('Save a copy and Open a saved copy', () => {
   it('restores the workspace and keeps the one in use reachable', async () => {
-    core = await boot('&seed=workspace');
+    core = await boot('', { seedWorkspace: true });
     const { app } = core;
     const workspaces = await import('../../../src/app/workspaces');
     const before = app.repo.snap().workspace!;
@@ -32,7 +32,7 @@ describe('Save a copy and Open a saved copy', () => {
   });
 
   it('rejects invalid, foreign and oversized files before changing saved data', async () => {
-    core = await boot('&seed=workspace');
+    core = await boot('', { seedWorkspace: true });
     const workspaces = await import('../../../src/app/workspaces');
     const copy = await workspaces.buildCopy();
     const before = await workspaces.olderWorkspaces();

@@ -4,8 +4,9 @@ import { createMemoryOwnerStore } from '../../src/data/ownerStore';
 import { createRepo } from '../../src/data/repo';
 import { replay, waitingCount, takeCloud, changes } from '../../src/data/journal';
 import { createMemoryRemote } from '../../src/data/syncRemote';
+import { withWorkspaceFields } from '../../../shared/fixtures/workspace-fields';
 
-const fields = { name: 'Example workspace' };
+const fields = withWorkspaceFields({ name: 'Example workspace' });
 
 describe('T15 offline first run', () => {
   it('one workspace reaches the cloud once; a kill after commit doubles nothing', async () => {

@@ -4,8 +4,9 @@ import { createRepo, WorkspaceExistsError } from '../../src/data/repo';
 import { changes, replay } from '../../src/data/journal';
 import { createMemoryRemote } from '../../src/data/syncRemote';
 import { routeFor } from '../../src/app/route';
+import { withWorkspaceFields } from '../../../shared/fixtures/workspace-fields';
 
-const fields = { name: 'Example workspace' };
+const fields = withWorkspaceFields({ name: 'Example workspace' });
 
 describe('a workspace is made once', () => {
   it('a second Start on a saved workspace is refused and writes one record', async () => {
@@ -31,7 +32,7 @@ describe('a workspace is made once', () => {
     const store = createMemoryOwnerStore('accounts/concurrent');
     const results = await Promise.allSettled([
       createRepo({ store }).createWorkspace(fields),
-      createRepo({ store }).createWorkspace({ name: 'Second workspace' }),
+      createRepo({ store }).createWorkspace({ ...fields, name: 'Second workspace' }),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
     const error = results.find((r) => r.status === 'rejected');

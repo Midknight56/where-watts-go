@@ -2,6 +2,7 @@ package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.ui.Seed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -28,7 +29,7 @@ class SyncDefaultTest {
             w.core.start()
             assertTrue(w.core.consent.syncOn, "a new install has Sync my data on, as web")
             assertEquals(true, w.core.privateData.value.consent?.syncOn, "the saved record the screens read says on too")
-            w.core.createWorkspace("Example workspace")
+            Seed.workspace(w.core, "Example workspace")
             w.core.syncNow()
             assertEquals(emptySet(), w.core.workspace.value.unsynced.map { it.substringBefore("/") + " " + (w.core.syncProblems.value[it] ?: "") }.toSet(), "the rows reach the account")
             assertEquals("All synced", w.core.syncWords)
@@ -42,7 +43,7 @@ class SyncDefaultTest {
         try {
             w.core.start()
             w.core.setSync(false)
-            w.core.createWorkspace("Example workspace")
+            Seed.workspace(w.core, "Example workspace")
             assertEquals("Saved here", w.core.syncWords)
             assertTrue(w.core.waitingCount > 0, "with sync off nothing is sent")
         } finally { scope.cancel() }

@@ -30,6 +30,23 @@
       "VITE_RECAPTCHA_ENTERPRISE_SITE_KEY"
     ],
     "testMode": "e2e",
-    "markers": []
-  }
+    "markers": [
+      "SAMPLE CUSTOMER",
+      "DUMMY ACCOUNT",
+      "SAMPLE ADDRESS"
+    ]
+  },
+  "publicTextSkip": [
+    "docs/receipts/",
+    "docs/jobs/"
+  ],
+  "internalNamesIgnore": [
+    "docs/jobs/"
+  ],
+  "publicTextIds": [
+    {
+      "text": "Kilowatt-hour",
+      "why": "Quoted word for word from the U.S. Department of Energy page in docs/sources/SOURCES.md; a quote keeps its source words, so the dash stays."
+    }
+  ]
 }

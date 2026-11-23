@@ -2,6 +2,7 @@ package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.ui.Seed
 import com.midknightltd.hybridkit.queue.CloudJob
 import com.midknightltd.hybridkit.queue.JobStatus
 import kotlinx.coroutines.test.runTest
@@ -35,7 +36,7 @@ class DeleteLeavesNothingTest {
         val w = DebugWorld(backgroundScope, deviceStore = FileStore(local), jobStore = jobs, shareDir = cache,
             localCache = com.midknightltd.hybridkit.core.LocalCache { cacheCleared = true })
         w.core.start()
-        assertTrue(w.core.createWorkspace("Example workspace"))
+        Seed.workspace(w.core, "Example workspace")
         w.env.store.putFile("work/job-1/payload.json", "{\"page\":\"example payload\"}".toByteArray())
         jobs.put(CloudJob(id = "job-1", kind = "task", status = JobStatus.WAITING, payload = "{\"page\":\"example payload\"}", deviceId = "dev", createdAt = 1, updatedAt = 1))
         File(local, "local/workspace.json.damaged").writeText("{old")
@@ -76,7 +77,7 @@ class DeleteLeavesNothingTest {
         val w = DebugWorld(backgroundScope, deviceStore = FileStore(local),
             localCache = com.midknightltd.hybridkit.core.LocalCache { error("cache busy") })
         w.core.start()
-        assertTrue(w.core.createWorkspace("Example workspace"))
+        Seed.workspace(w.core, "Example workspace")
         kotlin.test.assertFalse(w.core.deleteMyData(cloud = false))
         assertTrue(w.core.workspace.value.record == null, "the workspace still goes")
     }

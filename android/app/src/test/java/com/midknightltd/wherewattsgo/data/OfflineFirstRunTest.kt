@@ -3,6 +3,7 @@ package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.ui.Seed
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +18,7 @@ class OfflineFirstRunTest {
     @Test fun theOfflineWorkspaceReachesTheAccountAndAReplayDoesNotDuplicateIt() = runTest {
         val w = DebugWorld(backgroundScope, online = false, signedIn = true)
         w.core.start()
-        assertTrue(w.core.createWorkspace("Offline workspace"))
+        Seed.workspace(w.core, "Offline workspace")
         assertTrue(w.account.written.isEmpty())
         val pending = w.store.workspace
         w.setOnline(true)

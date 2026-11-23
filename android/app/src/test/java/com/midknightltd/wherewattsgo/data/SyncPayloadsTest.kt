@@ -21,7 +21,7 @@ class SyncPayloadsTest {
         val saves = TestShared.cases(fixture, "writes").take(2)
         val w = DebugWorld(backgroundScope, online = false)
         for (entry in saves) {
-            val expected = entry.getValue("data").jsonObject
+            val expected = TestShared.workspaceFixture(entry.getValue("data").jsonObject)
             val record = StoreJson.decodeFromJsonElement(WorkspaceRecord.serializer(), expected)
             assertTrue(w.core.replaceWorkspace(Workspace(record = record, unsynced = setOf("workspace"))))
             val actual = assertIs<Core.CloudRecord.Ok>(w.core.cloudRecord("{uid}", "workspace"))

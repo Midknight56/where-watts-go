@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.ui.Seed
 import com.midknightltd.wherewattsgo.ui.WhereWattsGoApp
 import com.midknightltd.wherewattsgo.ui.S
 import com.midknightltd.wherewattsgo.ui.Screen
@@ -60,7 +61,7 @@ class SetupOnceTest {
 
     @Test fun finishingTheTourWithASavedWorkspaceGoesHome() {
         val w = DebugWorld(scope, online = false)
-        assertTrue(w.core.createWorkspace("Already saved"))
+        Seed.workspace(w.core, "Already saved")
         w.core.setTourDone(false)
         rule.setContent { WhereWattsGoApp(w.core, initialScreen = Screen.Tour) }
         rule.onNodeWithText(S("common.skip")).performClick()

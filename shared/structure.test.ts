@@ -5,6 +5,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 import records from './fixtures/local/records.json';
+import { withWorkspaceFields } from './fixtures/workspace-fields';
 import { joinTables, joinWorkspaceSchemas } from './logic/domainTables';
 
 const schemas = new URL('./schemas/', import.meta.url);
@@ -93,8 +94,10 @@ describe('shared shell files', () => {
     const definitions = files.map((file) => json(new URL(file.replaceAll('\\', '/'), schemas)));
     for (const definition of definitions) ajv.addSchema(definition);
     for (const definition of definitions) expect(ajv.getSchema(definition.$id)).toBeTypeOf('function');
+    const savedWorkspace = withWorkspaceFields(records.change.after);
     for (const [name, record] of Object.entries(records)) {
-      expect(ajv.validate(`local/${name}.schema.json`, record), JSON.stringify(ajv.errors)).toBe(true);
+      const value = name === 'change' ? { ...record, after: savedWorkspace } : record;
+      expect(ajv.validate(`local/${name}.schema.json`, value), JSON.stringify(ajv.errors)).toBe(true);
     }
     const fields = json(new URL('workspace_fields.schema.json', schemas));
     expect(fields).toMatchObject({
@@ -104,7 +107,7 @@ describe('shared shell files', () => {
     const joined = joinWorkspaceSchemas(workspace, fields);
     ajv.removeSchema(workspace.$id);
     ajv.addSchema(joined);
-    expect(ajv.getSchema(workspace.$id)).toBeTypeOf('function');
+    expect(ajv.validate(workspace.$id, savedWorkspace), JSON.stringify(ajv.errors)).toBe(true);
   });
 
   it('keeps the shell identity and cloud settings in sync', () => {

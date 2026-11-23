@@ -27,7 +27,7 @@ function fakeCloud(o: { killAt?: string; workspaceLingers?: boolean } = {}) {
 }
 
 async function fill() {
-  core = await boot('&seed=workspace');
+  core = await boot('', { seedWorkspace: true });
   await core.signIn();
   await core.saveConsent({ sync_on: false });
   await openGate(core);

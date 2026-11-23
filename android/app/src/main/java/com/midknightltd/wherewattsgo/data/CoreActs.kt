@@ -3,6 +3,7 @@ package com.midknightltd.wherewattsgo.data
 import com.midknightltd.hybridkit.base.SignInState
 import java.io.File
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import com.midknightltd.hybridkit.queue.JobStatus
 
 val Core.deviceReady: Boolean
@@ -11,14 +12,16 @@ val Core.deviceReady: Boolean
 
 
 
-fun Core.createWorkspace(name: String): Boolean = logged("workspace_create", result = ::ok) {
+fun Core.createWorkspace(name: String, fields: JsonObject = JsonObject(emptyMap())): Boolean = logged("workspace_create", result = ::ok) {
     val clean = name.trim()
     if (clean.codePointCount(0, clean.length) !in 1..60) return@logged false
+    if (fields.keys.any { it in WorkspaceRecordSerializer.shellFields }) return@logged false
     save({ current ->
         if (current.record != null) null
         else {
             val time = now()
-            current.copy(record = WorkspaceRecord(newId(), name = clean, createdAt = time, updatedAt = time), tourDone = true)
+            val record = WorkspaceRecord(newId(), name = clean, createdAt = time, updatedAt = time, domainFields = fields)
+            current.copy(record = record, tourDone = true)
         }
     }, "workspace").also { saved -> if (saved) telemetry.log("workspace_create") }
 }

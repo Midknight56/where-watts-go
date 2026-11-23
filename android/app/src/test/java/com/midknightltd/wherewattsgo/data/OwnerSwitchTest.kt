@@ -5,6 +5,7 @@ import com.midknightltd.hybridkit.queue.JobStatus
 
 import com.midknightltd.wherewattsgo.debug.DebugWorld
 import com.midknightltd.wherewattsgo.logic.TestShared
+import com.midknightltd.wherewattsgo.ui.Seed
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +20,7 @@ class OwnerSwitchTest {
     @Test fun anotherOwnerCannotSeeOrSendTheFirstOwnersWorkspaceOrJobs() = runTest {
         val w = DebugWorld(backgroundScope, signedIn = true)
         w.core.start()
-        assertTrue(w.core.createWorkspace("Owner A"))
+        Seed.workspace(w.core, "Owner A")
         w.core.syncNow()
         w.account.acceptWrites = false
         assertTrue(w.core.renameWorkspace("Private edit"))
