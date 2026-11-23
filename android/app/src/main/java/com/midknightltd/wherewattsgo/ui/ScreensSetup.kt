@@ -16,14 +16,19 @@ import androidx.compose.ui.unit.dp
 import com.midknightltd.wherewattsgo.data.Core
 import com.midknightltd.wherewattsgo.data.createWorkspace
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import com.midknightltd.wherewattsgo.logic.Shared
 
 @Composable
 fun SetupScreen(core: Core, nav: NavState) {
     var name by rememberSaveable { mutableStateOf("") }
     var currency by rememberSaveable { mutableStateOf("USD") }
     var currenciesOpen by remember { mutableStateOf(false) }
-    val currencies = remember { java.util.Currency.getAvailableCurrencies().sortedBy { it.currencyCode } }
+    val currencies = remember {
+        Shared.json("tables/currencies.json").getValue("listed").jsonArray.map { java.util.Currency.getInstance(it.jsonPrimitive.content) }
+    }
     var failed by rememberSaveable { mutableStateOf(false) }
     val clean = name.trim()
     ScreenFrame(title = S("setup.title")) {

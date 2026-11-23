@@ -5,10 +5,11 @@ import { go } from '../app/route';
 import { WorkspaceExistsError } from '../data/repo';
 import { Button, Field, t } from '../ui/parts';
 import { nameHint } from '../app/strings';
+import currencies from '@shared/tables/currencies.json';
 
 export function Setup() {
   const [name, setName] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState(currencies.listed[0]);
   const [busy, setBusy] = useState(false);
 
   async function start(next: string) {
@@ -43,7 +44,7 @@ export function Setup() {
         </Field>
         <Field id="currency" label={t('setup_money')}>
           <select id="currency" class="input" value={currency} onChange={e => setCurrency(e.currentTarget.value)}>
-            {['USD', 'CAD', 'JMD', 'GBP', 'EUR', 'AUD', 'NZD', 'MXN', 'BSD', 'BBD', 'TTD', 'INR'].map(code => <option key={code}>{code}</option>)}
+            {currencies.listed.map(code => <option key={code}>{code}</option>)}
           </select>
         </Field>
         <button type="submit" class="btn main" disabled={busy || !name.trim()}>{t('common.start')}</button>
