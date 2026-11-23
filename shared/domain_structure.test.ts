@@ -105,6 +105,7 @@ describe('domain schemas and samples', () => {
 
 // Lists the text each screen uses so the app can copy this folder before the screens exist.
 const screenStrings = {
+  tour: ['app.tour.1.title', 'app.tour.1.line', 'app.tour.2.title', 'app.tour.2.line', 'app.tour.3.title', 'app.tour.3.line'],
   S02: ['workspace_name_hint', 'setup_title', 'setup_money', 'start', 'add_thing', 'add_bill'],
   S03: ['no_things', 'home_title', 'home_no_bill', 'add_thing', 'add_bill', 'cut_list_title', 'bill_share', 'thing_bill_share',
     'estimate_notice', 'unexplained', 'day_kwh'],
@@ -132,6 +133,18 @@ const screenStrings = {
 describe('rules and tables', () => {
   it('names every model feature for the consent sheet and the ledger (up.feature_<id>, id = its answer schema)', () => {
     for (const { answer } of features) expect(strings, answer).toHaveProperty([`up.feature_${answer}`]);
+  });
+
+  it('tour says who the app is for and what it does, in plain words', () => {
+    const tour = (screenStrings.tour as string[]).map((key) => (strings as Record<string, string>)[key]);
+    expect(tour.every(Boolean)).toBe(true);
+    expect((strings as Record<string, string>)['app.tour.1.line']).toMatch(/home/);
+    expect((strings as Record<string, string>)['app.tour.1.line']).toMatch(/power bill/);
+    expect((strings as Record<string, string>)['app.tour.2.line']).toMatch(/no signal/);
+    expect((strings as Record<string, string>)['app.tour.3.line']).toMatch(/cloud/);
+    for (const line of tour) {
+      expect(line).not.toMatch(/[–—]| - |workspace|(game|play|player|win|level|score)/i);
+    }
   });
 
   it('lists every text key by screen', () => {

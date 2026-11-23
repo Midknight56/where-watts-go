@@ -177,5 +177,11 @@
   "photo_added": "Your photo",
   "photo_error": "Could not read the photo. Type it instead.",
   "hours_suggest_confirm": "{thing} · {hours} h · Confirm",
-  "meter_use_kwh": "Use since your last reading · {kwh} kWh"
+  "meter_use_kwh": "Use since your last reading · {kwh} kWh",
+  "app.tour.1.title": "See where your power goes",
+  "app.tour.1.line": "See what each thing in your home costs on your power bill.",
+  "app.tour.2.title": "Works with no signal",
+  "app.tour.2.line": "Read or type a label on your phone, even with no signal.",
+  "app.tour.3.title": "You choose what syncs",
+  "app.tour.3.line": "Your things stay on this phone. You choose what goes to the cloud."
 }
