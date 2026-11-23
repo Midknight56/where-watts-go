@@ -38,8 +38,8 @@ struct WhereWattsGoApp: App {
         .environment(app)
         .environment(nav)
         .environment(watts)
-        .preferredColorScheme(T.p.hasDark ? nil : .light)
-        .tint(T.p.accent)
+        .environment(\.colorScheme, T.p.dark ? .dark : .light)
+        .tint(T.p.main)
         .dynamicTypeSize(Launch.textScale.map { _ in DynamicTypeSize.xxxLarge } ?? .large)
         .onOpenURL { GoogleSignInReturn.handle($0) }
         .sheet(item: $ask.request) { request in
@@ -99,8 +99,8 @@ struct RootView: View {
     .fullScreenCover(item: $nav.sheet) { sheet in
       SheetHost(sheet: sheet)
         .environment(app).environment(nav)
-        .preferredColorScheme(T.p.hasDark ? nil : .light)
-        .tint(T.p.accent)
+        .environment(\.colorScheme, T.p.dark ? .dark : .light)
+        .tint(T.p.main)
     }
     .onAppear {
       guard !launched else { return }

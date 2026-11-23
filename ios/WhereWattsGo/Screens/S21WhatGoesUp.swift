@@ -50,7 +50,7 @@ struct CountryMenu: View {
           Spacer()
           Image(systemName: T.icon.chevronDown).font(T.glyph.dropdown)
         }
-        .foregroundStyle(T.p.text)
+        .foregroundStyle(T.p.main)
         .frame(minHeight: T.size.touch)
       }
     }

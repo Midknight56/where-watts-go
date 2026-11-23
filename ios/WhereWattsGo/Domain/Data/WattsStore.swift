@@ -3,27 +3,26 @@ import HybridKit
 import WhereWattsGoLogic
 
 extension AppModel {
-  /// The local store kinds of the app's rows: the collection names of shared/tables/collections.domain.json.
-  static let wattsChildKinds = ["things", "bills", "readings", "cards"]
+  static let wattsChildKinds = ["thing", "bill", "reading", "card"]
 
   var wattsThings: [WattsThing] {
     guard workspace != nil else { return [] }
-    return store.all("things", as: WattsThing.self).sorted { ($0.at, $0.id) < ($1.at, $1.id) }
+    return store.all("thing", as: WattsThing.self).sorted { ($0.at, $0.id) < ($1.at, $1.id) }
   }
 
   var wattsBills: [BillRecord] {
     guard workspace != nil else { return [] }
-    return store.all("bills", as: BillRecord.self).sorted { ($0.bill.use.periodEnd, $0.id) > ($1.bill.use.periodEnd, $1.id) }
+    return store.all("bill", as: BillRecord.self).sorted { ($0.bill.use.periodEnd, $0.id) > ($1.bill.use.periodEnd, $1.id) }
   }
 
   var wattsReadings: [WattsReading] {
     guard workspace != nil else { return [] }
-    return store.all("readings", as: WattsReading.self).sorted { ($0.at, $0.id) > ($1.at, $1.id) }
+    return store.all("reading", as: WattsReading.self).sorted { ($0.at, $0.id) > ($1.at, $1.id) }
   }
 
   var wattsCards: [WattsRate] {
     guard workspace != nil else { return [] }
-    return store.all("cards", as: WattsRate.self).sorted { ($0.sourceName, $0.id) < ($1.sourceName, $1.id) }
+    return store.all("card", as: WattsRate.self).sorted { ($0.sourceName, $0.id) < ($1.sourceName, $1.id) }
   }
 
   var wattsCurrency: String { workspace?.currency ?? wattsRules.defaultCurrency }
@@ -88,7 +87,7 @@ extension AppModel {
 
   @discardableResult
   func deleteWattsRecord(_ kind: String, _ id: String) -> Bool {
-    guard wattsMayWrite(), Self.wattsChildKinds.contains("\(kind)s"), commit(remove: [("\(kind)s", id)]) else { return false }
+    guard wattsMayWrite(), Self.wattsChildKinds.contains(kind), commit(remove: [(kind, id)]) else { return false }
     removeWattsPrivate([("watts_bill_private", id), ("watts_photo", "\(kind)-\(id)")])
     return true
   }
@@ -106,14 +105,12 @@ extension AppModel {
     guard wattsMayWrite() else { return false }
     var deviceItems = privateItems
     if let photo { deviceItems.append(("watts_photo", "\(kind)-\(id)", WattsPhotoFile(bytes: photo))) }
-    // The row's store kind is its collection (things, bills, readings); photos keep the record kind in their key.
-    let collection = "\(kind)s"
-    guard !deviceItems.isEmpty else { return commit([(collection, id, value)]) }
+    guard !deviceItems.isEmpty else { return commit([(kind, id, value)]) }
 
     // Keep the previous local values if the public-record write is refused.
     let previous = deviceItems.map { item in (item.kind, item.id, privateStore.records["\(item.kind)/\(item.id)"]) }
     guard commitPrivate(deviceItems) else { return false }
-    if commit([(collection, id, value)]) { return true }
+    if commit([(kind, id, value)]) { return true }
     for (kind, id, value) in previous {
       if let value { try? privateStore.put(json: value, kind: kind, id: id) }
       else { try? privateStore.remove(kind, id) }
@@ -146,11 +143,23 @@ extension AppModel {
       let path = key.split(separator: "/")
       guard path.count == 2, Self.wattsChildKinds.contains(String(path[0])),
             record["id"]?.stringValue == String(path[1]),
-            store.passes(Self.schemaOf(syncTable)(String(path[0])), record) else { return nil }
+            store.passes("\(path[0]).schema.json", record) else { return nil }
       let kind = String(path[0])
       result.append((kind, String(path[1]), cloudShape(kind: kind, record)))
     }
     return result
   }
 
+  func wattsAccountRecords() async throws -> [(kind: String, id: String, value: JSONValue)] {
+    guard let remote = syncRemote, case let .signedIn(uid) = await remote.signInQuietly() else { return [] }
+    var result: [(String, String, JSONValue)] = []
+    for kind in Self.wattsChildKinds {
+      let path = "users/\(uid)/\(Self.workspacePath)/\(kind)s"
+      for document in try await remote.documents(path) {
+        guard document.data["id"]?.stringValue == document.id, store.passes("\(kind).schema.json", document.data) else { continue }
+        result.append((kind, document.id, cloudShape(kind: kind, document.data)))
+      }
+    }
+    return result
+  }
 }

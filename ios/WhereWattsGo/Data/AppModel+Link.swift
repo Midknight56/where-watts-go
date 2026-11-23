@@ -43,16 +43,11 @@ protocol GoogleLinker: AnyObject {
   func peekWorkspace(_ handle: LinkHandle, workspacePath: String) async -> OtherWorkspace?
   func useAccount(_ handle: LinkHandle) async -> Bool
   func readWorkspace(workspacePath: String) async -> JSONValue?
-  /// The chosen account's app rows under the workspace (the table's collections, nested ones one level down), by their
-  /// path under `users/{uid}/`. Nil when the read fails.
-  func readAppRows(workspacePath: String, table: SyncTable) async -> [String: JSONValue]?
   func signOut() async
 }
 
 extension GoogleLinker {
   var currentUID: String? { nil }
-  /// Test linkers with no app rows; the Firebase linker reads the account.
-  func readAppRows(workspacePath: String, table: SyncTable) async -> [String: JSONValue]? { [:] }
 }
 
 extension AppModel {
@@ -121,9 +116,7 @@ extension AppModel {
 
     linkHandle = nil
     guard let record = await linker.readWorkspace(workspacePath: Self.workspacePath),
-          record == .null || validWorkspace(record),
-          let tree = syncTable.collections.isEmpty || record == .null
-            ? [:] : await linker.readAppRows(workspacePath: Self.workspacePath, table: syncTable) else {
+          record == .null || validWorkspace(record) else {
       await linker.signOut()
       signedIn = false
       if let archived { discardOlder(archived) }
@@ -137,8 +130,9 @@ extension AppModel {
       // Move the old queue and journal out of the active account before installing the server copy.
       try moveOwnerFiles([(parkedFiles, folder, parked)])
       do {
-        let root: [(kind: String, id: String, value: JSONValue)] = record == .null ? [] : [("workspace", Self.workspaceId, record)]
-        try store.replace(kinds: ["workspace", "applied_job"] + syncTable.top, with: root + pulledRows(tree))
+        let accountRecords = record == .null ? [] : try await wattsAccountRecords()
+        let root = record == .null ? [] : [("workspace", Self.workspaceId, record)]
+        try store.replace(kinds: ["workspace", "applied_job"] + Self.wattsChildKinds, with: root + accountRecords)
       } catch {
         try? moveOwnerFiles([(parkedFiles, parked, folder)])
         throw error

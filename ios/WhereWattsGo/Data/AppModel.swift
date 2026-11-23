@@ -16,11 +16,6 @@ final class AppModel {
   let shared: URL
   let folder: URL
   let guards: [String: SchemaGuard]
-  /// The app's own collections (`tables/collections.domain.json`): their rows sync beside the workspace.
-  let syncTable: SyncTable
-  /// The app hook for derived fields: given a row's path, the row and every app row of the workspace, it returns the row
-  /// with its derived fields worked out again. Runs after a pull and when the account copy is taken. Nil does nothing.
-  @ObservationIgnored var fillDerived: ((_ path: String, _ record: JSONValue, _ rows: [String: JSONValue]) -> JSONValue)?
   let store: LocalStore
   let privateStore: LocalStore
   let defaults: UserDefaults
@@ -94,9 +89,7 @@ final class AppModel {
     exportFolder = base.appending(path: "exports")
     guards = DomainFiles.loadForLaunch { try Schemas.load(shared: sharedURL) }
     events = DomainFiles.loadForLaunch { try EventTable(url: sharedURL.appending(path: "tables/events.json")) }
-    let table = DomainFiles.loadForLaunch { [guards] in try DomainFiles.syncTable(shared: sharedURL, guards: guards) }
-    syncTable = table
-    store = LocalStore(file: "workspace.json", folder: base, guards: guards, schemaOf: Self.schemaOf(table))
+    store = LocalStore(file: "workspace.json", folder: base, guards: guards)
     privateStore = LocalStore(file: "private.json", folder: base, guards: guards)
     self.defaults = defaults
     today = now
@@ -150,11 +143,9 @@ final class AppModel {
       syncJournal = journal
       syncRemote = remote
       accountSync = AccountSync(remote: remote, journal: journal,
-                                schemas: Self.syncSchemas(guards, table: table), signal: flags,
-                                syncOn: { [syncFlag] in syncFlag.isOn }, table: table)
+                                schemas: Self.syncSchemas(guards), signal: flags, syncOn: { [syncFlag] in syncFlag.isOn })
     }
     reload()
-    Task { await refreshGate() }
     // Events may name these features (rule kind "feature").
     ai.register(features: WattsFeature.allCases.map(\.rawValue))
     // Loads the jobs, then applies a result saved before the app died (row R09), signal or not. Once only: appliedJobs.
@@ -212,9 +203,7 @@ final class AppModel {
     refreshCloudFlag()
   }
 
-  /// Reads the model's state again, bounded by the gate's 5 s limit (a check that does not answer shows as not ready),
-  /// and shows the result. Startup and the Check button use it; until it finishes the last known state shows.
-  func refreshGate() async { gateState = await ai.gate.check() }
+  func refreshGate() { gateState = ai.gate.state }
 
   // MARK: Saving
 

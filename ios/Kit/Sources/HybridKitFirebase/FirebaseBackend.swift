@@ -18,14 +18,8 @@ public final class FirebaseBackend: ModelBackend {
     system = FirebaseAI.SystemLanguageModel.default
   }
 
-  /// The system read runs off the main thread, so a slow answer never holds the screen; the gate bounds it.
-  public func deviceAvailability() async -> DeviceAvailability {
-    let system = system
-    return await Task.detached { Self.map(system.availability) }.value
-  }
-
-  private static func map(_ availability: FirebaseAI.SystemLanguageModel.Availability) -> DeviceAvailability {
-    switch availability {
+  public func deviceAvailability() -> DeviceAvailability {
+    switch system.availability {
     case .available: return .available
     case let .unavailable(reason):
       switch reason {

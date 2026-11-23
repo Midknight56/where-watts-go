@@ -136,7 +136,7 @@ struct QuietButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .font(T.bodyBold)
-      .foregroundStyle(T.p.text)
+      .foregroundStyle(T.p.main)
       .padding(.horizontal, T.space.cozy)
       .frame(minWidth: T.size.touch, minHeight: T.size.touch)
       .background(RoundedRectangle(cornerRadius: T.radius.field).fill(configuration.isPressed ? Self.pressedFill : .clear))
@@ -461,7 +461,7 @@ struct PointTarget: ViewModifier {
       .id(id)
       .overlay {
         if pointer?.target == id {
-          RoundedRectangle(cornerRadius: T.radius.field).stroke(T.p.focus, lineWidth: T.stroke.edge)
+          RoundedRectangle(cornerRadius: T.radius.field).stroke(T.p.main, lineWidth: T.stroke.edge)
             .padding(-T.space.snug).allowsHitTesting(false)
             .accessibilityElement().accessibilityLabel(id).accessibilityIdentifier("\(id).outline")
         }

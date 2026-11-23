@@ -36,9 +36,6 @@ final class WorkspaceLinker: GoogleLinker {
     return accountWorkspace
   }
 
-  var accountRows: [String: JSONValue] = [:]
-  func readAppRows(workspacePath: String, table: SyncTable) async -> [String: JSONValue]? { accountRows }
-
   func signOut() async { isGoogle = false }
 }
 
