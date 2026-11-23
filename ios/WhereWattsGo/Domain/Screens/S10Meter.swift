@@ -54,8 +54,8 @@ struct WattsMeter: View {
         }
       })
     }
-    .confirmationDialog(S.t("common.delete"), isPresented: $confirmDelete, titleVisibility: .visible) {
-      Button(S.t("common.delete"), role: .destructive) {
+    .confirmationDialog(S.t("delete_record"), isPresented: $confirmDelete, titleVisibility: .visible) {
+      Button(S.t("delete_record"), role: .destructive) {
         if let existing, app.deleteWattsRecord("reading", existing.id) { reset() }
         else { warning = "err.save" }
       }
@@ -68,12 +68,12 @@ struct WattsMeter: View {
       WattsField(key: "meter_value", id: "S10.value", text: $input, keyboard: .decimalPad)
       if let existing, let bytes = app.wattsPhoto("reading", existing.id), let image = UIImage(data: bytes) {
         Image(uiImage: image).resizable().scaledToFit()
-          .frame(maxHeight: T.size.photoPreview).accessibilityLabel(S.t("photo.added_label"))
+          .frame(maxHeight: T.size.photoPreview).accessibilityLabel(S.t("photo_added"))
       }
       WattsAction(key: "common.save", id: "S10.save", style: .main, held: busy, action: save)
       WattsAction(key: "common.cancel", id: "S10.cancel", action: reset)
       if existing != nil {
-        WattsAction(key: "common.delete", id: "S10.delete", style: .danger) { confirmDelete = true }
+        WattsAction(key: "delete_record", id: "S10.delete", style: .danger) { confirmDelete = true }
       }
     }
   }
@@ -99,7 +99,7 @@ struct WattsMeter: View {
     busy = true
     defer { busy = false }
     guard let answer = await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes, approved: true) else {
-      warning = "photo.error"; photo = nil; return
+      warning = "photo_error"; photo = nil; return
     }
     let checked = checkMeter(digits: answer.digits, at: date, last: app.wattsReadings.first?.reading)
     guard checked.ok else {

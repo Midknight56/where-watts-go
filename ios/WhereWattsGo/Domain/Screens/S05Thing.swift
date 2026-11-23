@@ -24,12 +24,12 @@ struct WattsThingScreen: View {
       } else {
         facts
         WattsAction(key: "edit", id: "S05.edit", style: .main) { edit = WattsThingInput(thing) }
-        WattsAction(key: "common.delete", id: "S05.delete", style: .danger) { confirmDelete = true }
+        WattsAction(key: "delete_record", id: "S05.delete", style: .danger) { confirmDelete = true }
       }
       if failed { WattsMessage(key: "required_fields", warning: true) }
     }
-    .confirmationDialog(S.t("common.delete"), isPresented: $confirmDelete, titleVisibility: .visible) {
-      Button(S.t("common.delete"), role: .destructive) {
+    .confirmationDialog(S.t("delete_record"), isPresented: $confirmDelete, titleVisibility: .visible) {
+      Button(S.t("delete_record"), role: .destructive) {
         if app.deleteWattsRecord("thing", thing.id) { nav.back() }
         else { failed = true }
       }
@@ -68,7 +68,7 @@ struct WattsThingScreen: View {
       }
       if let data = app.wattsPhoto("thing", thing.id), let image = UIImage(data: data) {
         Image(uiImage: image).resizable().scaledToFit()
-          .frame(maxHeight: T.size.photoPreview).accessibilityLabel(S.t("photo.added_label"))
+          .frame(maxHeight: T.size.photoPreview).accessibilityLabel(S.t("photo_added"))
       }
     }
   }

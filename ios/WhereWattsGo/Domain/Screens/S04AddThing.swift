@@ -196,7 +196,7 @@ struct WattsAddThing: View {
       confirmPhotoText = true
       warning = nil
     } else {
-      warning = "photo.error"
+      warning = "photo_error"
       photo = nil
     }
   }

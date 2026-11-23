@@ -27,7 +27,7 @@ struct WattsCuts: View {
         WattsAction(key: "write", id: "S09.write", style: .main, held: busy) {
           Task { await write(choices) }
         }
-        if busy { ReadingMark(word: S.t("common.writing")) }
+        if busy { ReadingMark(word: S.t("writing")) }
         let filled = choices.map {
           WattsWording.cut(model, thing: $0.thing, saving: $0.saving, currency: app.wattsCurrency, strings: strings)
         }

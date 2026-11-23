@@ -12,12 +12,12 @@ struct WattsPhotoControls: View {
     VStack(alignment: .leading, spacing: T.gap) {
       HStack(spacing: T.gap) {
         if UIImagePickerController.isSourceTypeAvailable(.camera) {
-          WattsAction(key: "photo.take", id: "watts.take-photo") { camera = true }
+          WattsAction(key: "photo_take", id: "watts.take-photo") { camera = true }
         }
-        PhotosPicker(selection: $item, matching: .images) { Text(S.t("photo.pick")) }
+        PhotosPicker(selection: $item, matching: .images) { Text(S.t("photo_pick")) }
           .buttonStyle(.sandbagSecond)
       }
-      if failed { WattsMessage(key: "photo.error", warning: true) }
+      if failed { WattsMessage(key: "photo_error", warning: true) }
     }
     .sheet(isPresented: $camera, onDismiss: {
       if let capture { accept(capture) }
@@ -70,7 +70,7 @@ struct WattsPhotoReview: View {
         Image(uiImage: image)
           .resizable().scaledToFit()
           .frame(maxHeight: T.size.photoPreview * 2)
-          .accessibilityLabel(S.t("photo.added_label"))
+          .accessibilityLabel(S.t("photo_added"))
       }
       WattsAction(key: "common.yes", id: "watts.photo-yes", style: .main) { answer(true) }
       WattsAction(key: "common.no", id: "watts.photo-no") { answer(false) }

@@ -79,8 +79,8 @@ private struct WattsBillEntry: View {
       if let flag { WattsMessage(key: flag, warning: true) }
       if entry == .type { fields }
     }
-    .confirmationDialog(S.t("common.delete"), isPresented: $confirmDelete, titleVisibility: .visible) {
-      Button(S.t("common.delete"), role: .destructive) {
+    .confirmationDialog(S.t("delete_record"), isPresented: $confirmDelete, titleVisibility: .visible) {
+      Button(S.t("delete_record"), role: .destructive) {
         if let existing, app.deleteWattsRecord("bill", existing.id) {
           nav.back()
           nav.back()
@@ -113,7 +113,7 @@ private struct WattsBillEntry: View {
       }
       WattsAction(key: "common.save", id: "S07.save", style: .main, action: save)
       if existing != nil {
-        WattsAction(key: "common.delete", id: "S07.delete", style: .danger) { confirmDelete = true }
+        WattsAction(key: "delete_record", id: "S07.delete", style: .danger) { confirmDelete = true }
       }
     }
   }
