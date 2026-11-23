@@ -126,7 +126,7 @@ private fun JobCard(core: Core, j: CloudJob, online: Boolean, onTryNow: () -> Un
 private fun CountCell(count: Int, label: String, tag: String) {
     // The end gap keeps two labels apart when the counts wrap at a large font.
     Column(modifier = Modifier.padding(end = Tokens.inner), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(text = count.toString(), style = AppType.money, color = AppTheme.pal.text, modifier = Modifier.testTag(tag))
+        Text(text = count.toString(), style = AppType.money, color = AppTheme.pal.text, modifier = Modifier.testTag(tag), softWrap = false)
         Text(text = label, style = AppType.small, color = AppTheme.pal.secondText)
     }
 }

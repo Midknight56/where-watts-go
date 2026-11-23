@@ -47,11 +47,20 @@
     },
     {
       "name": "Up",
-      "path": "/?fake=1#/up"
+      "path": "/?fake=1#/more",
+      "steps": [
+        { "eval": "(async () => { await window.__shell.hybrid.ledger.record({ feature: 'model_test', source: 'cloud', ok: true, modelName: 'preview-text-model-version', bytesUp: 123456789 }); location.hash = '#/up'; })()" },
+        { "waitFor": "[data-up-log] :is(td, dd):has-text('preview-text-model-version'):visible" }
+      ]
     },
     {
       "name": "Ledger",
-      "path": "/?fake=1#/ledger"
+      "path": "/?fake=1&ledgerLabel=Rate%20schedule#/ledger",
+      "steps": [
+        { "waitFor": "[data-ledger] :is(th, dd):has-text('Rate schedule'):visible" },
+        { "waitFor": "[data-ledger] :is(th, dt):has-text('Waiting'):visible" },
+        { "eval": "(() => { const stacked = Boolean(document.querySelector('[data-ledger] .table-record')); if ((innerWidth === 360 && !stacked) || (innerWidth === 1280 && stacked)) throw new Error('Ledger should stack at 360 px and show columns at 1280 px'); })()" }
+      ]
     },
     {
       "name": "About",
