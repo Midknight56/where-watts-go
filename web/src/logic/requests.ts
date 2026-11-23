@@ -1,0 +1,254 @@
+import { createCloudQueue, HybridError, type Attachment, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
+import { checkLabelText } from '@shared/logic/labelCheck';
+import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
+import { checkMeter } from '@shared/logic/meterCheck';
+import { cloudHoursBody, matchHours, type HoursItem } from '@shared/logic/hoursMatch';
+import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
+import { checkCutText, checkNoteText, cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
+import { personalHit } from '@shared/logic/personalScan';
+import type { Reading } from '@shared/logic/watts';
+import f1 from '@shared/prompts/f1_label_photo.txt?raw';
+import f3 from '@shared/prompts/f3_hours.txt?raw';
+import f4 from '@shared/prompts/f4_bill.txt?raw';
+import f5 from '@shared/prompts/f5_meter.txt?raw';
+import f6 from '@shared/prompts/f6_rates.txt?raw';
+import f7 from '@shared/prompts/f7_cuts.txt?raw';
+import f8 from '@shared/prompts/f8_note.txt?raw';
+import { app, askUp, cloudOpen } from '../app/core';
+import { sourceSide } from '../ai/jobNote';
+import { createKvJobStore, queuePolicy } from '../ai/hybrid';
+import type { OwnerStore } from '../data/ownerStore';
+import type { RateCard } from '../data/repo';
+import { t } from '../app/strings';
+
+const fill = (prompt: string, values: Record<string, string>) =>
+  prompt.trim().replace(/(?<!\{)\{(\w+)\}(?!\})/g, (slot, key: string) => values[key] ?? slot);
+
+export async function textOptions(text: string): Promise<RunOptions> {
+  const repo = app.repo;
+  const bills = await Promise.all(repo.snap().bills.map(bill => repo.billDetails(bill.id)));
+  const deny = bills.flatMap(row => [row?.account_number, row?.customer_name, row?.service_address])
+    .filter((value): value is string => typeof value === 'string');
+  return cloudOpen() && repo === app.repo && !personalHit(text, deny) ? {} : { mode: 'ONLY_ON_DEVICE' };
+}
+
+async function publicSchedule(text: string, name: string) {
+  const repo = app.repo;
+  const details = await Promise.all(repo.snap().bills.map(bill => repo.billDetails(bill.id)));
+  const deny = details.flatMap(row => [row?.account_number, row?.customer_name, row?.service_address])
+    .filter((value): value is string => typeof value === 'string');
+  return repo === app.repo && !personalHit(text + '\n' + name, deny);
+}
+
+export async function filePhoto(file: File): Promise<Attachment> {
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  return { base64, mimeType: file.type, bytes: file.size };
+}
+
+export function photoUrl(image: Attachment) {
+  return 'data:' + image.mimeType + ';base64,' + image.base64;
+}
+
+export function isIOS() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+
+// These keys are optional in the shell template. The app's own defaults keep the fallback paths usable.
+export function thingsLimit() {
+  try {
+    const limit = app.hybrid.config.number('things_max');
+    if (Number.isInteger(limit) && limit > 0) return limit;
+  } catch { /* This shell does not declare the key yet. */ }
+  return 60;
+}
+
+export function iphonePhotoEnabled() {
+  try { return app.hybrid.config.bool('iphone_photo_cloud'); }
+  catch { return true; }
+}
+
+export function deviceImageReady() {
+  return app.hybrid.gate.check(['text', 'image']).then(state => state.kind === 'available');
+}
+
+export function photoConsent(image: Attachment) {
+  const owner = app.store;
+  return async (desc: PayloadDescription): Promise<PreviewDecision> => {
+    if (app.store !== owner || !cloudOpen()) return 'not_now';
+    const url = photoUrl(image);
+    const preview = new Image();
+    preview.src = url;
+    try { await preview.decode(); } catch { return 'not_now'; }
+    if (app.store !== owner || !cloudOpen()) return 'not_now';
+    const decision = await askUp(desc, { url, width: preview.naturalWidth, height: preview.naturalHeight });
+    return app.store === owner && cloudOpen() ? decision : 'not_now';
+  };
+}
+
+export type AnswerSide = ReturnType<typeof sourceSide>;
+type OnSide = (side: AnswerSide) => void;
+
+interface PhotoOptions {
+  onSide?: OnSide;
+  cloud?: boolean;
+  ask?: (desc: PayloadDescription) => Promise<PreviewDecision>;
+}
+
+async function photoRunOptions(router: Router, id: string, input: CallInput, mode: RunOptions['mode'], { cloud = true, ask }: PhotoOptions) {
+  if (!cloud) return { mode: 'ONLY_ON_DEVICE' } satisfies RunOptions;
+  const opts = { mode };
+  if (!ask || !await router.willUseCloud(id, input, opts)) return ask ? { mode: 'ONLY_ON_DEVICE' } satisfies RunOptions : opts;
+  const decision = await ask(router.describe(id, input, opts));
+  if (decision !== 'send') return null;
+  return { mode: 'ONLY_IN_CLOUD', consentGiven: true } satisfies RunOptions;
+}
+
+export async function readLabelPhoto(router: Router, image: Attachment, iphone: boolean, options: PhotoOptions = {}) {
+  const input = { prompt: f1.trim(), attachments: [image] };
+  const opts = await photoRunOptions(router, 'f1_label_text', input, iphone ? 'ONLY_IN_CLOUD' : 'PREFER_ON_DEVICE', options);
+  if (!opts) return null;
+  const answer = await router.runChecked<{ text: string }>('f1_label_text', input, { opts });
+  const text = answer.ok && answer.value ? checkLabelText(answer.value, true) : null;
+  if (text && answer.ok) options.onSide?.(sourceSide(answer));
+  return text;
+}
+
+export async function readHours(router: Router, line: string, names: string[], opts: RunOptions) {
+  const body = cloudHoursBody({ line, thing_names: names });
+  const answer = await router.runChecked<{ items: HoursItem[] }>('f3_hours', {
+    prompt: fill(f3, { line: body.line, thing_names: JSON.stringify(body.thing_names) }),
+  }, { opts });
+  return { ...matchHours(answer.ok ? answer.value?.items ?? [] : [], names), side: answer.ok ? sourceSide(answer) : null };
+}
+
+export async function readBill(router: Router, text: string, photo?: Attachment) {
+  const answer = await router.runChecked<BillAnswer>('f4_bill', {
+    prompt: fill(f4, { text }), ...(photo ? { attachments: [photo] } : {}),
+  });
+  if (!answer.ok || !answer.value) return null;
+  // The photo stays visible for confirmation against the original. Pasted text is checked directly.
+  const quotes = Object.values(answer.value).flatMap(fact => fact ? [fact.quote] : []);
+  const result = checkBill(photo ? quotes.join('\n') : text, answer.value);
+  return result.ok ? { ...result, side: sourceSide(answer) } : result;
+}
+
+export async function readMeterPhoto(router: Router, image: Attachment, at: string, last: Reading | null, options: PhotoOptions = {}) {
+  const input = { prompt: f5.trim(), attachments: [image] };
+  const opts = await photoRunOptions(router, 'f5_meter', input, 'PREFER_ON_DEVICE', options);
+  if (!opts) return null;
+  const answer = await router.runChecked<{ digits: string }>('f5_meter', input, { opts });
+  const result = answer.ok && answer.value ? checkMeter(answer.value, at, last) : null;
+  if (result?.ok && answer.ok) options.onSide?.(sourceSide(answer));
+  return result;
+}
+
+export function rateInput(schedule: string) {
+  return { prompt: fill(f6, cloudRateBody({ schedule })) };
+}
+
+export async function readRates(router: Router, schedule: string, opts: RunOptions) {
+  const answer = await router.runChecked<{ cards: { topic: string; quote: string }[] }>('f6_rates', rateInput(schedule), { opts });
+  return answer.ok ? { cards: checkRateCards(schedule, answer.value?.cards ?? []), side: sourceSide(answer) } : { reason: answer.reason, failure: answer.failure };
+}
+
+export async function writeCuts(router: Router, names: string[], opts: RunOptions, onSide?: OnSide) {
+  const body = cloudCutsBody({ thing_names: names });
+  const answer = await router.runChecked<{ cuts: CutText[] }>('f7_cuts', {
+    prompt: fill(f7, { thing_names: JSON.stringify(body.thing_names) }),
+  }, { opts, check: value => value.cuts.every(cut => checkCutText(cut, names).ok) ? { ok: true } : { ok: false, reason: 'app_check' } });
+  if (answer.ok && answer.value?.cuts.length) onSide?.(sourceSide(answer));
+  return answer.ok ? answer.value?.cuts ?? [] : [];
+}
+
+export async function writeProviderNote(router: Router, kind: NoteCase, opts?: RunOptions, onSide?: OnSide) {
+  const answer = await router.runChecked<NoteText>('f8_note', { prompt: fill(f8, cloudNoteBody({ kind })) }, { opts, check: checkNoteText });
+  if (answer.ok && answer.value) onSide?.(sourceSide(answer));
+  return answer.ok ? answer.value ?? null : null;
+}
+
+function createRateQueue(owner: OwnerStore) {
+  const repo = app.repo;
+  const jobs = createKvJobStore(() => ({
+    ...owner,
+    get: (_, key) => owner.get('private', key),
+    all: () => owner.all('private'),
+    tx: (_, run) => owner.tx(['private'], tx => run({
+      get: (_, key) => tx.get('private', key),
+      keys: () => tx.keys('private'),
+      put: (_, key, value) => tx.put('private', key, value),
+      del: (_, key) => tx.del('private', key),
+    })),
+  }));
+  const readSchedule: JobHandler = async (job, { payload, modelIndex }) => {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      typeof payload.schedule !== 'string' || typeof payload.name !== 'string' || typeof payload.workspaceId !== 'string') {
+      throw new HybridError('bad_request', 'invalid schedule');
+    }
+    const { schedule, name, workspaceId } = payload;
+    if (owner !== app.store || repo.snap().workspace?.id !== workspaceId || !await publicSchedule(schedule, name)) {
+      throw new HybridError('bad_request', 'schedule unavailable');
+    }
+    const result = await readRates(app.hybrid.router, schedule, { consentGiven: true, modelIndex, stepDown: false });
+    if (!result.cards) throw new HybridError(result.failure ?? 'bad_output', result.reason);
+    if (owner !== app.store) throw new HybridError('cloud_off', 'owner changed');
+    const cards = result.cards.map((card, index) => ({
+      ...card, id: job.id + '-' + index, source_name: name || t('rate_source'),
+    })) as RateCard[];
+    await repo.putCards(cards, workspaceId);
+    app.telemetry.log('rates_read', { outcome: cards.length ? 'cards' : 'empty', count: cards.length });
+    return { count: cards.length, side: result.side };
+  };
+  const queue = createCloudQueue({
+    store: jobs,
+    payloads: {
+      get: key => owner.get('private', key),
+      set: (key, value) => owner.put('private', key, value),
+      delete: key => owner.del('private', key),
+      keys: async () => (await owner.all('private')).map(row => row.key),
+    },
+    deviceId: app.state.prefs.device_id,
+    policy: queuePolicy(Number(app.hybrid.config.number('queue_min_gap_ms')) || 4000),
+    handlers: { f6_rates: readSchedule },
+    isCloudOn: () => owner === app.store && cloudOpen(),
+    hasStandingYes: feature => app.state.consent.text_features.includes(feature),
+    signal: app.signal,
+    modelCount: () => app.hybrid.config.modelList('cloud_models_heavy').length,
+    refreshAuth: app.fb ? () => app.fb!.kit.refreshAuth() : undefined,
+  });
+  return { owner, queue, jobs };
+}
+
+let rates: ReturnType<typeof createRateQueue> | undefined;
+
+export function rateQueue() {
+  if (!app.store || !app.hybrid) return undefined;
+  if (rates?.owner !== app.store) {
+    rates?.queue.stop();
+    rates = createRateQueue(app.store);
+  }
+  return rates;
+}
+
+export async function resumeRates() {
+  const rates = rateQueue();
+  rates?.queue.start();
+  await rates?.queue.tick();
+}
+
+export async function submitRates(schedule: string, name: string) {
+  const rates = rateQueue();
+  const workspaceId = app.repo.snap().workspace?.id;
+  if (!rates || !workspaceId || !await publicSchedule(schedule, name)) return 'private';
+  const desc = app.hybrid.router.describe('f6_rates', rateInput(schedule));
+  if (await askUp(desc) !== 'send' || app.store !== rates.owner || !cloudOpen()) return 'declined';
+  await rates.queue.enqueue('f6_rates', 'f6_rates', { schedule, name, workspaceId },
+    { approved: true, private: true, bytes: desc.bytes, sourceVersion: workspaceId });
+  app.telemetry.log('rates_read', { outcome: 'queued', count: 0 });
+  void resumeRates();
+  return 'queued';
+}

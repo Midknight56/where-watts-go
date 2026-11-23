@@ -17,3 +17,22 @@ export const schemaGuard = createSchemaGuard(schemas());
 export function isWorkspaceRecord(value: unknown): boolean {
   return schemaGuard.check('workspace.schema.json', value).ok;
 }
+
+export const domainCollections = {
+  things: 'thing.schema.json',
+  bills: 'bill.schema.json',
+  readings: 'reading.schema.json',
+  cards: 'card.schema.json',
+} as const;
+
+export type DomainCollection = keyof typeof domainCollections;
+
+export function isDomainCollection(value: string | undefined): value is DomainCollection {
+  return value !== undefined && Object.hasOwn(domainCollections, value);
+}
+
+export function validDomainRecord(collection: DomainCollection, id: string, value: Record<string, unknown>) {
+  return value.id === id && !Object.hasOwn(value, 'photo_local_id')
+    && (collection !== 'bills' || value.split === null)
+    && schemaGuard.check(domainCollections[collection], value).ok;
+}

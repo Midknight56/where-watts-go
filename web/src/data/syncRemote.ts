@@ -1,18 +1,37 @@
 // The cloud side of journal replay: Firestore transactions under users/<uid>/, and an in memory twin for tests.
-import { doc, collection, getDocs, runTransaction, getDoc, query, limit, orderBy, type Firestore } from 'firebase/firestore';
+import { doc, collection, getDocs, getDocsFromServer, runTransaction, getDoc, query, limit, orderBy, type Firestore } from 'firebase/firestore';
 import type { Workspace } from './repo';
-import { recordHash, type SyncRemote } from './journal';
-import { isWorkspaceRecord } from './schemas';
+import { recordHash, validSyncPayload, type SyncRemote } from './journal';
+import { domainCollections, isWorkspaceRecord, type DomainCollection } from './schemas';
 
-export type Tree = { workspace: Workspace };
-export type TreeRemote = SyncRemote & { tree(ownerUid: string): Promise<Tree | null> };
+export type DomainRow = { path: string; value: Record<string, unknown> };
+export type Tree = { workspace: Workspace; children?: DomainRow[] };
+export type TreeRemote = SyncRemote & {
+  tree(ownerUid: string): Promise<Tree | null>;
+  children?(workspaceId: string): Promise<DomainRow[]>;
+};
+
+function domainRow(workspaceId: string, kind: DomainCollection, id: string, value: Record<string, unknown>): DomainRow {
+  const path = `workspaces/${workspaceId}/${kind}/${id}`;
+  if (!validSyncPayload(path, value)) throw new Error('Invalid domain record');
+  return { path, value };
+}
+
+async function readChildren(db: Firestore, uid: string, workspaceId: string) {
+  const collections = Object.keys(domainCollections) as DomainCollection[];
+  const lists = await Promise.all(collections.map(async kind => {
+    const result = await getDocsFromServer(collection(db, 'users', uid, 'workspaces', workspaceId, kind));
+    return result.docs.map(child => domainRow(workspaceId, kind, child.id, child.data()));
+  }));
+  return lists.flat();
+}
 
 export async function readWorkspace(db: Firestore, uid: string): Promise<Tree | null> {
   const roots = await getDocs(query(collection(db, 'users', uid, 'workspaces'), orderBy('updated_at', 'desc'), limit(1)));
   if (roots.empty) return null;
   const workspace = roots.docs[0]!.data();
   if (!isWorkspaceRecord(workspace)) throw new Error('Invalid workspace record');
-  return { workspace: workspace as Workspace };
+  return { workspace: workspace as Workspace, children: await readChildren(db, uid, roots.docs[0]!.id) };
 }
 
 export function createFirestoreRemote(db: Firestore, uid: () => string | null): TreeRemote {
@@ -23,6 +42,7 @@ export function createFirestoreRemote(db: Firestore, uid: () => string | null): 
   };
   return {
     async apply(p, base, after, afterHash) {
+      if (!validSyncPayload(p, after)) return 'denied';
       try {
         return await runTransaction(db, async (tx) => {
           const r = ref(p);
@@ -40,10 +60,18 @@ export function createFirestoreRemote(db: Firestore, uid: () => string | null): 
       }
     },
     async read(p) {
+      if (!validSyncPayload(p, null)) throw new Error('Invalid change path');
       const s = await getDoc(ref(p));
-      return s.exists() ? (s.data() as Record<string, unknown>) : null;
+      const value = s.exists() ? s.data() : null;
+      if (!validSyncPayload(p, value)) throw new Error('Invalid sync record');
+      return value;
     },
     tree: (ownerUid) => readWorkspace(db, ownerUid),
+    children(workspaceId) {
+      const owner = uid();
+      if (!owner) throw new Error('no sign in');
+      return readChildren(db, owner, workspaceId);
+    },
   };
 }
 
@@ -65,6 +93,7 @@ export function createMemoryRemote() {
     setValidator(f) { validate = f; },
     async apply(p, base, after, afterHash) {
       if (!online) throw new Error('unavailable');
+      if (!validSyncPayload(p, after)) return 'denied';
       const cur = docs.get(p) ?? null;
       const h = await recordHash(cur);
       if (h === afterHash) return 'same';
@@ -78,12 +107,25 @@ export function createMemoryRemote() {
     },
     async read(p) {
       if (!online) throw new Error('unavailable');
-      return docs.get(p) ?? null;
+      const value = docs.get(p) ?? null;
+      if (!validSyncPayload(p, value)) throw new Error('Invalid sync record');
+      return structuredClone(value);
+    },
+    async children(workspaceId) {
+      if (!online) throw new Error('unavailable');
+      const prefix = `workspaces/${workspaceId}/`;
+      return [...docs].flatMap(([path, value]) => {
+        if (!path.startsWith(prefix) || path.startsWith(prefix + 'jobs/')) return [];
+        if (!validSyncPayload(path, value)) throw new Error('Invalid domain record');
+        return [{ path, value: structuredClone(value) }];
+      });
     },
     async tree() {
       if (!online) throw new Error('unavailable');
       const root = [...docs.entries()].find(([path]) => /^workspaces\/[^/]+$/.test(path));
-      return root ? { workspace: structuredClone(root[1]) as Workspace } : null;
+      if (!root) return null;
+      const workspace = structuredClone(root[1]) as Workspace;
+      return { workspace, children: await remote.children!(workspace.id) };
     },
   };
   return remote;

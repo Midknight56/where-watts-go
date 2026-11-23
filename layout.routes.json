@@ -60,6 +60,65 @@
     {
       "name": "Conflicts",
       "path": "/?fake=1#/conflicts"
+    },
+    {
+      "name": "Add thing",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/add-thing",
+      "steps": [
+        {
+          "click": "button:has-text(\"Type the label\")"
+        }
+      ]
+    },
+    {
+      "name": "Thing",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/thing"
+    },
+    {
+      "name": "Hours",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/hours"
+    },
+    {
+      "name": "Duty percent",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/hours?mode=duty"
+    },
+    {
+      "name": "Bills",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/bills",
+      "steps": [
+        {
+          "click": "button:has-text(\"Type the bill\")"
+        }
+      ]
+    },
+    {
+      "name": "Split",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/split"
+    },
+    {
+      "name": "Cut list",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/cut-list"
+    },
+    {
+      "name": "Meter log",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/meter",
+      "steps": [
+        {
+          "click": "button:has-text(\"Type a reading\")"
+        }
+      ]
+    },
+    {
+      "name": "Bill check",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/bill-check"
+    },
+    {
+      "name": "Provider note",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/note"
+    },
+    {
+      "name": "Rates",
+      "path": "/?fake=1&seed=workspace&watts-demo=1#/rates"
     }
   ],
   "ignore": []

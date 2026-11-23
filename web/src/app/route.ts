@@ -1,5 +1,6 @@
 // Hash routes. Each screen and sheet has its own route, so the layout gate and tests can open it directly.
 import { useEffect, useState } from 'preact/hooks';
+import { app, useApp } from './core';
 
 export interface Route { name: string; id?: string; q: URLSearchParams }
 
@@ -30,12 +31,19 @@ export function useRoute(): Route {
 }
 
 /** The tab root a route belongs to. */
+export const wattsRoutes = ['add-thing', 'thing', 'hours', 'bills', 'split', 'cut-list', 'meter', 'bill-check', 'note', 'rates'];
+
 export function tabOf(name: string): 'home' | 'more' {
-  return name === 'home' ? 'home' : 'more';
+  return (name === 'home' || wattsRoutes.includes(name)) ? 'home' : 'more';
 }
 
 export function routeFor(o: { hasWorkspace: boolean; tourDone: boolean; route: string }): string | null {
   if (o.hasWorkspace) return o.route === 'tour' || o.route === 'setup' ? 'home' : null;
   if (['tour', 'setup', 'about'].includes(o.route)) return null;
   return o.tourDone ? 'setup' : 'tour';
+}
+
+export function useWatts() {
+  const state = useApp();
+  return { ...state, snap: app.repo.snap() };
 }

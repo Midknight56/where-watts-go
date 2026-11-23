@@ -1,23 +1,28 @@
 // The durable journal (16.A4). Every edit is a change row saved with its record in one local transaction.
 // Replay sends the rows in order, each in a Firestore transaction that compares the cloud record to base_sha256.
 import type { OwnerStore, Tx } from './ownerStore';
-import { isWorkspaceRecord } from './schemas';
+import { isDomainCollection, isWorkspaceRecord, validDomainRecord } from './schemas';
 
 export type ChangeState = 'pending' | 'sending' | 'acknowledged' | 'conflict' | 'rejected';
 export interface Change {
   schema_version: 1;
   id: string;
   owner_key: string;
-  /** `workspaces/<id>` or `workspaces/<id>/jobs/<id>`, under `users/<uid>/`. */
+  /** Workspace or child document, relative to the signed-in user. */
   path: string;
   base_sha256: string | null;
   after: Record<string, unknown> | null;
   state: ChangeState;
 }
 
-const PATH = /^workspaces\/[a-f0-9-]{36}(\/jobs\/[a-f0-9-]{36})?$/;
-const isWorkspacePayload = (path: string, record: Record<string, unknown> | null) =>
-  record === null || path.includes('/jobs/') || isWorkspaceRecord(record);
+const PATH = /^workspaces\/[a-f0-9-]{36}(\/(jobs|things|bills|readings|cards)\/[a-zA-Z0-9_-]+)?$/;
+export function validSyncPayload(path: string, record: Record<string, unknown> | null) {
+  if (!PATH.test(path)) return false;
+  if (record === null) return true;
+  const [, , collection, id] = path.split('/');
+  if (isDomainCollection(collection)) return validDomainRecord(collection, id!, record);
+  return collection === 'jobs' || isWorkspaceRecord(record);
+}
 
 /** Canonical JSON: object keys sorted at every depth, arrays kept in order. */
 export function canonical(v: unknown): string {
@@ -49,7 +54,7 @@ export const writeTables = ['records', 'changes', 'meta'] as const;
 
 export async function recordChange(store: OwnerStore, tx: Tx, path: string, after: Record<string, unknown> | null): Promise<void> {
   if (!PATH.test(path)) throw new Error('Invalid change path');
-  if (!isWorkspacePayload(path, after)) throw new Error('Invalid workspace record');
+  if (!validSyncPayload(path, after)) throw new Error('Invalid workspace record');
   const before = await tx.get('records', path);
   const seq = ((await tx.get<number>('meta', 'seq')) ?? 0) + 1;
   const change: Change = {
@@ -91,7 +96,7 @@ export async function replay(store: OwnerStore, remote: SyncRemote, o: { canSync
       continue;
     }
     let out: Awaited<ReturnType<SyncRemote['apply']>> = 'denied';
-    if (isWorkspacePayload(c.path, c.after)) {
+    if (validSyncPayload(c.path, c.after)) {
       await store.put('changes', k, { ...c, state: 'sending' });
       try {
         out = await remote.apply(c.path, c.base_sha256, c.after, await recordHash(c.after));
@@ -118,8 +123,8 @@ export async function keepLocal(store: OwnerStore, changeKey: string, remote: Sy
   const c = await store.get<Change>('changes', changeKey);
   if (!c) return;
   const cloud = await remote.read(c.path);
-  const after = c.after ? bump(c.after, cloud) : null;
-  if (!isWorkspacePayload(c.path, after)) throw new Error('Invalid workspace record');
+  const after = c.after && !isDomainCollection(c.path.split('/')[2]) ? bump(c.after, cloud) : c.after;
+  if (!validSyncPayload(c.path, after)) throw new Error('Invalid workspace record');
   await store.tx(['changes', 'records'], async (t) => {
     t.put('changes', changeKey, { ...c, after, base_sha256: await recordHash(cloud), state: 'pending' });
     if (after) t.put('records', c.path, after);
@@ -131,7 +136,7 @@ export async function takeCloud(store: OwnerStore, changeKey: string, remote: Sy
   const c = await store.get<Change>('changes', changeKey);
   if (!c) return;
   const cloud = await remote.read(c.path);
-  if (!isWorkspacePayload(c.path, cloud)) throw new Error('Invalid workspace record');
+  if (!validSyncPayload(c.path, cloud)) throw new Error('Invalid workspace record');
   await store.tx(['changes', 'records'], (t) => {
     t.del('changes', changeKey);
     if (cloud) t.put('records', c.path, cloud); else t.del('records', c.path);

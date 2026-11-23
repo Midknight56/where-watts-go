@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { CutText } from '@shared/logic/slots';
+import { allInRate, formatWholeCost, periodDays, savings } from '@shared/logic/watts';
+import { app, guarded } from '../app/core';
+import { go, useWatts } from '../app/route';
+import { textOptions, writeCuts, type AnswerSide } from '../logic/requests';
+import { energyNumber } from '../logic/watts';
+import { cutLines } from '../logic/wording';
+import { Button, Field, SourceChip, t } from '../ui/parts';
+
+export function CutList() {
+  const { snap } = useWatts();
+  const repo = app.repo;
+  const [draft, setDraft] = useState<CutText[]>([]);
+  const [side, setSide] = useState<AnswerSide | null>(null);
+  const [done, setDone] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [swapId, setSwapId] = useState('');
+  const [watts, setWatts] = useState('');
+  const bill = snap.bills[0] ?? null;
+  const currency = String(snap.workspace?.currency ?? 'USD');
+  const lines = cutLines(snap.things, bill, currency, draft);
+  const days = bill && periodDays(bill.period_start, bill.period_end);
+  const swapThing = snap.things.find(row => row.id === swapId);
+  const swap = bill && days && swapThing && watts ? savings(swapThing, { kind: 'lower_watts', watts: Number(watts) }, days, allInRate(bill)) : null;
+
+  useEffect(() => {
+    let active = true;
+    if (bill) void repo.cutStatus(bill.id).then(value => { if (active) setDone(value); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [repo, bill?.id]);
+
+  async function write() {
+    setBusy(true);
+    const names = lines.map(line => line.thing_name);
+    try {
+      let reported: AnswerSide | undefined;
+      const proposed = await writeCuts(app.hybrid.router, names, await textOptions(names.join('\n')), source => { reported = source; });
+      const result = cutLines(snap.things, bill, currency, proposed);
+      const source = result.some(line => line.usedDraft) ? reported : 'builtin';
+      setDraft(proposed);
+      setSide(reported ?? null);
+      if (source && source !== 'unknown') app.telemetry.log('cut_write', { count: result.length, source });
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <section data-screen="S9" class="stack">
+      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
+      <h1 class="title">{t('cut_list_title')}</h1>
+      {!lines.length && <p>{t('cut_empty')}</p>}
+      {lines.length > 0 && <>
+        <p class="small">{t('estimate_notice')}</p>
+        <Button disabled={busy} onClick={() => void guarded(write)}>{t(busy ? 'common.reading' : 'write')}</Button>
+        {lines.map(line => (
+          <article key={line.id} class="stack card">
+            <h2>{line.thing_name}</h2>
+            {line.usedDraft && <SourceChip source={side} />}
+            <p>{line.text}</p>
+            <Button aria-pressed={done.includes(line.id)} onClick={async () => {
+              const next = await guarded(() => repo.toggleCut(bill!.id, line.id));
+              if (next) {
+                setDone(next);
+                if (next.includes(line.id)) app.telemetry.log('cut_done', { kind: 'one_hour_less' });
+              }
+            }}>{t(done.includes(line.id) ? 'cut_undone' : 'mark_done')}</Button>
+          </article>
+        ))}
+        <h2>{t('cut_lower_watts')}</h2>
+        <Field id="cut-thing" label={t('thing_name')}>
+          <select class="input" id="cut-thing" value={swapId} onChange={e => setSwapId(e.currentTarget.value)}>
+            <option value="">{t('hours_pick')}</option>
+            {snap.things.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+          </select>
+        </Field>
+        <Field id="swap-watts" label={t('replacement')}>
+          <input id="swap-watts" class="input" type="number" min="0.1" step="any" value={watts} onInput={e => setWatts(e.currentTarget.value)} />
+        </Field>
+        {swap?.cost && <p>{t('saving', { energy: t('energy_kwh', { kwh: energyNumber(swap.kwh) }), money: formatWholeCost(swap.cost, currency) })}</p>}
+      </>}
+    </section>
+  );
+}
