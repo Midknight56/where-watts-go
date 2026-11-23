@@ -48,5 +48,8 @@
       "text": "Kilowatt-hour",
       "why": "Quoted word for word from the U.S. Department of Energy page in docs/sources/SOURCES.md; a quote keeps its source words, so the dash stays."
     }
+  ],
+  "consentSheets": [
+    "WattsPhotoReview"
   ]
 }
