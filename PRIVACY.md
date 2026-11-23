@@ -22,7 +22,7 @@ App Check verifies that cloud requests come from the app.
 
 ## Delete your data
 
-Open **More**, then **Delete my data**. Type â€œDelete my dataâ€ to confirm. You can delete local data and, when sync is on, the data in your account.
+Open **More**, then **Delete my data**. Type "Delete my data" to confirm. You can delete local data and, when sync is on, the data in your account.
 Account deletion removes the guest account too. If deletion stops part way, the app resumes it when it next opens.
 
 ## Events
