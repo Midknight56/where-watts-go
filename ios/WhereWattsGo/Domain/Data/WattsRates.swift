@@ -30,7 +30,7 @@ extension AppModel {
   }
 
   /// Queues a schedule read. nil: the person pressed Not now on the send sheet, so nothing was queued.
-  func queueWattsRates(_ schedule: WattsRateSchedule) async -> Bool? {
+  func queueRates(_ schedule: WattsRateSchedule) async -> Bool? {
     let kind = WattsFeature.rates.rawValue
     guard wattsMayWrite(), wattsRatesInputBlock(schedule.text) == nil, let payload = WattsJSON.text(schedule),
           let prompt = wattsPrompt(.rates, vars: cloudRateBody(schedule: schedule.text)) else { return false }

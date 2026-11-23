@@ -224,7 +224,7 @@ struct WattsRateQueueTests {
     defer { fixture.cleanUp() }
     let app = fixture.makeApp(online: false)
     #expect(app.startTestWorkspace(name: "Studio"))
-    let queued = Task { await app.queueWattsRates(WattsRateSchedule(text: "Energy is 12 cents per kWh.", source: "Sample schedule")) }
+    let queued = Task { await app.queueRates(WattsRateSchedule(text: "Energy is 12 cents per kWh.", source: "Sample schedule")) }
     while WattsAsk.shared.request == nil { await Task.yield() }
     WattsAsk.shared.finish(false)
     #expect(await queued.value == nil)
@@ -239,7 +239,7 @@ struct WattsRateQueueTests {
     #expect(offline.startTestWorkspace(name: "Studio"))
     let text = "Energy is 12 cents per kWh."
     // The send sheet comes before the job is queued; the queued job never waits for it.
-    let queued = Task { await offline.queueWattsRates(WattsRateSchedule(text: text, source: "Sample schedule")) }
+    let queued = Task { await offline.queueRates(WattsRateSchedule(text: text, source: "Sample schedule")) }
     while WattsAsk.shared.request == nil { await Task.yield() }
     #expect(WattsAsk.shared.request?.feature == "f6_rates")
     #expect(WattsAsk.shared.request?.text.contains(text) == true)
