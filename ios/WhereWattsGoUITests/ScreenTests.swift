@@ -179,7 +179,7 @@ final class ScreenTests: XCTestCase {
     if skip.waitForExistence(timeout: 5) { skip.tap() }
     let name = app.textFields["setup.name"]
     XCTAssertTrue(name.waitForExistence(timeout: 5))
-    XCTAssertEqual(name.placeholderValue, "Studio")
+    XCTAssertEqual(name.placeholderValue, Self.nameHint)
     name.tap()
     name.typeText(String(repeating: "a", count: 61))
     app.buttons["setup.start"].tap()
@@ -219,5 +219,16 @@ final class ScreenTests: XCTestCase {
     XCTAssertTrue(answer.waitForExistence(timeout: 5), file: file, line: line)
     XCTAssertEqual(answer.label, "A short answer from the model.", file: file, line: line)
     checkScreenDates(app)
+  }
+
+  /// The setup name hint the app shows: the app's own workspace_name_hint when its domain words have one, else the
+  /// shell's setup.name_hint. Read from the repo's shared tables beside this file.
+  static var nameHint: String {
+    let tables = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().appending(path: "shared/tables")
+    func table(_ name: String) -> [String: String] {
+      (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: tables.appending(path: name)))) ?? [:]
+    }
+    return table("strings.domain.en.json")["workspace_name_hint"] ?? table("strings.en.json")["setup.name_hint"] ?? ""
   }
 }

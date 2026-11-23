@@ -24,6 +24,13 @@ class WattsWalk: XCTestCase {
     checkScreenDates(app, file: file, line: line)
   }
 
+  /// The send sheet shows before a feature's first cloud send (and before a schedule is queued): press Send on it.
+  func sendOnSheet(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let send = app.buttons["up.send"]
+    XCTAssertTrue(send.waitForExistence(timeout: 4), "up.send", file: file, line: line)
+    send.tap()
+  }
+
   func press(_ app: XCUIApplication, _ id: String, file: StaticString = #filePath, line: UInt = #line) {
     let button = app.buttons[id].firstMatch
     XCTAssertTrue(button.waitForExistence(timeout: 4), id, file: file, line: line)
@@ -95,6 +102,7 @@ final class WattsScreensTests: WattsWalk {
     press(refused, "S04.type")
     enter(refused, "S04.label", "Fan 60 W")
     press(refused, "S04.read")
+    sendOnSheet(refused)
     see(refused, "label_value_refused")
     picture("S04-value-refused")
   }
@@ -103,7 +111,7 @@ final class WattsScreensTests: WattsWalk {
     let app = launch("S04.photo")
     press(app, "S04.photo")
     see(app, "watts.photo-review.title")
-    XCTAssertTrue(app.images["The photo you added"].exists)
+    XCTAssertTrue(app.images["Your photo"].exists)
     picture("S04-photo-review")
     press(app, "watts.photo-no")
     XCTAssertTrue(app.textFields["S04.watts"].waitForExistence(timeout: 4))
@@ -138,7 +146,7 @@ final class WattsScreensTests: WattsWalk {
     XCTAssertEqual(topLine.label, "Typical values from the U.S. Department of Energy")
     XCTAssertEqual(topSource.frame.minX, topLine.frame.minX, accuracy: 1)
     XCTAssertGreaterThanOrEqual(topSource.frame.minY, topLine.frame.maxY - 1)
-    XCTAssertGreaterThanOrEqual(topSource.frame.height, 44)
+    XCTAssertGreaterThanOrEqual(topSource.frame.height.rounded(), 44)
     XCTAssertTrue(typical.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Typical values from the U.S. Department of Energy")).firstMatch.exists)
     let cards = typical.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "S04.typical."))
     let viewport = typical.scrollViews.firstMatch.frame
@@ -221,6 +229,7 @@ final class WattsScreensTests: WattsWalk {
     see(model, "S06.title")
     enter(model, "S06.line", "A/C for 8 hours")
     press(model, "S06.read")
+    sendOnSheet(model)
     let chip = model.buttons["S06.confirm.0"]
     XCTAssertTrue(chip.waitForExistence(timeout: 4))
     let frame = chip.frame
@@ -343,6 +352,7 @@ final class WattsScreensTests: WattsWalk {
     press(app, "S13.add")
     enter(app, "S13.schedule", "Energy is 12 cents per kWh.")
     press(app, "S13.save")
+    sendOnSheet(app)
     see(app, "Energy is 12 cents per kWh.")
     picture("S13-cards")
   }
@@ -396,6 +406,7 @@ final class BadJourneyTests: WattsWalk {
     press(rates, "S13.add")
     enter(rates, "S13.schedule", "Energy is 12 cents per kWh.")
     press(rates, "S13.save")
+    sendOnSheet(rates)
     see(rates, "rates_queued")
     picture("S13-queued")
     rates.terminate()

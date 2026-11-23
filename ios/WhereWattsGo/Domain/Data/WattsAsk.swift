@@ -7,10 +7,13 @@ import Observation
 final class WattsAsk {
   static let shared = WattsAsk()
   var request: AppModel.SendRequest?
+  /// The ask is for a job that waits in the queue: it may be answered offline, and nothing is logged until it sends.
+  private(set) var queued = false
   private var answer: CheckedContinuation<Bool, Never>?
 
-  func ask(_ request: AppModel.SendRequest) async -> Bool {
+  func ask(_ request: AppModel.SendRequest, queued: Bool = false) async -> Bool {
     answer?.resume(returning: false)
+    self.queued = queued
     self.request = request
     return await withCheckedContinuation { answer = $0 }
   }
@@ -36,7 +39,7 @@ extension AppModel {
   /// The queued job then runs without a sheet, so it never waits for a person in the background.
   func askBeforeQueue(_ request: SendRequest) async -> Bool {
     if consent.textFeatures.contains(request.feature) { return true }
-    guard await WattsAsk.shared.ask(request) else { return false }
+    guard await WattsAsk.shared.ask(request, queued: true) else { return false }
     consent.textFeatures.append(request.feature)
     return saveConsent()
   }

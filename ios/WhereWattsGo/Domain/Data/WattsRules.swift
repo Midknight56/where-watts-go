@@ -33,8 +33,11 @@ nonisolated struct WattsRules {
   }
 
   var currencies: [String] {
-    read(Currencies.self, at: shared.appending(path: "tables/currencies.json"))?.listed ?? []
+    read(Currencies.self, at: shared.appending(path: "tables/currencies.json"))?.listed ?? Self.webCurrencies
   }
+
+  /// The codes web's setup lists, used until a shared currencies table exists, so both pick from the same list.
+  static let webCurrencies = ["USD", "CAD", "JMD", "GBP", "EUR", "AUD", "NZD", "MXN", "BSD", "BBD", "TTD", "INR"]
 
   var defaultCurrency: String {
     let local = Locale.current.currency?.identifier
