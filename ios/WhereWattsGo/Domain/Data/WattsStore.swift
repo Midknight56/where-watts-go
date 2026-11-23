@@ -54,7 +54,9 @@ extension AppModel {
 
   @discardableResult
   func saveWattsBill(id: String, bill: BillFields, details: WattsBillPrivate) -> Bool {
-    guard wattsMayWrite(), let split = try? splitBill(wattsThings.map(\.use), bill: bill.use) else { return false }
+    // The split is worked out from the list on every screen, so the saved bill carries it as null (a derived field).
+    guard wattsMayWrite(), (try? splitBill(wattsThings.map(\.use), bill: bill.use)) != nil else { return false }
+    let split: BillSplit? = nil
     var local = details
     local.quotes = bill.quotes
     let save = billSyncRecord(id: id, bill: bill, split: split,
