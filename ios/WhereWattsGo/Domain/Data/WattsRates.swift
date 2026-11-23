@@ -56,7 +56,7 @@ extension AppModel {
     for card in cards {
       let id = cardId(source: source.source, topic: card.topic, quote: card.quote)
       let record = WattsRate(id: id, topic: card.topic, quote: card.quote, sourceName: source.source)
-      changes.append(("card", id, record))
+      changes.append(("cards", id, record))
     }
     changes.append(("applied_job", job.id, AppliedJob(id: job.id)))
     commit(changes)

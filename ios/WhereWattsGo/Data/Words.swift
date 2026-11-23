@@ -30,6 +30,21 @@ nonisolated enum S {
   }
 }
 
+/// The first run tour's words: the app's own `app.tour.N.title` and `app.tour.N.line` from its domain strings, else the
+/// shell's line, card by card. On card 2 `app.tour.2.line` stands for both model lines, and `app.tour.2.line_model` or
+/// `app.tour.2.line_none` win when given (web `S01Tour.tsx`, Android the tour screen).
+nonisolated enum Tour {
+  static func title(_ n: Int, in words: WordTable = S.table) -> String {
+    words.table["app.tour.\(n).title"] ?? words.text("tour.\(n).title")
+  }
+
+  static func line(_ n: Int, model: Bool, in words: WordTable = S.table) -> String {
+    guard n == 2 else { return words.table["app.tour.\(n).line"] ?? words.text("tour.\(n).line") }
+    let which = model ? "line_model" : "line_none"
+    return words.table["app.tour.2.\(which)"] ?? words.table["app.tour.2.line"] ?? words.text("tour.2.\(which)")
+  }
+}
+
 nonisolated enum AppInfo {
   static let sharedURL = Bundle.main.url(forResource: "shared", withExtension: nil) ?? Bundle.main.bundleURL.appending(path: "shared")
   private static let values = read(shared: sharedURL)
@@ -60,8 +75,11 @@ nonisolated enum AppInfo {
 
   static func isShell(shared: URL) -> Bool { isShell(shared: read(shared: shared)) }
 
+  /// Built from parts so the app rename step (scaffold_app and carry sed) leaves it alone.
+  static let shellId = ["com", "midknightltd", "hybrid" + "shell"].joined(separator: ".")
+
   static func isShell(shared: Settings) -> Bool {
-    shared.appId == "com.midknightltd.wherewattsgo"
+    shared.appId == shellId
   }
 
   static var name: String { (useShared ? values.name : nil) ?? S.t("app.name") }

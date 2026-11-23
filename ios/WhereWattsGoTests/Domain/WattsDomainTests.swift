@@ -7,10 +7,12 @@ import WhereWattsGoLogic
 
 @MainActor
 struct ThingStoreTests {
-  @Test(arguments: ["thing", "bill", "reading", "card"])
+  @Test(arguments: ["things", "bills", "readings", "cards"])
   func recordPathsReachTheWorkspaceJournal(_ kind: String) {
+    let rig = Rig()
+    defer { rig.fixture.cleanUp() }
     let id = "test-record"
-    #expect(AppModel.cloudPath(kind: kind, id: id) == "workspaces/\(AppModel.workspaceId)/\(kind)s/\(id)")
+    #expect(rig.app.cloudPath(kind: kind, id: id) == "workspaces/\(AppModel.workspaceId)/\(kind)/\(id)")
   }
 
   @Test func savesEditsAndDeletesAcrossReloadsAndJournalsEveryChange() async throws {
@@ -24,11 +26,13 @@ struct ThingStoreTests {
     for kind in ["thing", "bill", "reading"] {
       let sample = try #require(cases.first { $0["schema"] == .string("\(kind).schema.json") }?["record"])
       let id = try #require(sample["id"]?.stringValue)
+      let schemaKind = kind
+      let kind = "\(schemaKind)s"
       try app.store.put(json: sample, kind: kind, id: id)
       app.journalSync(put: [(kind, id)], remove: [])
       #expect(fixture.makeApp().store.records["\(kind)/\(id)"] == sample)
       var update = try #require(sample.objectValue)
-      let field = ["thing": "watts", "bill": "total_amount", "reading": "value"][kind]!
+      let field = ["thing": "watts", "bill": "total_amount", "reading": "value"][schemaKind]!
       update[field] = .number(900)
       try app.store.put(json: .object(update), kind: kind, id: id)
       app.journalSync(put: [(kind, id)], remove: [])
@@ -39,7 +43,7 @@ struct ThingStoreTests {
     await app.syncChain?.value
     let journal = try #require(app.syncJournal)
     let changes = try await journal.all().filter { $0.kind != "workspace" }
-    #expect(changes.map(\.kind) == ["thing", "thing", "thing", "bill", "bill", "bill", "reading", "reading", "reading"])
+    #expect(changes.map(\.kind) == ["things", "things", "things", "bills", "bills", "bills", "readings", "readings", "readings"])
     #expect(changes.filter { $0.after == nil }.count == 3)
   }
 }
@@ -52,7 +56,7 @@ struct PrivateFieldsTests {
     let privateFields = ["account_number", "customer_name", "service_address", "bill_text", "photo_local_id"]
     let sample = JSONValue.object(Dictionary(uniqueKeysWithValues: privateFields.map { ($0, .string("private")) }))
     for kind in ["bill", "thing", "reading"] {
-      let shaped = rig.app.cloudShape(kind: kind, sample)
+      let shaped = rig.app.cloudShape(path: "workspaces/\(AppModel.workspaceId)/\(kind)s/x", sample)
       for field in privateFields { #expect(shaped[field] == nil) }
     }
   }

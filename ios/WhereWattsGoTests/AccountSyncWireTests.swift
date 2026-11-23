@@ -186,3 +186,137 @@ struct AccountSyncWireTests {
     #expect(w.app.workspace == nil)
   }
 }
+
+/// DOMAIN-SYNC on iOS: the app's own rows sync from `collections.domain.json`, as on web and Android.
+@MainActor
+struct DomainWire {
+  let account = RecordingAccount()
+  let fixture = WorkspaceFixture()
+  let app: AppModel
+  var fake: FakeAccountRemote { account.inner }
+  static let ws = "users/uid-test/workspaces/\(AppModel.workspaceId)"
+
+  init(syncOn: Bool = true) throws {
+    app = fixture.makeApp(account: account, shared: try fixture.makeDomainShared())
+    if syncOn { app.setSync(true) }
+    #expect(app.startTestWorkspace(name: "Studio"))
+  }
+}
+
+@MainActor
+struct DomainSyncWireTests {
+  @Test func appRowsGoUpUnderTheirTablePathsWithDerivedNullAndNoDeviceOnlyField() async throws {
+    let w = try DomainWire()
+    defer { w.fixture.cleanUp() }
+    #expect(w.app.commit([("things", "abc_123", DomainRow.thing("abc_123", photo: "p1")),
+                          ("bills", "b1", DomainRow.bill("b1", total: 150, split: 61)),
+                          ("things/abc_123/revisions", "r1", DomainRow.thing("r1"))]))
+    await w.app.syncAccount()
+    let stored = w.fake.stored
+    let thing = try #require(stored["\(DomainWire.ws)/things/abc_123"])
+    #expect(thing["photo_local_id"] == nil)
+    #expect(stored["\(DomainWire.ws)/bills/b1"]?["split"] == .null)
+    #expect(stored["\(DomainWire.ws)/things/abc_123/revisions/r1"] != nil)
+    #expect(!w.account.ops.contains { $0.data?.serialized().contains("photo_local_id") == true })
+    #expect(w.app.store.records["things/abc_123"]?["photo_local_id"] == .string("p1"), "the phone keeps its own field")
+    #expect(w.app.store.records["bills/b1"]?["split"] == .number(61), "the phone keeps its worked out field")
+    #expect(w.app.syncWaiting == 0)
+  }
+
+  @Test func twoParentsMayUseTheSameChildId() async throws {
+    let w = try DomainWire()
+    defer { w.fixture.cleanUp() }
+    var other = DomainRow.thing("r1")
+    other.name = "Lamp"
+    #expect(w.app.commit([("things", "t1", DomainRow.thing("t1")), ("bills", "b1", DomainRow.bill("b1", total: 9)),
+                          ("things/t1/revisions", "r1", DomainRow.thing("r1")), ("bills/b1/revisions", "r1", other)]))
+    #expect(w.app.store.records["things/t1/revisions/r1"]?["name"] == .string("Kettle"))
+    #expect(w.app.store.records["bills/b1/revisions/r1"]?["name"] == .string("Lamp"))
+    await w.app.syncAccount()
+    #expect(w.fake.stored["\(DomainWire.ws)/things/t1/revisions/r1"]?["name"] == .string("Kettle"))
+    #expect(w.fake.stored["\(DomainWire.ws)/bills/b1/revisions/r1"]?["name"] == .string("Lamp"))
+  }
+
+  @Test func aBadTableStopsTheLoadAndNamesTheProblem() throws {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    for (table, word) in [(#"{"things":{"schema":"nope.schema.json"}}"#, "nope.schema.json"),
+                          (#"{"jobs":{"schema":"thing.schema.json"}}"#, "jobs"),
+                          (#"{"things":{"schema":"thing.schema.json","derived":["photo_local_id"]}}"#, "things")] {
+      let shared = try fixture.makeDomainShared(table: table)
+      let guards = try Schemas.load(shared: shared)
+      #expect(throws: (any Error).self, "\(table)") { try DomainFiles.syncTable(shared: shared, guards: guards) }
+      do { _ = try DomainFiles.syncTable(shared: shared, guards: guards) } catch {
+        #expect(error.localizedDescription.contains(word), "\(error.localizedDescription)")
+      }
+    }
+    let empty = try DomainFiles.syncTable(shared: Rig.sharedURL, guards: try Schemas.load(shared: Rig.sharedURL))
+    if AppInfo.isShell(shared: Rig.sharedURL) {
+      #expect(empty == .empty, "the shell's own empty table")
+    } else {
+      #expect(!empty.collections.isEmpty, "an app's own table")
+    }
+  }
+
+  /// "Use account version" on an app row: the cloud copy lands with the derived field worked out again by the app hook
+  /// and this phone's device only field kept. A cloud copy that holds a derived value is refused.
+  @Test func takingTheAccountCopyRefillsDerivedFieldsAndKeepsDeviceOnlyFields() async throws {
+    let w = try DomainWire()
+    defer { w.fixture.cleanUp() }
+    w.app.fillDerived = { _, record, _ in
+      guard case var .object(o) = record, let total = o["total"]?.numberValue else { return record }
+      o["split"] = .number(total / 2)
+      return .object(o)
+    }
+    #expect(w.app.commit([("bills", "b1", DomainRow.bill("b1", total: 100, photo: "p1"))]))
+    await w.app.syncAccount()
+    var cloud = DomainRow.bill("b1", total: 200, revision: 3).json
+    w.fake.put("\(DomainWire.ws)/bills/b1", cloud)
+    #expect(w.app.commit([("bills", "b1", DomainRow.bill("b1", total: 120, photo: "p1", revision: 2))]))
+    await w.app.syncAccount()
+    let conflict = try #require(w.app.syncConflicts.first)
+    #expect(conflict.path == "workspaces/\(AppModel.workspaceId)/bills/b1")
+
+    if case var .object(o) = cloud { o["split"] = .number(5); cloud = .object(o) }
+    w.fake.put("\(DomainWire.ws)/bills/b1", cloud)
+    #expect(await w.app.takeCloud(conflict) == false, "a cloud copy with a derived value is refused")
+
+    w.fake.put("\(DomainWire.ws)/bills/b1", DomainRow.bill("b1", total: 200, revision: 3).json)
+    #expect(await w.app.takeCloud(conflict))
+    let bill = try #require(w.app.store.records["bills/b1"])
+    #expect(bill["total"] == .number(200))
+    #expect(bill["split"] == .number(100))
+    #expect(bill["photo_local_id"] == .string("p1"))
+  }
+
+  /// Using the account's workspace after a Google link brings its whole tree: app rows and nested rows, derived fields
+  /// filled again, and any cloud row the table refuses left out.
+  @Test func usingTheAccountWorkspaceBringsItsAppRows() async throws {
+    let w = try DomainWire(syncOn: false)
+    defer { w.fixture.cleanUp() }
+    w.app.fillDerived = { _, record, _ in
+      guard case var .object(o) = record else { return record }
+      o["split"] = .number(7)
+      return .object(o)
+    }
+    let ws = "workspaces/\(AppModel.workspaceId)"
+    let linker = WorkspaceLinker()
+    linker.answer = .inUse(LinkHandle("test-credential"))
+    linker.accountWorkspace = try #require(w.app.store.records["workspace/\(AppModel.workspaceId)"])
+    linker.accountRows = [
+      "\(ws)/things/t1": DomainRow.thing("t1").json,
+      "\(ws)/things/t1/revisions/r1": DomainRow.thing("r1").json,
+      "\(ws)/bills/b1": DomainRow.bill("b1", total: 9).json,
+      "\(ws)/bills/b2": DomainRow.bill("b2", total: 9, split: 3).json,
+      "\(ws)/things/t2": DomainRow.thing("t2", photo: "p").json,
+      "\(ws)/notes/n1": DomainRow.thing("n1").json,
+    ]
+    w.app.linker = linker
+    #expect(w.app.commit([("things", "old", DomainRow.thing("old"))]))
+    _ = await w.app.linkGoogle()
+    try #require(await w.app.useAccountWorkspace())
+    let keys = w.app.store.records.keys.filter { !$0.hasPrefix("workspace/") }.sorted()
+    #expect(keys == ["bills/b1", "things/t1", "things/t1/revisions/r1"], "\(keys)")
+    #expect(w.app.store.records["bills/b1"]?["split"] == .number(7))
+  }
+}

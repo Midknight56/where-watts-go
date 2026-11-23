@@ -96,6 +96,27 @@ final class FirebaseGoogleLinker: GoogleLinker {
     }
   }
 
+  func readAppRows(workspacePath: String, table: SyncTable) async -> [String: JSONValue]? {
+    guard let uid = Auth.auth().currentUser?.uid else { return nil }
+    let remote = FirestoreAccountRemote()
+    let base = "users/\(uid)"
+    var out: [String: JSONValue] = [:]
+    do {
+      for top in table.top {
+        for doc in try await remote.documents("\(base)/\(workspacePath)/\(top)") {
+          let path = "\(workspacePath)/\(top)/\(doc.id)"
+          out[path] = doc.data
+          for child in table.children(of: top) {
+            for row in try await remote.documents("\(base)/\(path)/\(child)") { out["\(path)/\(child)/\(row.id)"] = row.data }
+          }
+        }
+      }
+    } catch {
+      return nil
+    }
+    return out
+  }
+
   private static func topController() -> UIViewController? {
     let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
     var top = scene?.keyWindow?.rootViewController

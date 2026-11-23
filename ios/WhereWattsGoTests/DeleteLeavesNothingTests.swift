@@ -41,4 +41,22 @@ struct DeleteLeavesNothingTests {
     try #require(r.app.keepOlder(copy) != nil)
     #expect(r.app.deleteScopeWords().contains("2 older workspaces kept on this device."), "\(r.app.deleteScopeWords())")
   }
+
+  /// DOMAIN-SYNC: Delete my data takes every app row from the account, nested rows before their parents, then the phone.
+  @Test func deleteMyDataTakesEveryAppRowNestedRowsFirst() async throws {
+    let w = try DomainWire()
+    defer { w.fixture.cleanUp() }
+    #expect(w.app.commit([("things", "t1", DomainRow.thing("t1")), ("things/t1/revisions", "r1", DomainRow.thing("r1")),
+                          ("bills", "b1", DomainRow.bill("b1", total: 9))]))
+    await w.app.syncAccount()
+    #expect(w.fake.stored["\(DomainWire.ws)/things/t1/revisions/r1"] != nil)
+    #expect(await w.app.deleteMyData())
+    let log = w.fake.log
+    let nested = try #require(log.firstIndex(of: "delete \(DomainWire.ws)/things/t1/revisions/r1"))
+    let parent = try #require(log.firstIndex(of: "delete \(DomainWire.ws)/things/t1"))
+    #expect(nested < parent)
+    #expect(log.contains("delete \(DomainWire.ws)/bills/b1"))
+    #expect(w.fake.stored.keys.filter { $0.contains("/workspaces/") }.isEmpty)
+    #expect(w.app.store.records.isEmpty)
+  }
 }

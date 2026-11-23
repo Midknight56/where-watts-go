@@ -1,4 +1,5 @@
 import Foundation
+import HybridKit
 
 nonisolated enum DomainFiles {
   enum LoadError: LocalizedError {
@@ -35,6 +36,27 @@ nonisolated enum DomainFiles {
       throw LoadError.duplicate(key: key, file: url.lastPathComponent)
     }
     return shell.merging(domain) { shell, _ in shell }
+  }
+
+  /// The app's collections table (`tables/collections.domain.json`) and device only fields (`tables/device_only.json`),
+  /// as web and Android check them, plus every named schema loaded. Missing files act like the shell's `{}` and `[]`.
+  static func syncTable(shared: URL, guards: [String: SchemaGuard]) throws -> SyncTable {
+    let tableURL = shared.appending(path: "tables/collections.domain.json")
+    let table = try read(tableURL, decode: JSONValue.init(data:)) ?? .object([:])
+    let fields = try read(shared.appending(path: "tables/device_only.json"), decode: JSONValue.init(data:)) ?? .array([])
+    let checked: SyncTable
+    do {
+      checked = try SyncTable(table: table, deviceOnly: fields)
+    } catch {
+      throw LoadError.invalid(file: tableURL.lastPathComponent, reason: error.localizedDescription)
+    }
+    for name in checked.collections.keys.sorted() {
+      let schema = checked.collections[name]!.schema
+      guard guards[URL(fileURLWithPath: schema).lastPathComponent] != nil else {
+        throw LoadError.invalid(file: tableURL.lastPathComponent, reason: "\(name): missing schema \(schema)")  // words-ok: a launch error for logs
+      }
+    }
+    return checked
   }
 
   static func loadForLaunch<Value>(_ load: () throws -> Value) -> Value {
