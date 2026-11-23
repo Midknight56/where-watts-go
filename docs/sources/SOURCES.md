@@ -1,4 +1,4 @@
-# Sources read by the lane on 22 Nov 2026 (copy the quotes word for word; do not change them)
+# Sources read on 22 Nov 2026 (copy the quotes word for word; do not change them)
 
 ## Method (shared/rules/method.json)
 
@@ -17,7 +17,7 @@ Quotes:
 ## Duty table (shared/rules/duty.json)
 
 Only the refrigerator row has a source: 33 percent, from the last quote above. Every other row (freezer, A/C,
-water heater) has default 100, source null and the note "runs part of the time?" until a lane reads a source.
+water heater) has default 100, source null and the note "runs part of the time?" until a source is read.
 
 ## Typical values (shared/rules/typical.json), read 22 Nov 2026
 

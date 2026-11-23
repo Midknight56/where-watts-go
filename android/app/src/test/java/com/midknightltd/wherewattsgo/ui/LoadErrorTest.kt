@@ -26,8 +26,8 @@ import kotlin.test.assertTrue
 
 /**
  * A saved workspace that cannot be read: the app opens on Home with "Your saved work on this device could not be read. Nothing was changed."
- * and "Try again", never the tour or setup (which would make a second workspace), and writes nothing (lane B's
- * Signed First fix, same sentence shape).
+ * and "Try again", never the tour or setup (which would make a second workspace), and writes nothing (the same fix and
+ * sentence shape as Signed First).
  */
 @RunWith(RobolectricTestRunner::class)
 class LoadErrorTest {
