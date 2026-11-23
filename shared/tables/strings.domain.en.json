@@ -169,5 +169,11 @@
   "up.feature_f5_meter": "Meter photo",
   "up.feature_f6_rates": "Rate schedule",
   "up.feature_f7_cuts": "Cut list",
-  "up.feature_f8_note": "Note to provider"
+  "up.feature_f8_note": "Note to provider",
+  "delete_record": "Delete",
+  "writing": "Writing",
+  "photo_take": "Take a photo",
+  "photo_pick": "Choose a photo",
+  "photo_added": "Your photo",
+  "photo_error": "Could not read the photo. Type it instead."
 }
