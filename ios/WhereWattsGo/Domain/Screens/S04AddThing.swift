@@ -54,14 +54,14 @@ struct WattsAddThing: View {
       }
     }
     .sheet(item: $review) { preview in
-      WattsPhotoReview(purpose: .label, bytes: preview.bytes) { yes in
+      WattsPhotoReview(purpose: .label, bytes: preview.bytes, answer: { yes in
         review = nil
         entry = .type
         if yes {
           photo = preview.bytes
           Task { await readPhoto(preview.bytes) }
         }
-      }
+      })
     }
   }
 

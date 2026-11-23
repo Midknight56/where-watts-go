@@ -45,14 +45,14 @@ struct WattsMeter: View {
       }
     }
     .sheet(item: $review) { preview in
-      WattsPhotoReview(purpose: .meter, bytes: preview.bytes) { yes in
+      WattsPhotoReview(purpose: .meter, bytes: preview.bytes, answer: { yes in
         review = nil
         start()
         if yes {
           photo = preview.bytes
-          Task { await read(preview.bytes) }
+          Task { await readMeterPhoto(preview.bytes) }
         }
-      }
+      })
     }
     .confirmationDialog(S.t("common.delete"), isPresented: $confirmDelete, titleVisibility: .visible) {
       Button(S.t("common.delete"), role: .destructive) {
@@ -95,7 +95,7 @@ struct WattsMeter: View {
     confirmedValue = nil
   }
 
-  private func read(_ bytes: Data) async {
+  private func readMeterPhoto(_ bytes: Data) async {
     busy = true
     defer { busy = false }
     guard let answer = await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes, approved: true) else {
