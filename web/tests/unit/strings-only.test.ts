@@ -48,7 +48,7 @@ describe('user facing words live in strings.en.json', () => {
 
 describe('every key the web code asks for exists', () => {
   it('t("...") keys, the country names are all in strings.en.json', async () => {
-    const strings = (await import('../../../shared/tables/strings.en.json')).default as Record<string, string>;
+    const strings = { ...(await import('../../../shared/tables/strings.en.json')).default, ...(await import('../../../shared/tables/strings.domain.en.json')).default } as Record<string, string>;
     const regions = (await import('../../../shared/rules/cloud-regions.json')).default as { codes: string[] };
     const missing: string[] = [];
     const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
