@@ -44,6 +44,8 @@ targets:
       configs:
         Debug:
           APP_ATTEST_ENVIRONMENT: development
+          # The testing product is built but not linked by the dependency below; only a debug build links its object.
+          OTHER_LDFLAGS: ["$(inherited)", "$(BUILT_PRODUCTS_DIR)/HybridKitTesting.o"]
         # A release app is stripped: the debug map (object file paths, the empty test module's names) goes to the dSYM.
         Release:
           APP_ATTEST_ENVIRONMENT: production
@@ -57,9 +59,11 @@ targets:
         product: HybridKit
       - package: HybridKit
         product: HybridKitFirebase
-      # Only debug code imports the testing product (inside #if DEBUG); a release build has no scripted model.
+      # Only debug code imports the testing product (inside #if DEBUG). It is built here but not linked: a linked
+      # package object keeps its type names even when dead code is stripped, so a release build would carry them.
       - package: HybridKit
         product: HybridKitTesting
+        link: false
       - package: WhereWattsGoLogic
       - package: GoogleSignIn
         product: GoogleSignIn
