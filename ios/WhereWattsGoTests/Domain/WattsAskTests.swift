@@ -43,4 +43,12 @@ struct WattsAskTests {
     #expect(WattsAsk.shared.request == nil)
     #expect(app.consent.textFeatures.isEmpty)
   }
+
+  @Test func everyWattsFeatureIsRegisteredForEvents() {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = fixture.makeApp()
+    #expect(app.ai.featureIds == Set(WattsFeature.allCases.map(\.rawValue)))
+    #expect(app.ai.featureIds.contains("f7_cuts"))
+  }
 }

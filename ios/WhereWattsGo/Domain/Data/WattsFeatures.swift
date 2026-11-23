@@ -5,7 +5,7 @@ import WhereWattsGoLogic
 import HybridKitTesting
 #endif
 
-nonisolated enum WattsFeature: String, Sendable {
+nonisolated enum WattsFeature: String, CaseIterable, Sendable {
   case labelPhoto = "f1_label_text"
   case label = "f2_label"
   case hours = "f3_hours"

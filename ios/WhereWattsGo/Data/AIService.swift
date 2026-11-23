@@ -43,6 +43,11 @@ final class AIService {
     router = HybridRouter(backend: backend, signal: flags, cloudSwitch: flags, ledger: ledger)
   }
 
+  /// The app's feature ids. An event's "feature" value may name one of these (or model_test). An app registers its ids
+  /// at launch; an id registered later counts from then on.
+  private(set) var featureIds: Set<String> = []
+  func register(features ids: [String]) { featureIds.formUnion(ids) }
+
   var gate: ModelGate { router.gate }
 
   var modelNames: [String] {

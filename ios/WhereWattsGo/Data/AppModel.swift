@@ -146,6 +146,8 @@ final class AppModel {
                                 schemas: Self.syncSchemas(guards), signal: flags, syncOn: { [syncFlag] in syncFlag.isOn })
     }
     reload()
+    // Events may name these features (rule kind "feature").
+    ai.register(features: WattsFeature.allCases.map(\.rawValue))
     // Loads the jobs, then applies a result saved before the app died (row R09), signal or not. Once only: appliedJobs.
     Task {
       await registerWattsRates()
@@ -296,10 +298,12 @@ final class AppModel {
   }
 
   func log(_ name: String, _ params: [String: TelemetryValue] = [:]) {
-    guard events.allows(name, params) else {
-      // A refused event sends nothing. A debug build notes it here.
+    if let reason = events.refusal(name, params, features: ai.featureIds) {
+      // A refused event sends nothing. A debug build notes why here.
       #if DEBUG
-      os_log("event refused: %{public}@", name)
+      os_log("event refused: %{public}@", reason)
+      #else
+      _ = reason
       #endif
       return
     }
@@ -332,17 +336,31 @@ struct EventTable {
   /// The name is in the table.
   func knows(_ name: String) -> Bool { table[name] != nil }
 
-  func allows(_ name: String, _ params: [String: TelemetryValue]) -> Bool {
-    guard let spec = table[name] else { return false }
-    for (key, value) in params {
-      guard let rule = spec[key] else { return false }
+  /// Why an event is refused, or nil when it may be logged. A "feature" rule takes one of the app's registered feature
+  /// ids (`features`) or model_test; an "int" rule takes a whole number; a list takes one of its words.
+  func refusal(_ name: String, _ params: [String: TelemetryValue], features: Set<String> = []) -> String? {
+    guard let spec = table[name] else { return "\"\(name)\" is not an event" }
+    for (key, value) in params.sorted(by: { $0.key < $1.key }) {
+      let field = "\"\(name).\(key)\""
+      guard let rule = spec[key] else { return "\(field) is not a value of this event" } // words-ok: debug log only
       switch (rule, value) {
-      case let (allowed as [String], .word(w)): if !allowed.contains(w) { return false }
-      case let (kind as String, .number): if kind != "int" { return false }
-      case let (kind as String, .word(w)): if kind == "int" || w.isEmpty { return false }
-      default: return false
+      case let (allowed as [String], .word(w)):
+        if !allowed.contains(w) { return "\(field) must be one of \(allowed.joined(separator: ", "))" }
+      case let (kind as String, .number) where kind == "int":
+        continue
+      case let (kind as String, .word(w)) where kind == "feature":
+        if w != Self.builtInFeature && !features.contains(w) { return "\(field) must be a registered feature" } // words-ok: debug log only
+      default:
+        return "\(field) has the wrong kind of value" // words-ok: debug log only
       }
     }
-    return true
+    return nil
+  }
+
+  /// The model check's feature name, allowed in every app.
+  static let builtInFeature = "model_test"
+
+  func allows(_ name: String, _ params: [String: TelemetryValue], features: Set<String> = []) -> Bool {
+    refusal(name, params, features: features) == nil
   }
 }

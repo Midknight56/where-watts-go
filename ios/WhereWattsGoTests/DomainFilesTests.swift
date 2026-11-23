@@ -88,6 +88,38 @@ struct DomainFilesTests {
     try #require(Schemas.load(shared: shared)["workspace.schema.json"]).schema
   }
 
+  /// A "feature" value is one of the app's registered feature ids or model_test; anything else is refused, with its reason.
+  @Test func aFeatureValueTakesARegisteredIdOrModelTest() throws {
+    try withShared { shared in
+      try write(#"{"wait_cloud_shown":{"feature":"feature"}}"#, to: "tables/events.json", in: shared)
+      let events = try EventTable(url: shared.appending(path: "tables/events.json"))
+      let features: Set = ["f7_cuts"]
+      #expect(events.allows("wait_cloud_shown", ["feature": .word("f7_cuts")], features: features))
+      #expect(events.allows("wait_cloud_shown", ["feature": .word("model_test")], features: features))
+      #expect(!events.allows("wait_cloud_shown", ["feature": .word("f9_none")], features: features))
+      #expect(events.refusal("wait_cloud_shown", ["feature": .word("f9_none")], features: features)
+        == #""wait_cloud_shown.feature" must be a registered feature"#)
+      #expect(!events.allows("wait_cloud_shown", ["feature": .word("Words someone typed")], features: features))
+      #expect(!events.allows("wait_cloud_shown", ["feature": .number(3)], features: features))
+    }
+  }
+
+  /// The app's own events table reads the live feature list: a feature registered after launch is accepted.
+  @Test func aFeatureRegisteredAfterLaunchIsAccepted() {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = fixture.makeApp()
+    let logged = { app.telemetry.ring.filter { $0.name == "wait_cloud_shown" }.count }
+    app.log("wait_cloud_shown", ["feature": .word("f8_late")])
+    #expect(logged() == 0)
+    app.ai.register(features: ["f8_late"])
+    #expect(app.ai.featureIds.contains("f8_late"))
+    app.log("wait_cloud_shown", ["feature": .word("f8_late")])
+    #expect(logged() == 1)
+    app.log("wait_cloud_shown", ["feature": .word("model_test")])
+    #expect(logged() == 2)
+  }
+
   private func withShared(_ run: (URL) throws -> Void) throws {
     let shared = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: shared) }
