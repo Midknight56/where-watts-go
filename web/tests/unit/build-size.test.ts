@@ -46,7 +46,25 @@ describe('release build has no model trace', () => {
   });
 });
 
-it('does not ship a feature prompt with the empty registry', async () => {
-  const { features } = await import('../../src/ai/features');
-  expect(Object.keys(features)).toEqual([]);
+describe('T10 one copy of each prompt', () => {
+  // The first line of every prompt file is found only in shared/prompts and the build output, and the built copy
+  // carries the source text whole. With an empty feature registry (the shell) no prompt is read, so none ships.
+  const PROMPTS = fileURLToPath(new URL('../../../shared/prompts/', import.meta.url));
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]));
+  const files = existsSync(PROMPTS) ? readdirSync(PROMPTS).filter((f) => f.endsWith('.txt')) : [];
+  const used = files.filter((f) => walk(join(WEB, 'src')).some((x) => readFileSync(x, 'utf8').includes(`shared/prompts/${f}`)));
+  it('no web source holds a prompt\'s first line; it is read from shared/prompts', () => {
+    const src = walk(join(WEB, 'src')).map((f) => readFileSync(f, 'utf8'));
+    const hits = files.filter((f) => { const first = readFileSync(join(PROMPTS, f), 'utf8').split('\n')[0]!.trim(); return first !== '' && src.some((s) => s.includes(first)); });
+    expect(hits).toEqual([]);
+  });
+  it('the built app carries each prompt it reads whole, and no prompt it does not read', () => {
+    const js = walk(join(OUT, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n');
+    const shipped = (f: string) => {
+      const text = readFileSync(join(PROMPTS, f), 'utf8');
+      return js.includes(JSON.stringify(text).slice(1, -1)) || js.includes(text.replace(/`/g, '\\`'));
+    };
+    expect(used.filter((f) => !shipped(f))).toEqual([]);
+    expect(files.filter((f) => !used.includes(f) && shipped(f))).toEqual([]);
+  });
 });
