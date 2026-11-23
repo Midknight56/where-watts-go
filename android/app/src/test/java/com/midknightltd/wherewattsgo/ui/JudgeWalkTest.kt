@@ -71,11 +71,11 @@ internal fun ComposeContentTestRule.judgeFill(label: String, value: String) {
 }
 
 internal fun ComposeContentTestRule.startJudgeWorkspace() {
-    onNodeWithText("Welcome to Where Watts Go").assertIsDisplayed()
+    onNodeWithText("See where your power goes").assertIsDisplayed()
     judgeTap("Next")
-    onNodeWithText("No signal? Keep working.").assertIsDisplayed()
+    onNodeWithText("Works with no signal").assertIsDisplayed()
     judgeTap("Next")
-    onNodeWithText("You choose what leaves.").assertIsDisplayed()
+    onNodeWithText("You choose what syncs").assertIsDisplayed()
     judgeTap("Start")
     onNodeWithText("MONEY").performScrollTo().assertIsDisplayed()
     onNodeWithText("USD").performScrollTo().assertIsDisplayed()

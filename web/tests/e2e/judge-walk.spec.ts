@@ -64,11 +64,12 @@ async function openWalk(page: Page, device: 'available' | 'no_api') {
 
 async function takeTour(page: Page) {
   const { button, heading } = controls(page);
-  await expect(heading('Welcome to Where Watts Go')).toBeVisible();
+  await expect(heading('See where your power goes')).toBeVisible();
+  await expect(page.getByText('See what each thing in your home costs on your power bill.')).toBeVisible();
   await button('Next').click();
-  await expect(heading('No signal? Keep working.')).toBeVisible();
+  await expect(heading('Works with no signal')).toBeVisible();
   await button('Next').click();
-  await expect(heading('You choose what leaves.')).toBeVisible();
+  await expect(heading('You choose what syncs')).toBeVisible();
 }
 
 async function setUpHome(page: Page) {
