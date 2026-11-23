@@ -27,6 +27,12 @@ internal fun SplitSummary(split: BillSplit, currency: String) {
         }
         if (split.unexplained != null) drawLine(palette.secondText, Offset(x, center.y), Offset(size.width, center.y), 6.dp.toPx())
     }
+    split.slices.maxByOrNull { it.kwh }?.let { largest ->
+        val cost = largest.cost
+        if (cost != null && split.state != "over") {
+            WattsText(D("thing_bill_share", "thing" to largest.name, "share" to formatBillShare(cost, currency)), bold = true)
+        }
+    }
     splitLine(split)?.let { WattsText(it, bold = true) }
     if (split.billed != null) WattsText(D("estimate_notice"))
     if (split.state == "over") WattsText(D("label_maximum"))

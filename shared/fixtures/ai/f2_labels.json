@@ -1,6 +1,32 @@
 {
   "cases": [
     {
+      "name": "air conditioner",
+      "text": "A/C rated input 1,350 W",
+      "answer": {
+        "watts": {
+          "value": 1350,
+          "quote": "1,350 W"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "expect": {
+        "facts": {
+          "watts": {
+            "value": 1350,
+            "quote": "1,350 W"
+          },
+          "volts": null,
+          "amps": null,
+          "kwh_per_year": null
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
       "name": "heater",
       "text": "Heating coil 1,350 W",
       "answer": {
