@@ -1,3 +1,5 @@
+import Foundation
+import HybridKit
 import Testing
 @testable import WhereWattsGo
 
@@ -101,5 +103,34 @@ struct OwnerSwitchTests {
     #expect(app.workspace?.name == "Before sign in")
     let path = "users/uid-test/workspaces/\(AppModel.workspaceId)"
     #expect(account.inner.stored[path]?["name"] == .string("Before sign in"))
+  }
+
+  /// DOMAIN-SYNC: each owner keeps its own app rows and its own waiting edits of them.
+  @Test func appRowsAndTheirWaitingEditsStayWithTheirOwner() async throws {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let account = RecordingAccount()
+    let app = fixture.makeApp(account: account, shared: try fixture.makeDomainShared())
+    app.setSync(true)
+    await app.syncAccount()
+    try #require(app.startTestWorkspace(name: "First owner's studio"))
+    await app.syncAccount()
+    account.inner.set(online: false)
+    #expect(app.commit([("things", "t1", DomainRow.thing("t1")), ("things/t1/revisions", "r1", DomainRow.thing("r1"))]))
+    #expect(app.syncWaiting == 2)
+
+    account.inner.set(online: true)
+    account.inner.set(signIn: .signedIn(uid: "uid-b"))
+    await app.syncAccount()
+    #expect(app.store.records["things/t1"] == nil)
+    #expect(app.syncWaiting == 0)
+    #expect(!account.inner.stored.keys.contains { $0.hasPrefix("users/uid-b/") })
+
+    account.inner.set(signIn: .signedIn(uid: "uid-test"))
+    await app.syncAccount()
+    #expect(app.store.records["things/t1/revisions/r1"] != nil)
+    let ws = "users/uid-test/workspaces/\(AppModel.workspaceId)"
+    #expect(account.inner.stored["\(ws)/things/t1"] != nil)
+    #expect(account.inner.stored["\(ws)/things/t1/revisions/r1"] != nil)
   }
 }

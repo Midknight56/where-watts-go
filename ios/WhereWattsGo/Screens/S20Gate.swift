@@ -19,16 +19,16 @@ struct GateScreen: View {
       CardBox {
         VStack(alignment: .leading, spacing: T.pad) {
           HStack {
-            Image(systemName: app.gateState == .ready ? T.icon.ready : T.icon.notReady).font(T.glyph.status).foregroundStyle(app.gateState == .ready ? T.p.deviceChip : T.p.waiting)
+            Image(systemName: app.gateState == .ready ? T.icon.ready : T.icon.notReady).font(T.glyph.status).foregroundStyle(app.gateState == .ready ? T.p.text : T.p.secondText)
             Text(ModelGate.defaultSentence(app.gateState)).font(T.bodyBold).foregroundStyle(T.p.text)
           }
-          if let p = app.modelDownloadPercent { Text(S.t("gate.bar", ["pct": p])).font(T.moneySmall).foregroundStyle(T.p.waiting) }
+          if let p = app.modelDownloadPercent { Text(S.t("gate.bar", ["pct": p])).font(T.moneySmall).foregroundStyle(T.p.secondText) }
         }
       }
       if ModelGate.canOpenSettings(app.gateState) {
         Button(S.t("gate.settings")) { if let u = URL(string: "App-prefs:") ?? URL(string: UIApplication.openSettingsURLString) { openURL(u) } }.buttonStyle(.sandbag)
       }
-      Button(S.t("gate.check")) { app.refreshGate() }.buttonStyle(.sandbagSecond)
+      Button(S.t("gate.check")) { Task { await app.refreshGate() } }.buttonStyle(.sandbagSecond)
       SectionTitle(S.t("gate.try"))
       MainButton(title: S.t("gate.try"), id: "gate.try", why: app.gateState == .ready ? nil : ModelGate.defaultSentence(app.gateState),
                  busy: busy ? S.t("common.reading") : nil) { tryIt() }
@@ -46,7 +46,7 @@ struct GateScreen: View {
         }
       }
     }
-    .onAppear { app.refreshGate(); app.log("model_state", ["platform": .word("ios"), "state": .word(app.gateState == .ready ? "available" : "unavailable")]) }
+    .task { await app.refreshGate(); app.log("model_state", ["platform": .word("ios"), "state": .word(app.gateState == .ready ? "available" : "unavailable")]) }
   }
 
   private func tryIt() {
