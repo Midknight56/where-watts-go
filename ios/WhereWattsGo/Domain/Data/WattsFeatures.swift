@@ -102,6 +102,15 @@ extension AppModel {
     return try? result.get().value
   }
 
+  /// The exact text a feature sends: its prompt filled with the values, then its answer schema.
+  func wattsPrompt(_ feature: WattsFeature, vars: [String: String]) -> String? {
+    guard let schema = guards[feature.schema],
+          let template = try? String(contentsOf: shared.appending(path: "prompts/\(feature.prompt).txt"), encoding: .utf8) else {
+      return nil
+    }
+    return Sentences.fill(template, vars) + "\n\n" + schema.schema.serialized()
+  }
+
   /// One feature's spec with no cloud models yet. Callers write `wattsSpec(.cuts)` so the wiring gate sees the feature.
   nonisolated static func wattsSpec(_ feature: WattsFeature) -> FeatureSpec {
     FeatureSpec(id: feature.rawValue, mode: feature.mode, cloudModels: [],
@@ -110,13 +119,11 @@ extension AppModel {
 
   func wattsAnswer<Value: Decodable & Sendable>(_ spec: FeatureSpec, _ type: Value.Type,
                                                 vars: [String: String] = [:], files: [FilePart] = [],
-                                                model: String? = nil) async -> Result<WattsModelAnswer<Value>, HybridError> {
+                                                model: String? = nil, approved: Bool = false) async -> Result<WattsModelAnswer<Value>, HybridError> {
     guard !accountSwitching, !deletingData, let feature = WattsFeature(rawValue: spec.id),
-          let schema = guards[feature.schema],
-          let template = try? String(contentsOf: shared.appending(path: "prompts/\(feature.prompt).txt"), encoding: .utf8) else {
+          let schema = guards[feature.schema], let prompt = wattsPrompt(feature, vars: vars) else {
       return .failure(HybridError(.badRequest))
     }
-    let prompt = Sentences.fill(template, vars) + "\n\n" + schema.schema.serialized()
     let canSend = feature.mode != .onlyOnDevice && wattsCloudBlock(vars.values.joined(separator: "\n")) == nil
     let models = canSend ? model.map { [$0] } ?? config.modelList(ModelLists.lightKey) : []
     var spec = spec
@@ -124,8 +131,11 @@ extension AppModel {
     if case let .success(route) = ai.router.plan(spec), let name = route.cloudModel {
       let shown = files.isEmpty ? prompt : S.t("up.exact_picture")
       let request = SendRequest(feature: feature.rawValue, title: feature.title, modelName: name, text: shown)
-      // Not now keeps the work on the phone: no cloud models, so the router uses the device or the caller's fallback.
-      if await !askBeforeCloud(request, hasFiles: !files.isEmpty) { spec.cloudModels = [] }
+      // A queued job was asked before it was queued: it only logs the send, once. Not now keeps the work on the phone:
+      // no cloud models, so the router uses the device or the caller's fallback.
+      let yes = approved ? alreadyLogged(request) || recordSend(request)
+        : await askBeforeCloud(request, hasFiles: !files.isEmpty)
+      if !yes { spec.cloudModels = [] }
     }
     if case let .success(route) = ai.router.plan(spec) {
       #if DEBUG

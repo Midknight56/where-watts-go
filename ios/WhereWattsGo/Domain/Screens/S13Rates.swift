@@ -72,12 +72,15 @@ struct WattsRates: View {
     busy = true
     defer { busy = false }
     let payload = WattsRateSchedule(text: text, source: source.isEmpty ? S.t("rate_source") : source)
-    if await app.queueWattsRates(payload) {
+    switch await app.queueWattsRates(payload) {
+    case true?:
       add = false
       warning = nil
       schedule = ""
       source = ""
-    } else { warning = "rate_failed" }
+    case false?: warning = "rate_failed"
+    case nil: warning = nil
+    }
   }
 
   private func importSchedule(_ url: URL) {

@@ -219,13 +219,33 @@ struct NoteSlotsTests {
 
 @MainActor
 struct WattsRateQueueTests {
+  @Test func notNowOnTheScheduleSheetQueuesNothing() async {
+    let fixture = WorkspaceFixture()
+    defer { fixture.cleanUp() }
+    let app = fixture.makeApp(online: false)
+    #expect(app.startTestWorkspace(name: "Studio"))
+    let queued = Task { await app.queueWattsRates(WattsRateSchedule(text: "Energy is 12 cents per kWh.", source: "Sample schedule")) }
+    while WattsAsk.shared.request == nil { await Task.yield() }
+    WattsAsk.shared.finish(false)
+    #expect(await queued.value == nil)
+    #expect(app.jobs.isEmpty)
+    #expect(app.consent.textFeatures.isEmpty)
+  }
+
   @Test func anOfflineScheduleSurvivesReloadAndKeepsOnlyExactQuotes() async throws {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let offline = fixture.makeApp(online: false)
     #expect(offline.startTestWorkspace(name: "Studio"))
     let text = "Energy is 12 cents per kWh."
-    #expect(await offline.queueWattsRates(WattsRateSchedule(text: text, source: "Sample schedule")))
+    // The send sheet comes before the job is queued; the queued job never waits for it.
+    let queued = Task { await offline.queueWattsRates(WattsRateSchedule(text: text, source: "Sample schedule")) }
+    while WattsAsk.shared.request == nil { await Task.yield() }
+    #expect(WattsAsk.shared.request?.feature == "f6_rates")
+    #expect(WattsAsk.shared.request?.text.contains(text) == true)
+    WattsAsk.shared.finish(true)
+    #expect(await queued.value == true)
+    #expect(offline.consent.textFeatures == ["f6_rates"])
     #expect(offline.jobs.first?.status == .waiting)
     #expect(offline.wattsCards.isEmpty)
 

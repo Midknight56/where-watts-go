@@ -16,7 +16,8 @@ extension AppModel {
             await self.wattsCloudBlock(source.text) == nil,
             let domain = await self.wattsRules.domain else { throw HybridError(.cloudOff) }
       let answer = try await self.wattsAnswer(Self.wattsSpec(.rates), WattsRatesAnswer.self,
-                                             vars: cloudRateBody(schedule: source.text), model: model).get()
+                                             vars: cloudRateBody(schedule: source.text), model: model,
+                                             approved: job.approved == true).get()
       let verified = checkRateCards(schedule: source.text, cards: answer.value.cards, topics: domain.rateTopics)
       guard let result = WattsJSON.text(verified) else { throw HybridError(.badOutput) }
       return result
@@ -28,9 +29,14 @@ extension AppModel {
     return online ? wattsCloudBlock(text) : nil
   }
 
-  func queueWattsRates(_ schedule: WattsRateSchedule) async -> Bool {
+  /// Queues a schedule read. nil: the person pressed Not now on the send sheet, so nothing was queued.
+  func queueWattsRates(_ schedule: WattsRateSchedule) async -> Bool? {
     let kind = WattsFeature.rates.rawValue
-    guard wattsMayWrite(), wattsRatesInputBlock(schedule.text) == nil, let payload = WattsJSON.text(schedule) else { return false }
+    guard wattsMayWrite(), wattsRatesInputBlock(schedule.text) == nil, let payload = WattsJSON.text(schedule),
+          let prompt = wattsPrompt(.rates, vars: cloudRateBody(schedule: schedule.text)) else { return false }
+    let request = SendRequest(feature: kind, title: WattsFeature.rates.title,
+                              modelName: config.modelList(ModelLists.lightKey).first ?? "", text: prompt)
+    guard await askBeforeQueue(request) else { return nil }
     do {
       await registerWattsRates()
       try await enqueue(kind: kind, feature: kind, payload: payload)

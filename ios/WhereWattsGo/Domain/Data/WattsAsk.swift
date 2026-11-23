@@ -31,4 +31,18 @@ extension AppModel {
     consent.textFeatures.append(request.feature)
     return saveConsent()
   }
+
+  /// Before a job is queued: the person sees the exact text on the send sheet unless the feature has a saved yes.
+  /// The queued job then runs without a sheet, so it never waits for a person in the background.
+  func askBeforeQueue(_ request: SendRequest) async -> Bool {
+    if consent.textFeatures.contains(request.feature) { return true }
+    guard await WattsAsk.shared.ask(request) else { return false }
+    consent.textFeatures.append(request.feature)
+    return saveConsent()
+  }
+
+  /// The send sheet already logged this exact text for this feature.
+  func alreadyLogged(_ request: SendRequest) -> Bool {
+    payloads.contains { $0.feature == request.feature && $0.payloadSha256 == Self.sha(request.text) }
+  }
 }
