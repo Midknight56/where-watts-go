@@ -59,47 +59,57 @@ extension AppModel {
   func readWattsPhoto<Value: Decodable & Sendable>(_ type: Value.Type, purpose: WattsPhotoPurpose,
                                                  bytes: Data, approved: Bool) async -> Value? {
     guard approved, !bytes.isEmpty, wattsCanUsePhoto else { return nil }
-    let result = await wattsAnswer(type, feature: purpose.feature, files: [FilePart(mimeType: "image/jpeg", data: bytes)])
+    let files = [FilePart(mimeType: "image/jpeg", data: bytes)]
+    let result = switch purpose {
+    case .label: await wattsAnswer(Self.wattsSpec(.labelPhoto), type, files: files)
+    case .meter: await wattsAnswer(Self.wattsSpec(.meter), type, files: files)
+    }
     return try? result.get().value
   }
 
   func readWattsLabel(_ text: String) async -> WattsModelAnswer<LabelCheck>? {
     guard let domain = wattsRules.domain else { return nil }
-    let result = await wattsAnswer(LabelAnswer.self, feature: .label, vars: cloudLabelTextBody(text))
+    let result = await wattsAnswer(Self.wattsSpec(.label), LabelAnswer.self, vars: cloudLabelTextBody(text))
     guard let answer = try? result.get() else { return nil }
     return WattsModelAnswer(value: checkLabel(text: text, answer: answer.value, limits: domain.wattLimits), side: answer.side)
   }
 
   func readWattsHours(_ line: String, things: [WattsThing]) async -> HoursMatch? {
     let names = things.map(\.name)
-    let result = await wattsAnswer(WattsHoursAnswer.self, feature: .hours,
+    let result = await wattsAnswer(Self.wattsSpec(.hours), WattsHoursAnswer.self,
                                    vars: ["line": line, "thing_names": WattsJSON.text(names) ?? "[]"])
     guard let answer = try? result.get() else { return nil }
     return matchHours(answer.value.items, names: names)
   }
 
   func readWattsBill(_ text: String) async -> BillCheck? {
-    let result = await wattsAnswer(BillAnswer.self, feature: .bill, vars: ["text": text])
+    let result = await wattsAnswer(Self.wattsSpec(.bill), BillAnswer.self, vars: ["text": text])
     guard let answer = try? result.get() else { return nil }
     return checkBill(text: text, answer: answer.value)
   }
 
   func wordWattsCuts(_ names: [String]) async -> [CutText] {
     let body = cloudCutsBody(thingNames: names)
-    let result = await wattsAnswer(WattsCutsAnswer.self, feature: .cuts,
+    let result = await wattsAnswer(Self.wattsSpec(.cuts), WattsCutsAnswer.self,
                                    vars: ["thing_names": WattsJSON.text(body.thingNames) ?? "[]"])
     return (try? result.get().value.cuts) ?? []
   }
 
   func wordWattsNote(_ kind: NoteCase) async -> NoteText? {
-    let result = await wattsAnswer(NoteText.self, feature: .note, vars: cloudNoteBody(kind: kind))
+    let result = await wattsAnswer(Self.wattsSpec(.note), NoteText.self, vars: cloudNoteBody(kind: kind))
     return try? result.get().value
   }
 
-  func wattsAnswer<Value: Decodable & Sendable>(_ type: Value.Type, feature: WattsFeature,
+  /// One feature's spec with no cloud models yet. Callers write `wattsSpec(.cuts)` so the wiring gate sees the feature.
+  nonisolated static func wattsSpec(_ feature: WattsFeature) -> FeatureSpec {
+    FeatureSpec(id: feature.rawValue, mode: feature.mode, cloudModels: [],
+                deviceAnswerTokens: 768, deviceAfterCloud: feature.mode != .preferInCloud)
+  }
+
+  func wattsAnswer<Value: Decodable & Sendable>(_ spec: FeatureSpec, _ type: Value.Type,
                                                 vars: [String: String] = [:], files: [FilePart] = [],
                                                 model: String? = nil) async -> Result<WattsModelAnswer<Value>, HybridError> {
-    guard !accountSwitching, !deletingData,
+    guard !accountSwitching, !deletingData, let feature = WattsFeature(rawValue: spec.id),
           let schema = guards[feature.schema],
           let template = try? String(contentsOf: shared.appending(path: "prompts/\(feature.prompt).txt"), encoding: .utf8) else {
       return .failure(HybridError(.badRequest))
@@ -107,8 +117,8 @@ extension AppModel {
     let prompt = Sentences.fill(template, vars) + "\n\n" + schema.schema.serialized()
     let canSend = feature.mode != .onlyOnDevice && wattsCloudBlock(vars.values.joined(separator: "\n")) == nil
     let models = canSend ? model.map { [$0] } ?? config.modelList(ModelLists.lightKey) : []
-    let spec = FeatureSpec(id: feature.rawValue, mode: feature.mode, cloudModels: models,
-                           deviceAnswerTokens: 768, deviceAfterCloud: feature.mode != .preferInCloud)
+    var spec = spec
+    spec.cloudModels = models
     if case let .success(route) = ai.router.plan(spec) {
       if let name = route.cloudModel {
         let shown = files.isEmpty ? prompt : S.t("up.exact_picture")

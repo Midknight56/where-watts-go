@@ -15,7 +15,7 @@ extension AppModel {
             let source = try? JSONDecoder().decode(WattsRateSchedule.self, from: Data(job.payload.utf8)),
             await self.wattsCloudBlock(source.text) == nil,
             let domain = await self.wattsRules.domain else { throw HybridError(.cloudOff) }
-      let answer = try await self.wattsAnswer(WattsRatesAnswer.self, feature: .rates,
+      let answer = try await self.wattsAnswer(Self.wattsSpec(.rates), WattsRatesAnswer.self,
                                              vars: cloudRateBody(schedule: source.text), model: model).get()
       let verified = checkRateCards(schedule: source.text, cards: answer.value.cards, topics: domain.rateTopics)
       guard let result = WattsJSON.text(verified) else { throw HybridError(.badOutput) }

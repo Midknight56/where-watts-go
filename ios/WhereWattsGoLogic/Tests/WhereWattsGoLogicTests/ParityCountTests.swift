@@ -50,7 +50,9 @@ struct ParityCountTests {
             }
         }
 
-        return try walk(root, prefix: "").sorted()
+        // Shell fixtures come with the kit shell and are replayed by the shell's own tests, not by this package.
+        let shellFixtures: Set<String> = ["logic/bytes_text.json", "workspace-fields.ts", "workspace_fields.sample.json"]
+        return try walk(root, prefix: "").filter { !shellFixtures.contains($0) }.sorted()
     }
 
     @Test(arguments: coverage)
