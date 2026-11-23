@@ -1,0 +1,33 @@
+Where Watts Go: kit update to 4caecbe, deploy and live read back
+Date: 23 Nov 2026, 4:54 PM local (2026-11-23T21:54Z)
+Code: main b3a65d9 (kit_commit 4caecbe in kit-shell.json)
+
+Update: scaffold_app --update wrote 17 files. One path changed on both sides,
+android/app/src/main/java/com/midknightltd/wherewattsgo/data/Core.kt; a three way merge of the kit change into the
+app's own changes had no conflicts and was marked resolved. shared/tables/personal_codes.json added as [] (this
+app has no booking codes; a missing table stops the start).
+
+Checks on b3a65d9 before the push:
+  shared tests 445 passed; typecheck passed; Firestore rules tests passed
+  web unit tests passed; e2e build and e2e passed
+  gates: every *_gate.mjs passed except release_gate before a production build (web/dist not built yet);
+    the deploy below is that production build, and its guard passed
+  Android :app:testDebugUnitTest 125 tests, 0 failures; :app:assembleRelease BUILD SUCCESSFUL (releaseCheck in it)
+  typed_words PASS (0 typed, 2 allowed); wiring_gate android PASS
+
+One known fail: the 320 px reach check on the More screen. It fails the same way on main before this update
+(checked in a clean worktree of origin/main 26d7b38). The error lines:
+  More: page scrolls sideways: 403 px wide on a 320 px screen, from button.tab "More"
+  More: out of reach: "Home" 642 to 700 of 568
+  More: past the side: "More" 213 to 387 of 320
+  More: out of reach: "About" 528 to 601 of 568
+The tab bar comes from the kit shell; the fix lands in the kit and reaches this app by the next kit update.
+
+Deploy: node tools/deploy_preview.mjs --only "Where Watts Go" --expires 30d (in the kit)
+  DEPLOYED: https://where-watts-go--judges-5w1zt8zq.web.app; fresh build of origin/main b3a65d9; the web apiKey
+  from configs/where-watts-go/web-config.json is in assets/firebase-DGmaDXC3.js; entry assets/index-Akfn7_An.js
+  Channel read back (firebasehosting v1beta1 channels/judges): updateTime 2026-11-23T21:53:43Z,
+  expireTime 2026-12-23T21:53:39Z
+Live: firebase hosting:clone where-watts-go:judges where-watts-go:live: cloned
+  Read back: https://where-watts-go.web.app serves assets/index-Akfn7_An.js (the same entry as the preview);
+  assets/firebase-DGmaDXC3.js HTTP 200
