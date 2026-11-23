@@ -161,5 +161,13 @@
   "typical_row_source": "From {source}",
   "typical_source": "Source",
   "typical_hours": "{min} to {max} hours a month",
-  "typical_hours_day": "{hours} hours a day"
+  "typical_hours_day": "{hours} hours a day",
+  "up.feature_f1_label_text": "Label photo",
+  "up.feature_f2_label": "Label values",
+  "up.feature_f3_hours": "Hours line",
+  "up.feature_f4_bill": "Bill",
+  "up.feature_f5_meter": "Meter photo",
+  "up.feature_f6_rates": "Rate schedule",
+  "up.feature_f7_cuts": "Cut list",
+  "up.feature_f8_note": "Note to provider"
 }

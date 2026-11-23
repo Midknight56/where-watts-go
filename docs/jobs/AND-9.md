@@ -24,7 +24,7 @@ time: never touch `web/`, `firebase/`, `tools/`.
 | Path (under the package) | What |
 | --- | --- |
 | `logic/Watts.kt`, `LabelCheck.kt`, `BillCheck.kt`, `MeterCheck.kt`, `HoursMatch.kt`, `RateCheck.kt`, `Slots.kt` | Kotlin ports of `shared/logic/*.ts`, same names and answers. Money in integer cents, kept as a ratio until shown, as the TypeScript does. |
-| `data/Features.kt` | Register F1 to F8 with the spec's modes and the shared schemas and prompts. F4 ONLY_ON_DEVICE. |
+| `data/Features.kt` | Feature ids are the answer schema names: `f1_label_text`, `f2_label`, `f3_hours`, `f4_bill`, `f5_meter`, `f6_rates`, `f7_cuts`, `f8_note` (labels `up.feature_<id>` in `shared/tables/strings.domain.en.json`). Register F1 to F8 with the spec's modes and the shared schemas and prompts. F4 ONLY_ON_DEVICE. |
 | `data/Things.kt`, `Bills.kt`, `Readings.kt`, `Cards.kt` | Records with revision, the journal and sync like the shell's workspace; device only fields (`shared/tables/device_only.json`) never sync; a bill syncs with `split = null` (the live rules refuse any other split) and the device works the split out again from the bill and the things |
 | `ui/ScreensSetup.kt`, `ui/ScreensHome.kt` | Replace the shell versions (keep the setup once guard and StartOnceTest green) |
 | `ui/ScreensThing.kt`, `ScreensHours.kt`, `ScreensBills.kt`, `ScreensSplit.kt`, `ScreensCuts.kt`, `ScreensMeter.kt`, `ScreensBillCheck.kt`, `ScreensNote.kt`, `ScreensRates.kt`, `Camera.kt` | Spec screens S04 to S13; camera capture for labels (F1), bills (F4) and the meter (F5) |

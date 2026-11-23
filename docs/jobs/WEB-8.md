@@ -25,9 +25,10 @@ Worktree: `C:\Users\adria\projects\where-watts-go-web8` (branch `web8`) of the r
 | `web/src/screens/S02Setup.tsx` | Replace the shell setup: currency, then a first bill or a first thing; runs once (keep the shell's setup once guard and its test green) |
 | `web/src/screens/S03Home.tsx` | Replace the placeholder: the bar (each thing's slice, the grey unexplained slice), Add a thing, Add a bill, Cut list; no bill yet shows kWh only; the estimate line once near the bar |
 | `web/src/screens/S04AddThing.tsx` to `S13Rates.tsx` | One file per spec screen: S04 Add thing (photo F1 on Chrome, type the label, pick a typical value), S05 Thing, S06 Hours (F3; sliders when no model), S07 Bills (photo F4 on Chrome, paste, type), S08 Split, S09 Cut list (F7), S10 Meter log (F5), S11 Bill check, S12 Note to provider (F8), S13 Rates (F6) |
-| `web/src/ai/features.ts` | Register F1 to F8 with the spec's modes, schema ids from `shared/schemas/ai/`, prompts from `shared/prompts/`, model list keys `cloud_models_light` (F2 fallback, F7, F8) and `cloud_models_heavy` (F6). F4 is ONLY_ON_DEVICE. |
+| `web/src/ai/features.ts` | Feature ids are the answer schema names: `f1_label_text`, `f2_label`, `f3_hours`, `f4_bill`, `f5_meter`, `f6_rates`, `f7_cuts`, `f8_note` (their labels `up.feature_<id>` are in `shared/tables/strings.domain.en.json`). Register F1 to F8 with the spec's modes, schema ids from `shared/schemas/ai/`, prompts from `shared/prompts/`, model list keys `cloud_models_light` (F2 fallback, F7, F8) and `cloud_models_heavy` (F6). F4 is ONLY_ON_DEVICE. |
 | `web/src/data/repo.ts` | Add things, bills, readings, cards (sub collections of the workspace) with revision and the journal, as the shell does for the workspace. Device only fields (`shared/tables/device_only.json`) never enter a synced record. A bill syncs with `split: null` (the live rules refuse any other split); the device works the split out again from the bill and the things with `@shared/logic`. |
 | `web/src/app/route.ts` | Routes for S04 to S13 |
+| `web/src/data/journal.ts`, `web/src/data/syncRemote.ts`, `web/src/data/schemas.ts` | Let the journal, its replay and the cloud read carry `things/{id}`, `bills/{id}`, `readings/{id}`, `cards/{id}` under the workspace, each checked with its schema from `shared/schemas/` before it is saved or sent (today they accept the workspace and jobs only). Keep every shell test green. |
 | `web/src/logic/*.ts` | Only thin glue that calls `@shared/logic`; no arithmetic of its own |
 | `web/tests/unit/*.test.ts`, `web/tests/e2e/*.spec.ts` | The tests below |
 | `layout.routes.json` | Add the new routes |
@@ -73,7 +74,8 @@ node tools/gates/model_gate.mjs
 node tools/gates/public_text_gate.mjs
 ```
 
-Playwright on this PC: free memory 8 GB or more before e2e; headless only.
+Playwright on this PC: free memory 8 GB or more before e2e; headless only. His game does not hold these runs: set
+`GAME_GUARD_ALLOW=1` for the e2e, layout and a11y commands (the guard still stops under 8 GB free).
 
 The e2e build's fake world (the data `?fake=1` loads) holds one bill whose device only text carries the test names
 `SAMPLE CUSTOMER`, `DUMMY ACCOUNT` and `SAMPLE ADDRESS`. They are the `prodGuard.markers` in `kit.gates.json`: the
