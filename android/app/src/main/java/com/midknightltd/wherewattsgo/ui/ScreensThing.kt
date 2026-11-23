@@ -1,0 +1,202 @@
+package com.midknightltd.wherewattsgo.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import com.midknightltd.wherewattsgo.data.*
+import com.midknightltd.wherewattsgo.logic.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.*
+
+@Composable
+internal fun ThingScreen(core: Core, nav: NavState, route: Screen.Thing) {
+    val ws by core.workspace.collectAsState()
+    val thing = ws.things[route.id]
+    if (thing == null || route.edit) {
+        ThingEditor(core, nav, thing)
+        return
+    }
+    ScreenFrame(D("thing_title"), onBack = { nav.back() }, actionText = D("edit"),
+        onAction = { nav.to(route.copy(edit = true)) }) {
+        WattsText(thing.use.name, bold = true)
+        WattsText(D(thingSourceWords.getValue(thing.source)))
+        val energy = energyPerDay(thing.use)
+        energy.watts?.let { WattsText(D("watts_value", "value" to wattsNumber(it))) }
+        if (energy.source == "label_maximum") WattsText(D("label_maximum"))
+        thing.use.volts?.let { WattsText(D("volts_value", "value" to wattsNumber(it))) }
+        thing.use.amps?.let { WattsText(D("amps_value", "value" to wattsNumber(it))) }
+        thing.use.yearly?.let { WattsText(D("year_value", "value" to wattsNumber(it))) }
+        WattsText(D("hour_value", "hours" to wattsNumber(thing.use.hours)))
+        WattsText(D("percent_value", "percent" to wattsNumber(thing.use.duty)))
+        if (thing.quotes.isNotEmpty()) SectionTitle(D("source_words"))
+        thing.quotes.values.forEach { WattsText(it) }
+        val slice = splitBill(listOf(thing.use), ws.latestBill?.use).slices.singleOrNull()
+        slice?.cost?.let { cost ->
+            SectionTitle(D("cost_month"))
+            WattsText(formatBillShare(cost, ws.currency))
+            WattsText(D("estimate_notice"))
+        }
+    }
+}
+
+@Composable
+private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
+    var name by rememberSaveable(old?.id) { mutableStateOf(old?.use?.name.orEmpty()) }
+    var watts by rememberSaveable(old?.id) { mutableStateOf(old?.use?.watts?.toString().orEmpty()) }
+    var volts by rememberSaveable(old?.id) { mutableStateOf(old?.use?.volts?.toString().orEmpty()) }
+    var amps by rememberSaveable(old?.id) { mutableStateOf(old?.use?.amps?.toString().orEmpty()) }
+    var yearly by rememberSaveable(old?.id) { mutableStateOf(old?.use?.yearly?.toString().orEmpty()) }
+    var hours by rememberSaveable(old?.id) { mutableStateOf(old?.use?.hours?.toString().orEmpty()) }
+    var duty by rememberSaveable(old?.id) { mutableStateOf(old?.use?.duty?.toString().orEmpty()) }
+    var text by rememberSaveable { mutableStateOf("") }
+    var method by rememberSaveable { mutableStateOf("") }
+    var noticeKey by remember { mutableStateOf<String?>(null) }
+    var source by rememberSaveable { mutableStateOf(old?.source ?: "typed") }
+    var side by rememberSaveable { mutableStateOf(old?.side ?: "none") }
+    var quotes by remember { mutableStateOf(old?.quotes.orEmpty()) }
+    var proposed by remember { mutableStateOf<JsonObject?>(null) }
+    var photo by remember { mutableStateOf<WattsPhoto?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val take = rememberWattsCamera { captured ->
+        if (captured == null) noticeKey = "label_no_model" else scope.launch {
+            busy = true
+            try {
+                val answer = core.readLabelPhoto(captured.bitmap, captured.jpeg)
+                proposed = answer.answer?.takeIf { it.word("text")?.isNotBlank() == true }
+                photo = if (proposed != null) captured else null
+                if (proposed == null) noticeKey = "label_no_model"
+            } finally { busy = false }
+        }
+    }
+    fun clearFact(field: String) {
+        quotes = quotes - field
+        if (quotes.isEmpty()) {
+            source = "typed"
+            side = "none"
+        }
+    }
+
+    ScreenFrame(D(if (old == null) "thing_add_title" else "thing_title"), onBack = { nav.back() }) {
+        if (old == null) {
+            ActionButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
+            ActionButton(D("label_type"), primary = false, enabled = !busy, onClick = { method = "text" })
+            ActionButton(D("label_typical"), primary = false, enabled = !busy, onClick = { method = "typical" })
+        }
+        proposed?.let { extracted ->
+            WattsText(D("label_text_confirm"))
+            photo?.let { WattsPhotoPreview(it, D("label_photo")) }
+            WattsText(extracted.word("text").orEmpty())
+            ActionButton(D("confirm"), primary = false, onClick = {
+                text = checkLabelText(extracted, confirmed = true).orEmpty()
+                method = "text"
+                proposed = null
+            })
+        }
+        if (method == "text") {
+            WattsField(D("label_type"), text, { text = it })
+            ActionButton(D("read_label"), primary = false, enabled = text.isNotBlank() && !busy, onClick = {
+                val input = text
+                scope.launch {
+                    busy = true
+                    try {
+                        val result = core.readLabel(input)
+                        val facts = result.answer?.get("facts") as? JsonObject
+                        if (facts == null) noticeKey = "no_model_label" else {
+                            fun fact(key: String) = facts[key] as? JsonObject
+                            watts = fact("watts")?.atom("value")?.content.orEmpty()
+                            volts = fact("volts")?.atom("value")?.content.orEmpty()
+                            amps = fact("amps")?.atom("value")?.content.orEmpty()
+                            yearly = fact("kwh_per_year")?.atom("value")?.content.orEmpty()
+                            quotes = facts.mapNotNull { (key, value) ->
+                                (value as? JsonObject)?.word("quote")?.let { key to it }
+                            }.toMap()
+                            source = if (quotes.isEmpty()) "typed" else "label"
+                            side = result.side?.name?.lowercase().takeIf { quotes.isNotEmpty() } ?: "none"
+                            noticeKey = when {
+                                result.answer.word("flag") != null -> "check_label"
+                                (result.answer["refused"] as? JsonArray).orEmpty().isNotEmpty() -> "label_value_refused"
+                                else -> null
+                            }
+                            core.telemetry.log("label_check", mapOf("outcome" to when (noticeKey) {
+                                "check_label" -> "check"
+                                "label_value_refused" -> "refused"
+                                else -> "accepted"
+                            }))
+                        }
+                    } finally { busy = false }
+                }
+            })
+        }
+        if (method == "typical") TypicalPicker { row ->
+            name = row.word("name").orEmpty()
+            watts = row.atom("watts")?.content.orEmpty()
+            volts = ""
+            amps = ""
+            yearly = ""
+            hours = row.atom("hours_per_day")?.content.orEmpty()
+            duty = dutyDefault(name).toString()
+            source = "typical"
+            side = "none"
+            quotes = mapOf("watts" to row.word("quote").orEmpty())
+            method = ""
+        }
+        if (busy) WattsText(S("common.reading"))
+        WattsField(D("thing_name"), name, { name = it })
+        WattsField(D("watts"), watts, { watts = it; clearFact("watts") }, numeric = true)
+        WattsField(D("volts"), volts, { volts = it; clearFact("volts") }, numeric = true)
+        WattsField(D("amps"), amps, { amps = it; clearFact("amps") }, numeric = true)
+        WattsField(D("yearly_kwh"), yearly, { yearly = it; clearFact("kwh_per_year") }, numeric = true)
+        WattsField(D("hours_per_day"), hours, { hours = it }, numeric = true)
+        WattsField(D("duty_percent"), duty, { duty = it }, hint = wattsNumber(dutyDefault(name)), numeric = true)
+        quotes.values.forEach { WattsText(it) }
+        noticeKey?.let { ErrorLine(D(it)) }
+        ActionButton(D("save"), primary = true, enabled = !busy, onClick = {
+            val fields = listOf(watts, volts, amps, yearly, hours, duty)
+            val values = fields.map { it.trim().toDoubleOrNull() }
+            if (fields.zip(values).any { (input, number) -> input.isNotBlank() && number == null }) {
+                noticeKey = "required_fields"
+            } else {
+                val use = ThingUse(name, values[0], values[1], values[2], values[3],
+                    values[4] ?: 0.0, values[5] ?: dutyDefault(name))
+                val capturedId = photo?.let { core.keepWattsPhoto(it.jpeg) }
+                if (core.saveThing(use, old?.id ?: core.newId(), source, side, quotes, capturedId ?: old?.photoLocalId)) {
+                    if (capturedId != null) core.dropWattsPhoto(old?.photoLocalId)
+                    nav.back()
+                } else {
+                    core.dropWattsPhoto(capturedId)
+                    noticeKey = "required_fields"
+                }
+            }
+        })
+    }
+}
+
+@Composable
+private fun TypicalPicker(pick: (JsonObject) -> Unit) {
+    val data = remember { Shared.json("rules/typical.json") }
+    val sources = data["sources"]!!.jsonObject
+    val main = data.word("main_source").orEmpty()
+    val rows = data["rows"]!!.jsonArray.map { it.jsonObject }.sortedBy { it.word("name") }
+    val context = LocalContext.current
+    WattsText(D("typical_from", "source" to sources[main]?.jsonObject?.word("short_name")), bold = true)
+    for (row in rows) {
+        val src = sources[row.word("source")]?.jsonObject
+        val name = row.word("name").orEmpty()
+        ActionButton(name, primary = false, onClick = { pick(row) })
+        WattsText(D("watts_value", "value" to row.atom("watts")?.content))
+        row.atom("hours_per_day")?.let { WattsText(D("typical_hours_day", "hours" to it.content)) }
+        val min = row.atom("hours_per_month_min")
+        val max = row.atom("hours_per_month_max")
+        if (min != null && max != null) WattsText(D("typical_hours", "min" to min.content, "max" to max.content))
+        if (row.word("source") != main) WattsText(D("typical_row_source", "source" to src?.word("short_name")))
+        src?.word("url")?.let { url ->
+            QuietButton(text = D("typical_source"), onClick = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            })
+        }
+    }
+}

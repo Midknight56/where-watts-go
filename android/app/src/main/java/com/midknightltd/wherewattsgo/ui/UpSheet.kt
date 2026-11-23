@@ -29,6 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import com.midknightltd.wherewattsgo.data.Core
 import com.midknightltd.wherewattsgo.data.modelKeyOf
@@ -70,7 +73,8 @@ fun reasonWords(why: String): String = S(
 )
 
 /** The feature's name from the shared words (up.feature_<id>); the id itself when the table has none. */
-fun featureWords(feature: String): String = S("up.feature_$feature").takeUnless { it == "up.feature_$feature" } ?: feature
+fun featureWords(feature: String): String = S("up.feature_$feature").takeUnless { it == "up.feature_$feature" }
+    ?: wattsFeatureWords[feature]?.let { S(it) } ?: feature
 
 /** The two questions: 18 or older, and the country. Saved on this device only. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -176,6 +180,10 @@ fun UpSheetHost(core: Core) {
                     UpRow(S("up.model"), model)
                     UpRow(S("up.size"), bytesText(p.totalBytes.toLong()))
                     p.attachments.forEach { a -> Text(text = "${a.label}, ${bytesText(a.bytes.toLong())}", style = AppType.small, color = AppTheme.pal.secondText) }
+                    r.image?.let { image ->
+                        Image(image.asImageBitmap(), p.attachments.firstOrNull()?.label,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp))
+                    }
                     CardBox { Text(text = p.text, style = AppType.small, color = AppTheme.pal.text, modifier = Modifier.testTag("up-payload")) }
                     Text(text = S("up.free_line"), style = AppType.small, color = AppTheme.pal.secondText)
                     if (isPhoto) TickLine(S("up.image_tick"), ticked, "up-tick") { ticked = it }

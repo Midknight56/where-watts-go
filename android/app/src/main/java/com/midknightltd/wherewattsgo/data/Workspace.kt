@@ -54,6 +54,11 @@ data class Workspace(
     val unsynced: Set<String> = emptySet(),
     val tourDone: Boolean = false,
     @SerialName("owner_uid") val ownerUid: String? = null,
+    val things: Map<String, ThingRecord> = emptyMap(),
+    val bills: Map<String, BillRecord> = emptyMap(),
+    val readings: Map<String, ReadingRecord> = emptyMap(),
+    val cards: Map<String, CardRecord> = emptyMap(),
+    val doneCuts: Set<String> = emptySet(),
 )
 
 val StoreJson = Json {

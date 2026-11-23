@@ -148,7 +148,8 @@ suspend fun Core.useAccountWorkspace(handle: Any): Boolean = withAccountChange {
     val uid = (env.account.state.value as? SignInState.SignedIn)?.uid ?: return@withAccountChange false
     val tree = env.account.readTree(uid) ?: return@withAccountChange false
     val record = tree.record?.let { decodeWorkspaceRecord(it) ?: return@withAccountChange false }
-    val next = Workspace(record = record, ownerUid = uid, tourDone = old.tourDone || record != null)
+    val rows = if (record == null) emptyMap() else fetchWattsRows(uid, record) ?: return@withAccountChange false
+    val next = Workspace(record = record, ownerUid = uid, tourDone = old.tourDone || record != null).mergeWattsRows(rows)
     if (!replaceWorkspace(next)) return@withAccountChange false
     telemetry.log("link_end", mapOf("provider" to "google", "ok" to "1", "choice" to "account"))
     true

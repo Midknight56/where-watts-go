@@ -20,12 +20,22 @@ sealed interface Screen {
     data class WhatGoesUpScreen(val ask: Boolean = false) : Screen
     data object LedgerScreen : Screen
     data object AboutScreen : Screen
+    data class Thing(val id: String? = null, val edit: Boolean = false) : Screen
+    data object Hours : Screen
+    data class Bills(val add: Boolean = false) : Screen
+    data class Split(val billId: String? = null) : Screen
+    data object Cuts : Screen
+    data object Meter : Screen
+    data class BillCheck(val id: String) : Screen
+    data class Note(val billId: String, val kind: String) : Screen
+    data object Rates : Screen
 }
 
 fun Screen.tab(): MainTab? = when (this) {
     is Screen.Main -> tab
     Screen.Tour, Screen.Setup -> null
     Screen.GateScreen, is Screen.WhatGoesUpScreen, Screen.LedgerScreen, Screen.AboutScreen -> MainTab.More
+    else -> MainTab.Home
 }
 
 class NavState(initial: Screen) {

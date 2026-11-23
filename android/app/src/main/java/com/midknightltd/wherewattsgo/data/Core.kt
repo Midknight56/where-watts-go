@@ -149,8 +149,15 @@ class Core(val env: Env) {
         },
     )
 
-    data class SheetRequest(val payload: com.midknightltd.hybridkit.preview.Payload, val answer: CompletableDeferred<com.midknightltd.hybridkit.preview.Decision>)
+    data class SheetRequest(
+        val payload: com.midknightltd.hybridkit.preview.Payload,
+        val answer: CompletableDeferred<com.midknightltd.hybridkit.preview.Decision>,
+        val image: android.graphics.Bitmap? = null,
+    )
     val sheetFlow = MutableStateFlow<SheetRequest?>(null)
+    internal val previewImages = java.util.Collections.synchronizedMap(
+        java.util.IdentityHashMap<com.midknightltd.hybridkit.preview.Payload, android.graphics.Bitmap>(),
+    )
     /** One What goes up sheet at a time: a second ask waits its turn (a second sheet overwrote the first, which waited forever). */
     private val sheetTurn = kotlinx.coroutines.sync.Mutex()
 
@@ -165,13 +172,15 @@ class Core(val env: Env) {
         log = PayloadLog(env.prefs),
         clock = env.clock,
         presenter = PreviewPresenter { payload -> sheetTurn.withLock {
-            val req = SheetRequest(payload, CompletableDeferred())
+            val req = SheetRequest(payload, CompletableDeferred(), previewImages[payload])
             sheetFlow.value = req
             try {
                 req.answer.await().also { d ->
                     val kind = when (payload.attachments.firstOrNull()?.kind) { "image" -> "photo"; "pdf" -> "pdf"; else -> "text" }
-                    telemetry.log(if (d == com.midknightltd.hybridkit.preview.Decision.SEND) "preview_send" else "preview_not_now",
-                        mapOf("feature" to featureCode(payload.feature), "kind" to kind))
+                    if (payload.feature == MODEL_TEST) {
+                        telemetry.log(if (d == com.midknightltd.hybridkit.preview.Decision.SEND) "preview_send" else "preview_not_now",
+                            mapOf("feature" to featureCode(payload.feature), "kind" to kind))
+                    }
                 }
             } finally { sheetFlow.value = null }
         } },
@@ -193,6 +202,8 @@ class Core(val env: Env) {
 
     init {
         AppFeatures.forEach(router::register)
+        registerWattsFeatures()
+        registerRates()
         registerModelTest()
     }
 
@@ -266,6 +277,7 @@ class Core(val env: Env) {
             if (env.refreshConfig()) config.markFresh()
             val s = env.account.ensure(true)
             if (s is SignInState.SignedIn) syncNow()
+            if (cloudOpen()) queue.runDue(true)
         }
     }
 
@@ -343,9 +355,8 @@ class Core(val env: Env) {
         if (ws.value.ownerUid == null && !save({ it.copy(ownerUid = signed.uid) })) return@withAccountChange
 
         val snapshot = ws.value
-        if ("workspace" !in snapshot.unsynced) return@withAccountChange
         val sent = snapshot.record ?: return@withAccountChange
-        when (val write = cloudRecord(signed.uid, "workspace", snapshot)) {
+        if ("workspace" in snapshot.unsynced) when (val write = cloudRecord(signed.uid, "workspace", snapshot)) {
             is CloudRecord.Bad -> problemsFlow.value = mapOf("workspace" to write.problems)
             is CloudRecord.Ok -> {
                 val accepted = env.account.write(write.path, write.data)
@@ -368,6 +379,35 @@ class Core(val env: Env) {
             }
             null -> Unit
         }
+        val current = ws.value
+        if (current.record?.id != sent.id || current.ownerUid != signed.uid || "workspace" in current.unsynced)
+            return@withAccountChange
+        syncWattsRows(signed.uid, current)
+    }
+
+    private suspend fun syncWattsRows(uid: String, snapshot: Workspace) {
+        val record = snapshot.record ?: return
+        for (key in snapshot.unsynced - "workspace") {
+            val revision = snapshot.wattsRevision(key) ?: continue
+            when (val write = cloudRecord(uid, key, snapshot)) {
+                is CloudRecord.Ok -> if (env.account.write(write.path, write.data) || env.account.read(write.path) == write.data) {
+                    synchronized(wsLock) {
+                        val current = ws.value
+                        if (current.record?.id == record.id && current.ownerUid == uid && current.wattsRevision(key) == revision) {
+                            saveLocked(current.copy(unsynced = current.unsynced - key))
+                        }
+                    }
+                    problemsFlow.value = problemsFlow.value - key
+                }
+                is CloudRecord.Bad -> problemsFlow.value = problemsFlow.value + (key to write.problems)
+                null -> Unit
+            }
+        }
+        val rows = fetchWattsRows(uid, record) ?: return
+        save({ current ->
+            if (current.record?.id != record.id || current.ownerUid != uid) null
+            else current.mergeWattsRows(rows).takeUnless { it == current }
+        })
     }
 
     suspend fun keepMine(key: String) = withAccountChange {
@@ -398,10 +438,18 @@ class Core(val env: Env) {
     }
 
     fun cloudRecord(uid: String, key: String, w: Workspace = ws.value): CloudRecord? {
-        val record = w.record?.takeIf { key == "workspace" } ?: return null
+        val record = w.record ?: return null
+        val root = "users/$uid/workspaces/${record.id}"
+        if (key != "workspace") {
+            val payload = w.wattsPayload(key) ?: return null
+            return when (val shaped = cloudWattsShape(key.substringBefore('/'), payload)) {
+                is CloudShape.Result.Ok -> CloudRecord.Ok("$root/$key", shaped.data)
+                is CloudShape.Result.Bad -> CloudRecord.Bad(shaped.problems)
+            }
+        }
         val raw = StoreJson.encodeToJsonElement(WorkspaceRecord.serializer(), record).jsonObject
         return when (val shaped = CloudShape.shape(key, raw)) {
-            is CloudShape.Result.Ok -> CloudRecord.Ok("users/$uid/workspaces/${record.id}", shaped.data)
+            is CloudShape.Result.Ok -> CloudRecord.Ok(root, shaped.data)
             is CloudShape.Result.Bad -> CloudRecord.Bad(shaped.problems)
         }
     }

@@ -18,14 +18,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.midknightltd.wherewattsgo.data.Core
 import com.midknightltd.wherewattsgo.data.logged
-import com.midknightltd.wherewattsgo.data.AppFeatures
+import com.midknightltd.wherewattsgo.data.wattsFeatureIds
 import com.midknightltd.wherewattsgo.data.MODEL_TEST
 import com.midknightltd.wherewattsgo.data.Format
 import com.midknightltd.hybridkit.queue.CloudJob
 import com.midknightltd.hybridkit.queue.JobStatus
 import kotlinx.coroutines.launch
 
-private val featureIds get() = listOf(MODEL_TEST) + AppFeatures.map { it.id }
+private val featureIds get() = listOf(MODEL_TEST) + wattsFeatureIds
 
 private fun stateKey(s: JobStatus) = when (s) {
     JobStatus.WAITING, JobStatus.WAITING_QUOTA -> "ledger.waiting"

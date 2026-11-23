@@ -65,9 +65,12 @@ open class LocalOnlyAccount(initial: SignInState = SignInState.NeedsSignal, var 
     }
 
     private fun rulesAllow(path: String, data: JsonObject): Boolean {
-        val match = Regex("""^(users/[^/]+/workspaces/[^/]+)(/jobs/[^/]+)?$""").matchEntire(path) ?: return false
+        val match = Regex("""^(users/[^/]+/workspaces/[^/]+)(/(?:jobs|things|bills|readings|cards)/[^/]+)?$""").matchEntire(path) ?: return false
         if ("${path.substringBefore("/workspaces/")}/deletion/marker" in written) return false
-        if (match.groupValues[2].isNotEmpty()) return match.groupValues[1] in written
+        if (match.groupValues[2].isNotEmpty()) {
+            if (match.groupValues[1] !in written) return false
+            return !match.groupValues[2].startsWith("/bills/") || data["split"] == JsonNull
+        }
         val old = written[path] ?: return true
         val revision = (old["revision"] as? JsonPrimitive)?.content?.toIntOrNull() ?: return false
         return listOf("id", "schema_version", "created_at").all { data[it] == old[it] } &&

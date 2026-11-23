@@ -9,8 +9,155 @@ import com.midknightltd.hybridkit.core.Side
 import com.midknightltd.hybridkit.preview.Decision
 import com.midknightltd.hybridkit.preview.Payload
 import com.midknightltd.hybridkit.preview.PersonalDataLeak
+import com.midknightltd.hybridkit.preview.Attachment
+import com.midknightltd.wherewattsgo.logic.*
+import com.midknightltd.wherewattsgo.ui.S
+import android.graphics.Bitmap
+import kotlinx.serialization.json.*
 
+const val F1_LABEL_TEXT = "f1_label_text"
+const val F2_LABEL = "f2_label"
+const val F3_HOURS = "f3_hours"
+const val F4_BILL = "f4_bill"
+const val F5_METER = "f5_meter"
+const val F6_RATES = "f6_rates"
+const val F7_CUTS = "f7_cuts"
+const val F8_NOTE = "f8_note"
+
+/** Optional shell extensions. Watts features are registered separately with this Core's config. */
 val AppFeatures: List<Feature> = emptyList()
+
+private val featureSchemas = mapOf(
+    F1_LABEL_TEXT to "ai/f1_label_text.schema.json",
+    F2_LABEL to "ai/f2_label.schema.json",
+    F3_HOURS to "ai/f3_hours.schema.json",
+    F4_BILL to "ai/f4_bill.schema.json",
+    F5_METER to "ai/f5_meter.schema.json",
+    F6_RATES to "ai/f6_rates.schema.json",
+    F7_CUTS to "ai/f7_cuts.schema.json",
+    F8_NOTE to "ai/f8_note.schema.json",
+)
+
+internal fun Core.registerWattsFeatures() {
+    val models = { config.models("cloud_models_light") }
+    val noCloud = { emptyList<String>() }
+    router.register(Feature(F1_LABEL_TEXT, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F1_LABEL_TEXT)))
+    router.register(Feature(F2_LABEL, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F2_LABEL)))
+    router.register(Feature(F3_HOURS, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F3_HOURS)))
+    router.register(Feature(F4_BILL, Mode.ONLY_ON_DEVICE, noCloud, answerSchema = answerSchema(F4_BILL)))
+    router.register(Feature(F5_METER, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F5_METER)))
+    router.register(Feature(F6_RATES, Mode.ONLY_IN_CLOUD, models, answerSchema = answerSchema(F6_RATES)))
+    router.register(Feature(F7_CUTS, Mode.PREFER_IN_CLOUD, models, answerSchema = answerSchema(F7_CUTS)))
+    router.register(Feature(F8_NOTE, Mode.PREFER_IN_CLOUD, models, answerSchema = answerSchema(F8_NOTE)))
+}
+
+/** The prompt file of F1 keeps its first name; every other prompt file is named by its feature id. */
+private val promptFiles = mapOf(F1_LABEL_TEXT to "f1_label_photo")
+
+internal val wattsFeatureIds get() = featureSchemas.keys
+private fun answerSchema(feature: String) = Shared.text("schemas/${featureSchemas.getValue(feature)}")
+
+data class WattsAnswer(val answer: JsonObject? = null, val side: Side? = null, val failure: FailureKind? = null)
+
+internal fun wattsPrompt(feature: String, inputs: Map<String, String> = emptyMap(), image: Bitmap? = null, bytes: Int = 0): KitPrompt {
+    val template = Shared.text("prompts/${promptFiles[feature] ?: feature}.txt")
+    val prompt = Regex("""(?<!\{)\{([a-z_]+)\}(?!\})""").replace(template) { inputs[it.groupValues[1]].orEmpty() }
+    return KitPrompt(prompt.trim(), image, bytes)
+}
+
+private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt): WattsAnswer =
+    decodeWatts(feature, router.text(feature, prompt.plus(answerSchema(feature)), Side.DEVICE))
+
+internal suspend fun Core.readWattsInCloud(feature: String, prompt: KitPrompt): WattsAnswer {
+    if (!canSendWatts(feature, prompt) || !online) return WattsAnswer()
+    return decodeWatts(feature, router.text(feature, prompt, Side.CLOUD))
+}
+
+internal fun Core.decodeWatts(feature: String, result: RunResult<String>): WattsAnswer {
+    val schema = featureSchemas.getValue(feature)
+    return when (result) {
+        is RunResult.Failed -> WattsAnswer(failure = result.failure.kind)
+        is RunResult.Ok -> {
+            val answer = runCatching { Json.parseToJsonElement(result.reply.text.trim()) as? JsonObject }.getOrNull()
+            if (answer != null && guard.check(schema, answer).ok) WattsAnswer(answer, result.reply.side)
+            else WattsAnswer(failure = FailureKind.BAD_OUTPUT)
+        }
+    }
+}
+
+internal fun Core.canSendWatts(feature: String, prompt: KitPrompt): Boolean {
+    if (feature == F4_BILL || !cloudOpen()) return false
+    val privateValues = workspace.value.bills.values.flatMap { it.privateValues }
+    val keys = Json.parseToJsonElement(Shared.text("tables/device_only.json")).jsonArray
+        .map { it.jsonPrimitive.content }.filterNot { it == "image" || it == "picture" }
+    return (privateValues + keys).none { prompt.text.contains(it, ignoreCase = true) }
+}
+
+internal suspend fun Core.approveWatts(feature: String, prompt: KitPrompt, label: String? = null): Boolean {
+    if (!canSendWatts(feature, prompt)) return false
+    val attachments = if (prompt.image != null && label != null) listOf(Attachment("image", prompt.imageBytes, label)) else emptyList()
+    val payload = Payload(feature, prompt.text, attachments)
+    if (prompt.image != null) previewImages[payload] = prompt.image!!
+    return try {
+        val skip = prompt.image == null && feature in consent.textFeatures
+        val decision = if (skip) Decision.SEND.also { whatGoesUp.recordSent(payload) }
+            else whatGoesUp.ask(payload, alwaysAsk = true)
+        decision == Decision.SEND && canSendWatts(feature, prompt)
+    } catch (_: PersonalDataLeak) {
+        false
+    } finally {
+        previewImages.remove(payload)
+    }
+}
+
+private suspend fun Core.preferDevice(feature: String, prompt: KitPrompt, label: String? = null): WattsAnswer {
+    val local = readWattsOnDevice(feature, prompt)
+    if (local.answer != null || !online || !approveWatts(feature, prompt, label) || !online) return local
+    return readWattsInCloud(feature, prompt)
+}
+
+internal suspend fun Core.preferCloud(feature: String, prompt: KitPrompt): WattsAnswer {
+    val cloud = if (online && approveWatts(feature, prompt) && online) readWattsInCloud(feature, prompt) else WattsAnswer()
+    return if (cloud.answer != null) cloud else readWattsOnDevice(feature, prompt)
+}
+
+suspend fun Core.readLabelPhoto(image: Bitmap, bytes: ByteArray): WattsAnswer =
+    preferDevice(F1_LABEL_TEXT, wattsPrompt(F1_LABEL_TEXT, image = image, bytes = bytes.size), S("label_photo"))
+
+suspend fun Core.readLabel(text: String): WattsAnswer =
+    preferDevice(F2_LABEL, wattsPrompt(F2_LABEL, mapOf("text" to text))).let {
+        it.copy(answer = it.answer?.let { answer -> checkLabel(text, answer) })
+    }
+
+suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = preferDevice(
+    F3_HOURS, wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString())),
+).let {
+    it.copy(answer = (it.answer?.get("items") as? JsonArray)?.let { items -> matchHours(items, names) })
+}
+
+suspend fun Core.readBill(text: String, image: Bitmap? = null, bytes: Int = 0): WattsAnswer =
+    readWattsOnDevice(F4_BILL, wattsPrompt(F4_BILL, mapOf("text" to text), image, bytes)).let {
+        // Pasted bills have a source to compare against. A photo's quotes are reviewed on screen by the person.
+        it.copy(answer = it.answer?.let { answer ->
+            val source = if (image == null) text else answer.values.filterIsInstance<JsonObject>()
+                .mapNotNull { fact -> fact.word("quote") }.joinToString("\n")
+            checkBill(source, answer)
+        })
+    }
+
+suspend fun Core.readMeter(image: Bitmap, bytes: ByteArray, date: String): WattsAnswer =
+    preferDevice(F5_METER, wattsPrompt(F5_METER, image = image, bytes = bytes.size), S("meter_snap")).let {
+        it.copy(answer = it.answer?.word("digits")?.let { digits ->
+            checkMeter(digits, date, workspace.value.latestReading?.reading)
+        })
+    }
+
+suspend fun Core.writeNote(kind: String): NoteWords {
+    val safeKind = if (kind == "estimated") kind else "readings_differ"
+    val answer = preferCloud(F8_NOTE, wattsPrompt(F8_NOTE, mapOf("kind" to safeKind))).answer
+    return if (answer == null) builtinNote(safeKind)
+    else NoteWords(answer.word("subject").orEmpty(), answer.word("body").orEmpty())
+}
 
 const val MODEL_TEST = "model_test"
 

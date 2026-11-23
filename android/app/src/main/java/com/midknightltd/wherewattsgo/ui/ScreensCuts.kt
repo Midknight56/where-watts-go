@@ -1,0 +1,68 @@
+package com.midknightltd.wherewattsgo.ui
+
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import com.midknightltd.wherewattsgo.data.*
+import com.midknightltd.wherewattsgo.logic.*
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun CutsScreen(core: Core, nav: NavState) {
+    val ws by core.workspace.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var cuts by remember { mutableStateOf(emptyList<WattsCut>()) }
+    var busy by remember { mutableStateOf(false) }
+    var chosen by rememberSaveable { mutableStateOf("") }
+    var watts by rememberSaveable { mutableStateOf("") }
+    var replacementError by remember { mutableStateOf(false) }
+
+    ScreenFrame(D("cut_list_title"), onBack = { nav.back() }) {
+        val bill = ws.latestBill
+        if (bill == null || ws.things.isEmpty()) WattsText(D("cut_empty"))
+        ActionButton(D("write"), primary = true, enabled = !busy && bill != null && ws.things.isNotEmpty(), onClick = {
+            scope.launch {
+                busy = true
+                try { cuts = core.writeCuts() } finally { busy = false }
+            }
+        })
+        if (busy) WattsText(S("common.reading"))
+        if (cuts.isNotEmpty()) {
+            for (cut in cuts) {
+                WattsText(cut.name, bold = true)
+                WattsText(cut.text)
+                val done = cut.id in ws.doneCuts
+                ActionButton(D(if (done) "cut_undone" else "mark_done"), primary = false,
+                    onClick = { core.setCutDone(cut, !done) })
+            }
+            ActionButton(D("export_cut"), primary = false, onClick = {
+                shareWatts(context, D("cut_list_title"), cuts.joinToString("\n\n") { "${it.name}\n${it.text}" })
+            })
+        }
+        if (bill != null && ws.things.isNotEmpty()) {
+            SectionTitle(D("cut_lower_watts"))
+            val options = ws.things.values.filter { energyPerDay(it.use).watts != null }.map { it.id to it.use.name }
+            if (options.isNotEmpty()) {
+                ChoiceRow(D("thing_name"), options, selected = chosen, onSelect = { chosen = it; replacementError = false })
+                WattsField(D("replacement"), watts, { watts = it; replacementError = false }, numeric = true)
+                if (replacementError) ErrorLine(D("required_fields"))
+                ActionButton(D("confirm"), primary = false, enabled = chosen.isNotBlank() && watts.isNotBlank(), onClick = {
+                    val thing = ws.things[chosen]
+                    val replacement = watts.toDoubleOrNull()
+                    val days = periodDays(bill.start, bill.end)
+                    val saving = if (thing != null && replacement != null && days != null)
+                        savings(thing.use, days, allInRate(bill.use), replacement) else null
+                    val cost = saving?.cost
+                    if (thing == null || cost == null || saving.kwh <= 0) replacementError = true
+                    else {
+                        val text = D("saving", "energy" to D("energy_kwh", "kwh" to wattsNumber(saving.kwh)),
+                            "money" to formatWholeCost(cost, ws.currency))
+                        val cut = WattsCut(thing.id, thing.use.name, text, "lower_watts")
+                        cuts = (cuts.filterNot { it.id == thing.id } + cut).takeLast(5)
+                    }
+                })
+            }
+        }
+    }
+}

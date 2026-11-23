@@ -1,0 +1,85 @@
+package com.midknightltd.wherewattsgo.ui
+
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.midknightltd.wherewattsgo.data.*
+import com.midknightltd.wherewattsgo.logic.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.*
+
+@Composable
+internal fun MeterScreen(core: Core, nav: NavState) {
+    val ws by core.workspace.collectAsState()
+    var date by rememberSaveable { mutableStateOf(core.today()) }
+    var value by rememberSaveable { mutableStateOf("") }
+    var form by rememberSaveable { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var photo by remember { mutableStateOf<WattsPhoto?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var approvedFlag by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val take = rememberWattsCamera { captured ->
+        form = true
+        if (captured == null) status = "meter_type" else scope.launch {
+            busy = true
+            try {
+                val checked = core.readMeter(captured.bitmap, captured.jpeg, date).answer
+                val reading = checked?.get("reading") as? JsonObject
+                if (reading != null) {
+                    value = reading.atom("value")?.content.orEmpty()
+                    photo = captured
+                    status = "verify_photo"
+                } else status = if (checked?.word("reason") == "lower") "meter_lower" else "meter_type"
+                approvedFlag = false
+            } finally { busy = false }
+        }
+    }
+    ScreenFrame(D("meter_title"), onBack = { nav.back() }) {
+        ActionButton(D("meter_snap"), primary = false, enabled = !busy, onClick = take)
+        ActionButton(D("meter_type"), primary = false, enabled = !busy, onClick = { form = true })
+        if (busy) WattsText(S("common.reading"))
+        if (ws.readings.isEmpty()) WattsText(D("meter_first"))
+        if (form && !busy) {
+            photo?.let { WattsPhotoPreview(it, D("meter_snap")) }
+            WattsField(D("meter_date"), date, { date = it; approvedFlag = false }, D("date_hint"))
+            WattsField(D("meter_value"), value, { value = it; photo = null; approvedFlag = false }, numeric = true)
+            status?.let { WattsText(D(it)) }
+            ActionButton(D(if (approvedFlag) "confirm" else "save"), primary = true, onClick = {
+                val typed = value.toDoubleOrNull()
+                val result = typed?.let { meterUse(Reading(date, it), ws.latestReading?.reading) }
+                val source = if (photo == null) "typed" else "photo"
+                if (result?.atom("ok")?.booleanOrNull != true) {
+                    status = if (result?.word("reason") == "lower") "meter_lower" else "required_fields"
+                    core.telemetry.log("meter_add", mapOf("source" to source, "outcome" to "refused"))
+                } else if (result.word("flag") != null && !approvedFlag) {
+                    status = "check_reading"
+                    approvedFlag = true
+                } else {
+                    val id = photo?.let { core.keepWattsPhoto(it.jpeg) }
+                    if (core.saveReading(date, typed, id)) {
+                        core.telemetry.log("meter_add", mapOf("source" to source,
+                            "outcome" to if (result.word("flag") == null) "accepted" else "check"))
+                        value = ""
+                        status = null
+                        photo = null
+                        form = false
+                        approvedFlag = false
+                    } else {
+                        core.dropWattsPhoto(id)
+                        status = "required_fields"
+                    }
+                }
+            })
+        }
+        val rows = ws.readings.values.sortedByDescending { it.at }
+        if (rows.size > 1) {
+            val usage = meterUse(rows[0].reading, rows[1].reading)
+            usage.number("kwh")?.let {
+                SectionTitle(D("meter_use"))
+                WattsText(D("energy_kwh", "kwh" to wattsNumber(it)))
+            }
+            usage.number("per_day")?.let { WattsText(D("day_kwh", "kwh" to wattsNumber(it))) }
+        }
+        for (row in rows) WattsText(D("meter_compare", "date" to shownDate(row.at), "reading" to wattsNumber(row.value)))
+    }
+}

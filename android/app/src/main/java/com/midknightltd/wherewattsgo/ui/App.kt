@@ -82,7 +82,7 @@ fun WhereWattsGoApp(
                 is Screen.Setup -> SetupScreen(core = core, nav = nav)
                 is Screen.Main -> {
                     when (currentScreen.tab) {
-                        MainTab.Home -> HomeScreen(core)
+                        MainTab.Home -> HomeScreen(core, nav)
                         MainTab.More -> ScreensMore(
                             core = core,
                             onOpenGate = { nav.to(Screen.GateScreen) },
@@ -97,6 +97,15 @@ fun WhereWattsGoApp(
                 is Screen.WhatGoesUpScreen -> ScreensWhatGoesUp(core = core, onBack = { nav.back() }, ask = currentScreen.ask)
                 is Screen.LedgerScreen -> ScreensLedger(core = core, onBack = { nav.back() })
                 is Screen.AboutScreen -> ScreensAbout(onBack = { nav.back() })
+                is Screen.Thing -> ThingScreen(core, nav, currentScreen)
+                Screen.Hours -> HoursScreen(core, nav)
+                is Screen.Bills -> BillsScreen(core, nav, currentScreen.add)
+                is Screen.Split -> SplitScreen(core, nav, currentScreen.billId)
+                Screen.Cuts -> CutsScreen(core, nav)
+                Screen.Meter -> MeterScreen(core, nav)
+                is Screen.BillCheck -> BillCheckScreen(core, nav, currentScreen.id)
+                is Screen.Note -> NoteScreen(core, nav, currentScreen.billId, currentScreen.kind)
+                Screen.Rates -> RatesScreen(core, nav)
             }
         }
 

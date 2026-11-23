@@ -87,11 +87,13 @@ suspend fun Core.deleteMyData(cloud: Boolean): Boolean = withAccountChange {
             if (!acc.markDeletion(marker)) return@withAccountChange false
         }
         for (id in acc.listIds(workspaces) ?: return@withAccountChange false) {
-            val jobs = "$workspaces/$id/jobs"
-            while (true) {
-                val pending = acc.listIds(jobs) ?: return@withAccountChange false
-                if (pending.isEmpty()) break
-                for (job in pending) if (!acc.delete("$jobs/$job")) return@withAccountChange false
+            for (collection in listOf("jobs") + wattsCollections) {
+                val path = "$workspaces/$id/$collection"
+                while (true) {
+                    val pending = acc.listIds(path) ?: return@withAccountChange false
+                    if (pending.isEmpty()) break
+                    for (child in pending) if (!acc.delete("$path/$child")) return@withAccountChange false
+                }
             }
             if (!acc.delete("$workspaces/$id")) return@withAccountChange false
         }
