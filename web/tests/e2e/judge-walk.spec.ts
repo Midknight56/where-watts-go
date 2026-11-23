@@ -35,9 +35,9 @@ const controls = (page: Page) => ({
 });
 
 const judgeStep = (page: Page, testInfo: TestInfo) =>
-  (number: number, title: string, action: (picture: () => Promise<Buffer>) => Promise<void>) =>
-    test.step(`${number}. ${title}`, () => action(() => page.screenshot({
-      path: resolve('..', 'docs', 'judge-walk', testInfo.project.name, `step-${number}.png`),
+  (number: number, title: string, action: (picture: (extra?: string) => Promise<Buffer>) => Promise<void>) =>
+    test.step(`${number}. ${title}`, () => action((extra = '') => page.screenshot({
+      path: resolve('..', 'docs', 'judge-walk', testInfo.project.name, `step-${number}${extra}.png`),
       fullPage: false,
     })));
 
@@ -232,6 +232,7 @@ test('a judge can follow the web walk with Cloud help', async ({ page }, testInf
     await field('Reading').fill('1000');
     await button('Save').click();
     await expect(page.getByText(/Oct 31.*1,?000/)).toBeVisible();
+    await picture('a');
     await button('Bill check').click();
     await expect(heading('Bill check')).toBeVisible();
     await expect(page.getByText('The bill says it was estimated.', { exact: true })).toBeVisible();
@@ -253,6 +254,8 @@ test('a judge can follow the web walk with Cloud help', async ({ page }, testInf
     await button('Rates').click();
     await field('Paste the schedule').fill(schedule.schedule);
     await button('Read schedule').click();
+    await expect(preview).toBeVisible();
+    await picture('a');
     await send();
     for (const card of schedule.expect) {
       const article = page.getByRole('article').filter({ hasText: card.quote });
