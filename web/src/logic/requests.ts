@@ -204,7 +204,7 @@ function createRateQueue(owner: OwnerStore) {
     })).values()];
     await repo.putCards(cards, workspaceId);
     app.telemetry.log('rates_read', { outcome: cards.length ? 'cards' : 'empty', count: cards.length });
-    return { count: cards.length, side: result.side };
+    return { count: cards.length, side: result.side, ids: cards.map(card => card.id) };
   };
   const queue = createCloudQueue({
     store: jobs,

@@ -5,6 +5,18 @@ import { go, useWatts } from '../app/route';
 import { rateQueue, submitRates, type AnswerSide } from '../logic/requests';
 import { Button, Field, SourceChip, t } from '../ui/parts';
 
+export function rateCardSide(id: string, rows: Job[]): AnswerSide | undefined {
+  const job = rows.find(row => {
+    if (row.status !== 'done' || !row.result || typeof row.result !== 'object' || Array.isArray(row.result)) return false;
+    const ids = row.result.ids;
+    return Array.isArray(ids) && ids.includes(id);
+  });
+  const result = job?.result;
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return undefined;
+  const side = result.side;
+  return side === 'device' || side === 'cloud' || side === 'unknown' ? side : undefined;
+}
+
 export function Rates() {
   const { snap, online } = useWatts();
   const [text, setText] = useState('');
@@ -17,11 +29,7 @@ export function Rates() {
   const rows = jobs.filter(row => row.status !== 'removed' && row.sourceVersion === snap.workspace?.id);
 
   function cardSide(id: string): AnswerSide | undefined {
-    const job = rows.find(row => row.status === 'done' && id.startsWith(row.id + '-'));
-    const result = job?.result;
-    if (!result || typeof result !== 'object' || Array.isArray(result)) return undefined;
-    const side = result.side;
-    return side === 'device' || side === 'cloud' || side === 'unknown' ? side : undefined;
+    return rateCardSide(id, rows);
   }
 
   useEffect(() => queue ? queue.jobs.subscribe(setJobs) : undefined, [queue]);

@@ -7,7 +7,7 @@ import cuts from '../../../shared/fixtures/ai/f7_cuts.json' with { type: 'json' 
 
 const label = labels.cases.find(entry => entry.name === 'air conditioner')!;
 const lamp = labels.cases.find(entry => entry.name === 'lamp')!;
-const hoursLine = hours.cases.find(entry => entry.name === 'duration only for TV')!;
+const hoursLine = hours.cases.find(entry => entry.name === 'TV about 4 hours')!;
 const schedule = rates.cases.find(entry => entry.name === 'two exact quotes')!;
 const cut = cuts.cases.find(entry => entry.name === 'local numbers fill the cut')!;
 
