@@ -6,6 +6,8 @@ import Observation
 @MainActor @Observable
 final class WattsAsk {
   static let shared = WattsAsk()
+  /// The failure detail when the person pressed Not now on a photo send.
+  nonisolated static let notNow = "not_now"
   var request: AppModel.SendRequest?
   /// The ask is for a job that waits in the queue: it may be answered offline, and nothing is logged until it sends.
   private(set) var queued = false
@@ -26,10 +28,11 @@ final class WattsAsk {
 }
 
 extension AppModel {
-  /// True when this send may go up. A photo was already shown on its own review sheet, so it is only logged. Text asks
-  /// the first time per feature; the sheet's Send logs the payload itself.
+  /// True when this send may go up. A photo shows on the send sheet every time and waits for the image tick. Text asks
+  /// the first time per feature. The sheet's Send logs the payload itself.
   func askBeforeCloud(_ request: SendRequest, hasFiles: Bool) async -> Bool {
-    if hasFiles || consent.textFeatures.contains(request.feature) { return recordSend(request) }
+    if hasFiles { return await WattsAsk.shared.ask(request) }
+    if consent.textFeatures.contains(request.feature) { return recordSend(request) }
     guard await WattsAsk.shared.ask(request) else { return false }
     consent.textFeatures.append(request.feature)
     return saveConsent()

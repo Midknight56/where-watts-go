@@ -92,7 +92,7 @@ struct PrivateFieldsTests {
     #expect(backend.requests.allSatisfy { $0.route.cloudModel == nil })
   }
 
-  @Test func bothPhotoFeaturesSendTheReviewedBytesOnlyAfterYes() async throws {
+  @Test func bothPhotoFeaturesShowTheBytesOnTheSheetAndSendOnlyAfterSend() async throws {
     let rig = Rig(steps: [
       .answer(#"{"text":"Fan 60 W"}"#, source: .inCloud),
       .answer(#"{"digits":"1000"}"#, source: .inCloud),
@@ -102,13 +102,44 @@ struct PrivateFieldsTests {
     let backend = try #require(rig.app.ai.backend as? FakeBackend)
     let label = Data([0xff, 0xd8, 0xff, 0xd9])
     let meter = Data([0xff, 0xd8, 0x01, 0xff, 0xd9])
-    #expect(await rig.app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: label, approved: false) == nil)
-    #expect(await rig.app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: meter, approved: false) == nil)
+    let app = rig.app
+
+    let declined = Task { await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: label) }
+    let shown = await sheetRequest()
+    #expect(shown?.files.map(\.data) == [label])
+    WattsAsk.shared.finish(false)
+    guard case let .failure(error) = await declined.value else { Issue.record("Not now still read the photo"); return }
+    #expect(error.detail == WattsAsk.notNow)
     #expect(backend.requests.isEmpty)
-    #expect(await rig.app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: label, approved: true)?.text == "Fan 60 W")
-    #expect(await rig.app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: meter, approved: true)?.digits == "1000")
+
+    for (purpose, bytes) in [(WattsPhotoPurpose.label, label), (.meter, meter)] {
+      let read = Task { () -> String? in
+        switch purpose {
+        case .label: try? await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes).get().text
+        case .meter: try? await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes).get().digits
+        }
+      }
+      // Every photo shows on the sheet: a Send never becomes a saved yes for pictures.
+      let request = try #require(await sheetRequest())
+      #expect(request.files.map(\.data) == [bytes])
+      #expect(app.recordSend(request))
+      WattsAsk.shared.finish(true)
+      #expect(await read.value == (purpose == .label ? "Fan 60 W" : "1000"))
+    }
     #expect(backend.requests.map { $0.files.first?.data } == [label, meter])
     #expect(backend.requests.allSatisfy { !$0.route.startsOnDevice })
+    #expect(app.payloads.prefix(2).map(\.contentBytes).sorted() == [label.count, meter.count].map {
+      $0 + app.payloads[0].displayText.utf8.count
+    }.sorted())
+  }
+
+  private func sheetRequest() async -> AppModel.SendRequest? {
+    for _ in 0..<200 {
+      if let request = WattsAsk.shared.request { return request }
+      await Task.yield()
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    return nil
   }
 
   private func openCloud(_ app: AppModel) {

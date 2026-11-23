@@ -114,6 +114,8 @@ struct MainTabs: View {
   let workspace: Workspace
   @Environment(Nav.self) private var nav
   @Environment(WattsNavigation.self) private var watts
+  /// The tabs step aside while the keyboard is up, so they never sit on the field being typed in.
+  @State private var keyboardUp = false
 
   var body: some View {
     VStack(spacing: T.space.none) {
@@ -128,11 +130,15 @@ struct MainTabs: View {
         case .more: MoreScreen()
         }
       }
-      BottomBar(tab: Binding(get: { nav.tab }, set: { tab in
-        watts.path.removeAll()
-        nav.tab = tab
-      }))
+      if !keyboardUp {
+        BottomBar(tab: Binding(get: { nav.tab }, set: { tab in
+          watts.path.removeAll()
+          nav.tab = tab
+        }))
+      }
     }
     .background(T.p.background.ignoresSafeArea())
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
   }
 }

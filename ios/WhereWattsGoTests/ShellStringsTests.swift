@@ -68,8 +68,18 @@ struct ShellStringsTests {
     let root = StringsOnlyTests.sourceRoot
     let files = (FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []).filter { $0.hasSuffix(".swift") }.sorted()
     return try files.flatMap { file in
-      try String(contentsOf: root.appending(path: file), encoding: .utf8).matches(of: /\bS\.t\("([\w.]+)"/).map { (file, String($0.1)) }
+      keys(in: try String(contentsOf: root.appending(path: file), encoding: .utf8)).map { (file, $0) }
     }
+  }
+
+  /// The S.t("key") literals in one Swift text. A literal followed by + is only the start of a key built at run time.
+  static func keys(in text: String) -> [String] {
+    text.matches(of: /\bS\.t\("([\w.]+)"(?!\s*\+)/).map { String($0.1) }
+  }
+
+  @Test func aKeyBuiltAtRunTimeIsNotAKey() {
+    let text = #"Text(S.t("s12.title")) Text(S.t("s12." + card.topic)) Text(S.t("s11.source_" +  kind))"#
+    #expect(Self.keys(in: text) == ["s12.title"])
   }
 
   static func missing(from table: [String: String], in asked: [(file: String, key: String)]) -> [String] {

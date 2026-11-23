@@ -1,4 +1,5 @@
 import SwiftUI
+import HybridKit
 import WhereWattsGoLogic
 
 struct WattsMeter: View {
@@ -8,7 +9,6 @@ struct WattsMeter: View {
   @State private var date = ""
   @State private var input = ""
   @State private var photo: Data?
-  @State private var review: WattsPhotoPreview?
   @State private var pickPhoto = false
   @State private var busy = false
   @State private var warning: String?
@@ -29,7 +29,7 @@ struct WattsMeter: View {
           WattsAction(key: "meter_type", id: "S10.type", style: .main) { start() }
         }
       }
-      if pickPhoto { WattsPhotoControls { data in review = WattsPhotoPreview(bytes: data) } }
+      if pickPhoto { WattsPhotoControls { data in takePhoto(data) } }
       if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
       if editing { fields }
@@ -43,16 +43,6 @@ struct WattsMeter: View {
           }
         }
       }
-    }
-    .sheet(item: $review) { preview in
-      WattsPhotoReview(purpose: .meter, bytes: preview.bytes, answer: { yes in
-        review = nil
-        start()
-        if yes {
-          photo = preview.bytes
-          Task { await readMeterPhoto(preview.bytes) }
-        }
-      })
     }
     .confirmationDialog(S.t("delete_record"), isPresented: $confirmDelete, titleVisibility: .visible) {
       Button(S.t("delete_record"), role: .destructive) {
@@ -95,11 +85,21 @@ struct WattsMeter: View {
     confirmedValue = nil
   }
 
+  /// The send sheet shows the photo and waits for the image tick. Not now leaves the field to type.
+  private func takePhoto(_ bytes: Data) {
+    start()
+    photo = bytes
+    Task { await readMeterPhoto(bytes) }
+  }
+
   private func readMeterPhoto(_ bytes: Data) async {
     busy = true
     defer { busy = false }
-    guard let answer = await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes, approved: true) else {
-      warning = "photo_error"; photo = nil; return
+    let result = await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes)
+    guard let answer = try? result.get() else {
+      if case let .failure(error) = result, error.detail == WattsAsk.notNow { warning = nil } else { warning = "photo_error" }
+      photo = nil
+      return
     }
     let checked = checkMeter(digits: answer.digits, at: date, last: app.wattsReadings.first?.reading)
     guard checked.ok else {

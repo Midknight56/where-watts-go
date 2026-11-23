@@ -53,31 +53,6 @@ struct WattsPhotoControls: View {
   }
 }
 
-struct WattsPhotoPreview: Identifiable {
-  let id = UUID()
-  let bytes: Data
-}
-
-struct WattsPhotoReview: View {
-  var purpose: WattsPhotoPurpose
-  var bytes: Data
-  var answer: (Bool) -> Void
-
-  var body: some View {
-    WattsPage(title: purpose.title, id: "watts.photo-review", close: { answer(false) }) {
-      SourceChip(side: .cloud)
-      if let image = UIImage(data: bytes) {
-        Image(uiImage: image)
-          .resizable().scaledToFit()
-          .frame(maxHeight: T.size.photoPreview * 2)
-          .accessibilityLabel(S.t("photo_added"))
-      }
-      WattsAction(key: "common.yes", id: "watts.photo-yes", style: .main) { answer(true) }
-      WattsAction(key: "common.no", id: "watts.photo-no") { answer(false) }
-    }
-  }
-}
-
 private struct WattsCamera: UIViewControllerRepresentable {
   @Environment(\.dismiss) private var dismiss
   var receive: (UIImage) -> Void

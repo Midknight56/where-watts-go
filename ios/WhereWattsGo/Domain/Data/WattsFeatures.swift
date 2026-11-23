@@ -33,7 +33,6 @@ nonisolated enum WattsFeature: String, CaseIterable, Sendable {
 nonisolated enum WattsPhotoPurpose: Sendable {
   case label, meter
   var feature: WattsFeature { self == .label ? .labelPhoto : .meter }
-  var title: String { self == .label ? S.t("label_photo_review") : S.t("meter_photo_review") }
 }
 
 nonisolated struct WattsLabelPhotoAnswer: Decodable, Sendable { let text: String }
@@ -59,14 +58,14 @@ extension AppModel {
   }
 
   func readWattsPhoto<Value: Decodable & Sendable>(_ type: Value.Type, purpose: WattsPhotoPurpose,
-                                                 bytes: Data, approved: Bool) async -> Value? {
-    guard approved, !bytes.isEmpty, wattsCanUsePhoto else { return nil }
+                                                 bytes: Data) async -> Result<Value, HybridError> {
+    guard !bytes.isEmpty, wattsCanUsePhoto else { return .failure(HybridError(.badRequest)) }
     let files = [FilePart(mimeType: "image/jpeg", data: bytes)]
     let result = switch purpose {
     case .label: await wattsAnswer(Self.wattsSpec(.labelPhoto), type, files: files)
     case .meter: await wattsAnswer(Self.wattsSpec(.meter), type, files: files)
     }
-    return try? result.get().value
+    return result.map(\.value)
   }
 
   func readWattsLabel(_ text: String) async -> WattsModelAnswer<LabelCheck>? {
@@ -130,11 +129,13 @@ extension AppModel {
     spec.cloudModels = models
     if case let .success(route) = ai.router.plan(spec), let name = route.cloudModel {
       let shown = files.isEmpty ? prompt : S.t("up.exact_picture")
-      let request = SendRequest(feature: feature.rawValue, title: feature.title, modelName: name, text: shown)
+      let request = SendRequest(feature: feature.rawValue, title: feature.title, modelName: name, text: shown, files: files)
       // A queued job was asked before it was queued: it only logs the send, once. Not now keeps the work on the phone:
       // no cloud models, so the router uses the device or the caller's fallback.
       let yes = approved ? alreadyLogged(request) || recordSend(request)
         : await askBeforeCloud(request, hasFiles: !files.isEmpty)
+      // Not now on a photo: the device cannot read pictures, so the screen just leaves the fields to type.
+      if !yes && !files.isEmpty { return .failure(HybridError(.forbidden, WattsAsk.notNow)) }
       if !yes { spec.cloudModels = [] }
     }
     if case let .success(route) = ai.router.plan(spec) {

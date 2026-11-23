@@ -1,4 +1,5 @@
 import SwiftUI
+import HybridKit
 import WhereWattsGoLogic
 
 struct WattsAddThing: View {
@@ -17,7 +18,6 @@ struct WattsAddThing: View {
   @State private var flag = false
   @State private var photo: Data?
   @State private var citation: Citation?
-  @State private var review: WattsPhotoPreview?
   @State private var confirmPhotoText = false
   @State private var busy = false
 
@@ -40,9 +40,7 @@ struct WattsAddThing: View {
       case .typical:
         if let table, let strings { typicalList(rows, table: table, strings: strings) }
       case .photo:
-        WattsPhotoControls { data in
-          review = WattsPhotoPreview(bytes: data)
-        }
+        WattsPhotoControls { data in takePhoto(data) }
       case .type: fields
       }
     }
@@ -52,16 +50,6 @@ struct WattsAddThing: View {
           WattsCard { WattsTypicalCitation(source: item.source, quote: item.quote) }
         }
       }
-    }
-    .sheet(item: $review) { preview in
-      WattsPhotoReview(purpose: .label, bytes: preview.bytes, answer: { yes in
-        review = nil
-        entry = .type
-        if yes {
-          photo = preview.bytes
-          Task { await readPhoto(preview.bytes) }
-        }
-      })
     }
   }
 
@@ -170,11 +158,18 @@ struct WattsAddThing: View {
   private func choosePhoto() {
     #if DEBUG
     if Launch.value("-watts") == "S04.photo", let bytes = WattsDebug.photo {
-      review = WattsPhotoPreview(bytes: bytes)
+      takePhoto(bytes)
       return
     }
     #endif
     entry = .photo
+  }
+
+  /// The send sheet shows the photo and waits for the image tick. Not now leaves the fields to type.
+  private func takePhoto(_ bytes: Data) {
+    entry = .type
+    photo = bytes
+    Task { await readPhoto(bytes) }
   }
 
   private func back() {
@@ -190,13 +185,13 @@ struct WattsAddThing: View {
   private func readPhoto(_ bytes: Data) async {
     busy = true
     defer { busy = false }
-    if let model = await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes, approved: true),
-       let read = checkLabelText(model.text, confirmed: true) {
+    let result = await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes)
+    if let model = try? result.get(), let read = checkLabelText(model.text, confirmed: true) {
       label = read
       confirmPhotoText = true
       warning = nil
     } else {
-      warning = "photo_error"
+      if case let .failure(error) = result, error.detail == WattsAsk.notNow { warning = nil } else { warning = "photo_error" }
       photo = nil
     }
   }

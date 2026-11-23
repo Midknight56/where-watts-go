@@ -44,12 +44,18 @@ class WattsWalk: XCTestCase {
   func enter(_ app: XCUIApplication, _ id: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
     let field = app.descendants(matching: .any).matching(identifier: id).firstMatch
     XCTAssertTrue(field.waitForExistence(timeout: 4), id, file: file, line: line)
-    for _ in 0..<4 where !field.isHittable {
+    // Scroll as a person would: until the field is on screen and clear of an open keyboard.
+    for _ in 0..<4 where !field.isHittable || underKeyboard(app, field) {
       app.swipeUp()
     }
     checkScreenDates(app, file: file, line: line)
     field.tap()
     field.typeText(value)
+  }
+
+  private func underKeyboard(_ app: XCUIApplication, _ field: XCUIElement) -> Bool {
+    let keyboard = app.keyboards.firstMatch
+    return keyboard.exists && field.frame.maxY > keyboard.frame.minY
   }
 
   func picture(_ name: String) {
@@ -107,7 +113,7 @@ final class WattsScreensTests: WattsWalk {
     picture("S04-value-refused")
   }
 
-  func testS04PhotoIsReviewedAndCanBeDeclined() {
+  func testS04PhotoShowsOnTheSendSheetAndWaitsForTheTick() {
     let app = launch("S04.photo")
     see(app, "S04.title")
     // With cloud help and the real typical table, Add a thing offers all 3 ways, as on web and Android.
@@ -116,13 +122,29 @@ final class WattsScreensTests: WattsWalk {
     XCTAssertTrue(app.buttons["S04.typical"].exists)
     picture("S04-all-ways")
     press(app, "S04.photo")
-    see(app, "watts.photo-review.title")
-    XCTAssertTrue(app.images["Your photo"].exists)
-    picture("S04-photo-review")
-    press(app, "watts.photo-no")
+    // The picture shows on the send sheet itself, and Send waits for the image tick.
+    XCTAssertTrue(app.images["up.image"].waitForExistence(timeout: 4))
+    let send = app.buttons["up.send"]
+    XCTAssertFalse(send.isEnabled)
+    picture("S04-photo-send")
+    press(app, "Not now")
     XCTAssertTrue(app.textFields["S04.watts"].waitForExistence(timeout: 4))
-    XCTAssertFalse(app.staticTexts["label_text_confirm"].exists)
+    XCTAssertFalse((app.textViews["S04.label"].value as? String ?? "").contains("1,350"))
     checkScreenDates(app)
+    app.terminate()
+
+    let sent = launch("S04.photo")
+    press(sent, "S04.photo")
+    XCTAssertTrue(sent.images["up.image"].waitForExistence(timeout: 4))
+    let tick = sent.switches["up.image_tick"]
+    XCTAssertTrue(tick.waitForExistence(timeout: 4))
+    tick.switches.firstMatch.tap()
+    XCTAssertTrue(sent.buttons["up.send"].isEnabled)
+    press(sent, "up.send")
+    let label = sent.textViews["S04.label"]
+    XCTAssertTrue(label.waitForExistence(timeout: 6))
+    XCTAssertTrue((label.value as? String ?? "").contains("A/C 1,350 W"))
+    picture("S04-photo-read")
   }
 
   func testS05LabelTypedAndTypicalValues() {

@@ -35,12 +35,17 @@ struct WattsAskTests {
     #expect(app.payloads.count == before)
   }
 
-  @Test func aPhotoShownOnItsReviewSheetIsLoggedWithoutAnotherAsk() async {
+  @Test func aPhotoAsksOnTheSheetEveryTimeAndKeepsNoYes() async {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = fixture.makeApp()
-    #expect(await app.askBeforeCloud(request("f5_meter"), hasFiles: true))
-    #expect(WattsAsk.shared.request == nil)
+    for _ in 0..<2 {
+      let ask = Task { await app.askBeforeCloud(request("f5_meter"), hasFiles: true) }
+      while WattsAsk.shared.request == nil { await Task.yield() }
+      #expect(WattsAsk.shared.request?.feature == "f5_meter")
+      WattsAsk.shared.finish(true)
+      #expect(await ask.value)
+    }
     #expect(app.consent.textFeatures.isEmpty)
   }
 
