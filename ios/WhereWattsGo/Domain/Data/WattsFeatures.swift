@@ -6,17 +6,19 @@ import HybridKitTesting
 #endif
 
 nonisolated enum WattsFeature: String, Sendable {
-  case labelPhoto = "F1_label_photo"
-  case label = "F2_label"
-  case hours = "F3_hours"
-  case bill = "F4_bill"
-  case meter = "F5_meter"
-  case rates = "F6_rates"
-  case cuts = "F7_cuts"
-  case note = "F8_note"
+  case labelPhoto = "f1_label_text"
+  case label = "f2_label"
+  case hours = "f3_hours"
+  case bill = "f4_bill"
+  case meter = "f5_meter"
+  case rates = "f6_rates"
+  case cuts = "f7_cuts"
+  case note = "f8_note"
 
-  var prompt: String { rawValue.lowercased() }
-  var schema: String { self == .labelPhoto ? "f1_label_text.schema.json" : "\(prompt).schema.json" }
+  /// The id is the answer schema's name; only the label photo prompt keeps its own file name.
+  var prompt: String { self == .labelPhoto ? "f1_label_photo" : rawValue }
+  var schema: String { "\(rawValue).schema.json" }
+  var title: String { S.t("up.feature_\(rawValue)") }
 
   var mode: InferenceMode {
     switch self {
@@ -119,13 +121,13 @@ extension AppModel {
     let models = canSend ? model.map { [$0] } ?? config.modelList(ModelLists.lightKey) : []
     var spec = spec
     spec.cloudModels = models
+    if case let .success(route) = ai.router.plan(spec), let name = route.cloudModel {
+      let shown = files.isEmpty ? prompt : S.t("up.exact_picture")
+      let request = SendRequest(feature: feature.rawValue, title: feature.title, modelName: name, text: shown)
+      // Not now keeps the work on the phone: no cloud models, so the router uses the device or the caller's fallback.
+      if await !askBeforeCloud(request, hasFiles: !files.isEmpty) { spec.cloudModels = [] }
+    }
     if case let .success(route) = ai.router.plan(spec) {
-      if let name = route.cloudModel {
-        let shown = files.isEmpty ? prompt : S.t("up.exact_picture")
-        guard recordSend(SendRequest(feature: feature.rawValue, title: feature.rawValue, modelName: name, text: shown)) else {
-          return .failure(HybridError(.cloudOff))
-        }
-      }
       #if DEBUG
       if ai.autoScript, let fake = ai.backend as? FakeBackend {
         let answer = WattsDebug.answer(feature, vars: vars)

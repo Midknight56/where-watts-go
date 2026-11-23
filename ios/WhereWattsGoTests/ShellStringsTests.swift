@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import WhereWattsGo
 
-/// The shell reads its words from shared/tables/strings.en.json only, the same file web and Android read.
+/// The shell reads its words from shared/tables/strings.en.json, the same file web and Android read; an app adds its own
+/// strings.domain.en.json, and every key the code asks for must be in the two joined.
 @MainActor
 struct ShellStringsTests {
   private func sharedTable() throws -> [String: String] {
@@ -45,6 +46,60 @@ struct ShellStringsTests {
     let words = try S.load(shared: folder).table
     let differ = shared.keys.sorted().filter { words[$0] != shared[$0] }
     #expect(differ.isEmpty, "keys that differ from the shared table: \(differ)")
+  }
+
+  enum JoinError: Error { case keyInBoth([String]) }
+
+  /// The words an app reads: the shell table joined with the app's own strings.domain.en.json (absent in the kit).
+  /// A key in both files is an error, the same rule the app's loader keeps.
+  static func joinedTable(shared: URL) throws -> [String: String] {
+    let tables = shared.appending(path: "tables")
+    let shell = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: tables.appending(path: "strings.en.json")))
+    let url = tables.appending(path: "strings.domain.en.json")
+    guard FileManager.default.fileExists(atPath: url.path) else { return shell }
+    let domain = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+    let both = Set(shell.keys).intersection(domain.keys).sorted()
+    guard both.isEmpty else { throw JoinError.keyInBoth(both) }
+    return shell.merging(domain) { shellWord, _ in shellWord }
+  }
+
+  /// Every S.t("key") literal in the app's Swift, in every folder (the shell's and the app's own Domain folder).
+  static func keysAskedFor() throws -> [(file: String, key: String)] {
+    let root = StringsOnlyTests.sourceRoot
+    let files = (FileManager.default.enumerator(atPath: root.path)?.allObjects as? [String] ?? []).filter { $0.hasSuffix(".swift") }.sorted()
+    return try files.flatMap { file in
+      try String(contentsOf: root.appending(path: file), encoding: .utf8).matches(of: /\bS\.t\("([\w.]+)"/).map { (file, String($0.1)) }
+    }
+  }
+
+  static func missing(from table: [String: String], in asked: [(file: String, key: String)]) -> [String] {
+    asked.filter { table[$0.key] == nil }.map { "\($0.file): \($0.key)" }
+  }
+
+  @Test func everyKeyAskedForIsInTheJoinedTable() throws {
+    let asked = try Self.keysAskedFor()
+    #expect(!asked.isEmpty)
+    let missing = Self.missing(from: try Self.joinedTable(shared: AppInfo.sharedURL), in: asked)
+    #expect(missing.isEmpty, "keys in code that neither table has: \(missing)")
+  }
+
+  /// An app's own key is found only in the joined table: checking the shell table alone calls it missing.
+  @Test func anAppKeyIsFoundOnlyInTheJoinedTable() throws {
+    let folder = try appShared()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try Data(#"{"app.sample_key": "Sample"}"#.utf8).write(to: folder.appending(path: "tables/strings.domain.en.json"))
+    let asked = [(file: "Sample.swift", key: "app.sample_key")]
+    #expect(Self.missing(from: try sharedTable(), in: asked) == ["Sample.swift: app.sample_key"])
+    #expect(Self.missing(from: try Self.joinedTable(shared: folder), in: asked).isEmpty)
+    #expect(try S.load(shared: folder).table["app.sample_key"] == "Sample")
+  }
+
+  @Test func aKeyInBothTablesIsAnError() throws {
+    let folder = try appShared()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try Data(#"{"chip.offline": "Away"}"#.utf8).write(to: folder.appending(path: "tables/strings.domain.en.json"))
+    #expect(throws: JoinError.self) { try Self.joinedTable(shared: folder) }
+    #expect(throws: (any Error).self) { try S.load(shared: folder) }
   }
 
   @Test func anAppStopsAWorkspaceNameAtSixtyCharacters() throws {

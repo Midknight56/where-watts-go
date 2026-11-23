@@ -5,6 +5,7 @@ struct WhereWattsGoApp: App {
   @State private var app: AppModel
   @State private var nav: Nav
   @State private var watts: WattsNavigation
+  @State private var ask = WattsAsk.shared
 
   init() {
     _ = S.table
@@ -41,6 +42,9 @@ struct WhereWattsGoApp: App {
         .tint(T.p.main)
         .dynamicTypeSize(Launch.textScale.map { _ in DynamicTypeSize.xxxLarge } ?? .large)
         .onOpenURL { GoogleSignInReturn.handle($0) }
+        .sheet(item: $ask.request) { request in
+          SendSheet(request: request, onSend: { ask.finish(true) }, onNotNow: { ask.finish(false) }).environment(app)
+        }
         .sheet(isPresented: .constant(!app.syncConflicts.isEmpty)) {
           if let c = app.syncConflicts.first { ConflictSheet(change: c).environment(app) }
         }
