@@ -28,7 +28,7 @@ struct WattsRates: View {
         WattsMessage(key: "rate_public")
         WattsEditor(key: "rates_paste", id: "S13.schedule", text: $schedule)
         if !source.isEmpty { Text(source).font(T.small) }
-        HStack(spacing: T.gap) {
+        WattsButtonRow {
           WattsAction(key: "rates_file", id: "S13.file") { importer = true }
           WattsAction(key: app.online ? "read_schedule" : "queue_schedule", id: "S13.save", style: .main, held: schedule.isEmpty || busy) {
             wattsDismissKeyboard()

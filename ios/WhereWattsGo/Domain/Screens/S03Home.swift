@@ -7,6 +7,30 @@ struct HomeScreen: View {
   @Environment(WattsNavigation.self) private var nav
 
   var body: some View {
+    #if DEBUG
+    if ShellTestScenario.launched == .tabLayout { layoutForm } else { page }
+    #else
+    page
+    #endif
+  }
+
+  #if DEBUG
+  /// The kit's 320 point layout test form in place of the home page.
+  private var layoutForm: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: T.gap) {
+        Text(workspace.name).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
+        TabLayoutForm()
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(T.edge)
+    }
+    .scrollDismissesKeyboard(.never)
+    .accessibilityIdentifier("test.tabs.form")
+  }
+  #endif
+
+  private var page: some View {
     WattsPage(title: workspace.name == AppInfo.name ? S.t("home_title") : workspace.name, id: "S03") {
       if let split = app.wattsSplit() {
         if split.state != .over, let biggest = split.slices.max(by: { $0.kwh < $1.kwh }), let cost = biggest.cost,
@@ -23,14 +47,14 @@ struct HomeScreen: View {
           if known.indices.contains(index) { nav.open(.thing(known[index].id)) }
         })
       }
-      HStack(spacing: T.gap) {
+      WattsButtonRow {
         WattsAction(key: "add_thing", id: "S03.add-thing", style: .main) { nav.open(.addThing) }
         WattsAction(key: "add_bill", id: "S03.add-bill") { nav.open(.addBill) }
       }
       if !app.wattsThings.isEmpty {
         WattsAction(key: "hours_title", id: "S03.hours") { nav.open(.hours) }
       }
-      HStack(spacing: T.gap) {
+      WattsButtonRow {
         if !app.wattsBills.isEmpty {
           WattsAction(key: "split_action", id: "S03.split") { nav.open(.split(nil)) }
         }

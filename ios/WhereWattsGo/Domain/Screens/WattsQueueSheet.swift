@@ -10,7 +10,7 @@ struct WattsQueueSheet: View {
   var body: some View {
     ScreenFrame(title: S.t("up.title"), close: onNotNow, closeLabel: S.t("up.not_now")) {
       Text(request.title).font(T.bodyBold).foregroundStyle(T.p.text)
-      HStack(spacing: T.gap) {
+      WattsButtonRow {
         ChipView(text: request.modelName, kind: .cloud, icon: T.icon.cloud)
         ChipView(text: Bytes.text(request.text.utf8.count))
       }

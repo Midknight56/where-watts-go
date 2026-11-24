@@ -152,6 +152,7 @@ struct ChipView: View {
   var text: String
   var kind: ChipKind = .plain
   var icon: String?
+  @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
     let (bg, fg): (Color, Color) = switch kind {
@@ -163,7 +164,9 @@ struct ChipView: View {
     }
     HStack(spacing: T.space.tight) {
       if let icon { Image(systemName: icon).font(T.glyph.chip) }
-      Text(text).font(T.smallBold).lineLimit(1)
+      // One line at normal sizes; at the accessibility sizes a long value such as a model name wraps whole.
+      Text(text).font(T.smallBold).lineLimit(textSize.isAccessibilitySize ? nil : 1)
+        .fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(fg)
     .padding(.horizontal, T.space.chip)

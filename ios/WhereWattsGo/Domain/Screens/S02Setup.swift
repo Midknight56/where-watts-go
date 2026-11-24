@@ -33,7 +33,7 @@ struct SetupScreen: View {
       }
       if failed { WattsMessage(key: "setup.save_failed", warning: true) }
       WattsAction(key: "start", id: "setup.start", style: .main, held: tooLong != nil, action: { start() })
-      HStack(spacing: T.gap) {
+      WattsButtonRow {
         WattsAction(key: "add_thing", id: "S02.add-thing", held: tooLong != nil) { start(.addThing) }
         WattsAction(key: "add_bill", id: "S02.add-bill", held: tooLong != nil) { start(.addBill) }
       }

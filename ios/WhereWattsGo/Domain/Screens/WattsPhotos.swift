@@ -10,7 +10,7 @@ struct WattsPhotoControls: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: T.gap) {
-      HStack(spacing: T.gap) {
+      WattsButtonRow {
         if UIImagePickerController.isSourceTypeAvailable(.camera) {
           WattsAction(key: "photo_take", id: "watts.take-photo") { camera = true }
         }

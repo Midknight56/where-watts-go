@@ -22,7 +22,7 @@ struct WattsMeter: View {
     WattsPage(title: S.t("meter_title"), id: "S10") {
       if readings.isEmpty { WattsMessage(key: "meter_first") }
       if !editing {
-        HStack(spacing: T.gap) {
+        WattsButtonRow {
           if app.wattsCanUsePhoto {
             WattsAction(key: "meter_snap", id: "S10.photo") { pickPhoto.toggle() }
           }
