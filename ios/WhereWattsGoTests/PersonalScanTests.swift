@@ -29,7 +29,7 @@ struct PersonalScanTests {
 
   @Test func theSharedCasesGiveTheSameFirstFinding() throws {
     let cases = try Self.cases()
-    #expect(cases.count == 26)
+    #expect(cases.count == 41)
     for item in cases {
       let scan = try PersonalScan(table: item.codes)
       #expect(scan.finding(item.text, values: item.values) == item.expected, "\(item.label)")
