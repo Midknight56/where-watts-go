@@ -26,7 +26,7 @@ struct WattsNote: View {
           Text(subject).font(T.title)
           Text(body).font(T.body).textSelection(.enabled)
         }
-        HStack(spacing: T.gap) {
+        WattsButtonRow {
           WattsAction(key: copied ? "note_copied" : "copy", id: "S12.copy") {
             UIPasteboard.general.string = "\(subject)\n\n\(body)"
             copied = true
@@ -36,7 +36,7 @@ struct WattsNote: View {
         }
       } else {
         WattsMessage(key: "note_fill_missing")
-        HStack(spacing: T.gap) {
+        WattsButtonRow {
           WattsAction(key: "copy", id: "S12.copy", held: true) {}
           WattsAction(key: "share", id: "S12.share", held: true) {}
         }

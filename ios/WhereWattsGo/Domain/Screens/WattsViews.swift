@@ -284,3 +284,14 @@ struct WattsTypicalCitation: View {
     .foregroundStyle(T.p.secondText)
   }
 }
+
+/// Side by side at normal text sizes; one under the other at the accessibility sizes, so no word breaks.
+struct WattsButtonRow<Content: View>: View {
+  @Environment(\.dynamicTypeSize) private var textSize
+  @ViewBuilder var content: () -> Content
+
+  var body: some View {
+    let layout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: T.gap)) : AnyLayout(HStackLayout(spacing: T.gap))
+    layout { content() }
+  }
+}

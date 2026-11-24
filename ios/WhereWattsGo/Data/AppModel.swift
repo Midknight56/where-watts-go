@@ -158,6 +158,10 @@ final class AppModel {
                                 schemas: Self.syncSchemas(guards, table: table), signal: flags,
                                 syncOn: { [syncFlag] in syncFlag.isOn }, table: table)
     }
+    personalValues = { [weak self] in
+      guard let self, !table.deviceOnly.isEmpty else { return [] }
+      return table.storedPersonalValues(self.appRows().values)
+    }
     reload()
     Task { await refreshGate() }
     // Events may name these features (rule kind "feature").

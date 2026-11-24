@@ -12,7 +12,7 @@ struct WattsSplitScreen: View {
         WattsBillGraphic(split: split, currency: app.wattsCurrency, strings: app.wattsRules.domain?.strings,
                          showRows: true)
       }
-      HStack(spacing: T.gap) {
+      WattsButtonRow {
         WattsAction(key: "fix_hours", id: "S08.hours") { nav.open(.hours) }
         WattsAction(key: "fix_percent", id: "S08.percent") { nav.open(.duty) }
       }

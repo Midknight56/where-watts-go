@@ -13,6 +13,10 @@ class WattsWalk: XCTestCase {
        let data = FileManager.default.contents(atPath: flags[position + 1]) {
       app.launchEnvironment["WATTS_TEST_TYPICAL"] = data.base64EncodedString()
     }
+    // The largest text walk: TEST_RUNNER_LARGEST_TEXT=1 on xcodebuild.
+    if ProcessInfo.processInfo.environment["LARGEST_TEXT"] == "1" {
+      app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    }
     app.launch()
     currentApp = app
     checkScreenDates(app)
@@ -51,6 +55,20 @@ class WattsWalk: XCTestCase {
     checkScreenDates(app, file: file, line: line)
     field.tap()
     field.typeText(value)
+  }
+
+  /// Small drags toward the element until it shows whole in the list area. A long list loads lazily, so a big swipe
+  /// can carry the element past the top and unload it.
+  func reveal(_ app: XCUIApplication, _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    let area = app.scrollViews.firstMatch
+    for _ in 0..<20 where element.exists && !area.frame.contains(element.frame) {
+      let down = element.frame.minY < area.frame.minY
+      let from = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.4 : 0.6))
+      // A slow drag held at the end leaves no glide, so the list stops where the finger stops.
+      from.press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.6 : 0.4)),
+                 withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+    XCTAssertTrue(element.isHittable, element.identifier, file: file, line: line)
   }
 
   private func underKeyboard(_ app: XCUIApplication, _ field: XCUIElement) -> Bool {
@@ -176,11 +194,20 @@ final class WattsScreensTests: WattsWalk {
     XCTAssertGreaterThanOrEqual(topSource.frame.minY, topLine.frame.maxY - 1)
     XCTAssertGreaterThanOrEqual(topSource.frame.height.rounded(), 44)
     XCTAssertTrue(typical.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Typical values from the U.S. Department of Energy")).firstMatch.exists)
+    picture("S05-typical-list")
     let cards = typical.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "S04.typical."))
     let viewport = typical.scrollViews.firstMatch.frame
+    // Eight whole cards show at normal text.
+    let largest = ProcessInfo.processInfo.environment["LARGEST_TEXT"] == "1"
+    // At the largest text the header leaves a short list area: each card must still fit in it whole once scrolled to.
+    if largest {
+      let all = cards.allElementsBoundByIndex
+      XCTAssertFalse(all.isEmpty)
+      for card in all { XCTAssertLessThanOrEqual(card.frame.height, viewport.height, card.identifier) }
+    }
     XCTAssertGreaterThanOrEqual(cards.allElementsBoundByIndex.filter {
       $0.isHittable && !$0.frame.isEmpty && viewport.contains($0.frame)
-    }.count, 8)
+    }.count, largest ? 0 : 8)
     XCTAssertTrue(grill.label.contains("1350 W"))
     XCTAssertTrue(grill.label.contains("5 to 10 hours a month"))
     XCTAssertFalse(grill.label.contains("From"))
@@ -193,6 +220,7 @@ final class WattsScreensTests: WattsWalk {
     XCTAssertEqual(sourceURL.label, "https://www1.eere.energy.gov/education/pdfs/efficiency_energyinhome.pdf")
     press(typical, "S04.source.back")
 
+    reveal(typical, grill)
     let grillMiddle = grill.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     grillMiddle.tap()
     XCTAssertTrue(typical.textFields["S04.watts"].waitForExistence(timeout: 4))
@@ -231,10 +259,12 @@ final class WattsScreensTests: WattsWalk {
     XCTAssertTrue(tvApp.buttons["S04.typical.television"].exists)
     XCTAssertFalse(tvApp.textFields["S04.watts"].exists)
     let grillAgain = tvApp.buttons["S04.typical.barbecue_grill"]
-    for _ in 0..<14 where !grillAgain.isHittable {
-      tvApp.swipeDown()
+    // The list is long at the largest text: keep going back up until the grill shows.
+    for _ in 0..<60 where !grillAgain.exists {
+      tvApp.scrollViews.firstMatch.swipeDown()
       checkScreenDates(tvApp)
     }
+    reveal(tvApp, grillAgain)
     press(tvApp, "S04.typical.barbecue_grill")
     press(tvApp, "S04.save")
     see(tvApp, "source_typical")
@@ -260,6 +290,13 @@ final class WattsScreensTests: WattsWalk {
     sendOnSheet(model)
     let chip = model.buttons["S06.confirm.0"]
     XCTAssertTrue(chip.waitForExistence(timeout: 4))
+    // Scroll as a person would until the chip is clear of the tabs (they take two rows at the largest text).
+    let tabTop = model.buttons["tab.home"].frame.minY
+    for _ in 0..<10 where chip.frame.maxY > tabTop {
+      let area = model.scrollViews.firstMatch
+      let start = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+      start.press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+    }
     let frame = chip.frame
     let screenWidth = model.frame.width
     checkScreenDates(model)

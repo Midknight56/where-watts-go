@@ -10,6 +10,9 @@ struct TopBar: View {
   var title: String?
   var showStatus: () -> Void
   var openLedger: () -> Void
+  #if DEBUG
+  @State private var titleHeights = (needed: CGFloat(0), shown: CGFloat(0))
+  #endif
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
@@ -46,14 +49,36 @@ struct TopBar: View {
         Waterline(color: T.p.main, width: T.size.markBar)
       }
       let words = title ?? AppInfo.name
-      Text(words).font(T.bodyBold).foregroundStyle(T.p.text)
-        .lineLimit(1).truncationMode(.tail)
+      let text = Text(words).font(T.bodyBold).foregroundStyle(T.p.text)
+      // On its own row the name wraps to a second line at large text sizes; only a longer name ends in an ellipsis.
+      titleProbe(text.lineLimit(fits ? 1 : 2).truncationMode(.tail), whole: text)
         .fixedSize(horizontal: fits, vertical: false)
         // ViewThatFits measures ideal widths: a title that may end in an ellipsis asks for none, then takes the row.
         .frame(minWidth: 0, idealWidth: fits ? nil : 0, maxWidth: fits ? nil : .infinity, alignment: .leading)
         .accessibilityLabel(words)
         .accessibilityAddTraits(.isHeader).accessibilityIdentifier("bar.title")
     }
+  }
+
+  /// In the 320 point test scenario the title reports the height the whole name needs and the height it got, so the
+  /// UI test can tell a wrapped name from a cut one. Elsewhere it is the title alone.
+  @ViewBuilder
+  private func titleProbe(_ shown: some View, whole: Text) -> some View {
+    #if DEBUG
+    if ShellTestScenario.launched == .tabLayout {
+      shown
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeights.shown = $0 }
+        .background(alignment: .topLeading) {
+          whole.fixedSize(horizontal: false, vertical: true).hidden()
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeights.needed = $0 }
+        }
+        .accessibilityValue("\(titleHeights.needed) \(titleHeights.shown)")
+    } else {
+      shown
+    }
+    #else
+    shown
+    #endif
   }
 
   private var chips: some View {
@@ -117,26 +142,76 @@ enum MainTab: String, CaseIterable, Identifiable {
 /// The main tabs with labels and accessible names.
 struct BottomBar: View {
   @Binding var tab: MainTab
+  @Environment(\.dynamicTypeSize) private var textSize
+  #if DEBUG
+  @State private var labelFrames: [MainTab: CGRect] = [:]
+  @State private var labelSizes: [MainTab: CGSize] = [:]
+  #endif
 
   var body: some View {
-    HStack(spacing: T.space.none) {
+    let layout = textSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: T.space.snug))
+                                              : AnyLayout(VStackLayout(spacing: T.space.hair))
+    // Four tabs with whole labels do not fit one row at accessibility sizes on a 320 point phone: two per row then.
+    let perRow = textSize.isAccessibilitySize ? min(2, MainTab.allCases.count) : MainTab.allCases.count
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: T.space.none), count: perRow), spacing: T.space.none) {
       ForEach(MainTab.allCases) { t in
-        Button { tab = t } label: {
+        let selected = tab == t
+        let button = Button { tab = t } label: {
           VStack(spacing: T.space.hair) {
-            Image(systemName: t.icon).font(T.glyph.tab(selected: tab == t))
-            Text(t.title).font(T.smallBold)
-            if tab == t { WaveShape().stroke(T.p.main, lineWidth: T.stroke.edge).frame(width: T.size.tabWaveWidth, height: T.size.tabWaveHeight) } else { Color.clear.frame(width: T.size.tabWaveWidth, height: T.size.tabWaveHeight) }
+            layout {
+              Image(systemName: t.icon).font(T.glyph.tab(selected: selected)).accessibilityHidden(true)
+              let title = Text(t.title).font(T.smallBold)
+              let label = title.fixedSize()
+              #if DEBUG
+              if ShellTestScenario.launched == .tabLayout {
+                label
+                  .onGeometryChange(for: CGRect.self) { proxy in
+                    proxy.frame(in: .named(t))
+                  } action: { labelFrames[t] = $0 }
+                  .background {
+                    title.fixedSize().hidden()
+                      .onGeometryChange(for: CGSize.self) { $0.size } action: { labelSizes[t] = $0 }
+                  }
+              } else {
+                label
+              }
+              #else
+              label
+              #endif
+            }
+            WaveShape().stroke(T.p.main, lineWidth: T.stroke.edge)
+              .frame(width: T.size.tabWaveWidth, height: T.size.tabWaveHeight)
+              .opacity(selected ? 1 : 0)
+              .accessibilityHidden(true)
           }
-          .foregroundStyle(tab == t ? T.p.text : T.p.secondText)
+          .foregroundStyle(selected ? T.p.text : T.p.secondText)
+          .fixedSize()
           .frame(maxWidth: .infinity, minHeight: T.size.listRow)
+          .contentShape(Rectangle())
+          .coordinateSpace(name: t)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(t.title)
         .accessibilityIdentifier("tab.\(t.rawValue)")
-        .accessibilityAddTraits(tab == t ? .isSelected : [])
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        #if DEBUG
+        // Give the UI test the rendered label bounds without adding a second VoiceOver stop.
+        if ShellTestScenario.launched == .tabLayout, let frame = labelFrames[t], let size = labelSizes[t] {
+          button.accessibilityValue("\(frame.minX) \(frame.minY) \(frame.width) \(frame.height) \(size.width) \(size.height)")
+        } else {
+          button
+        }
+        #else
+        button
+        #endif
       }
     }
     .padding(.horizontal, T.pad)
-    .background(T.p.surface.overlay(alignment: .top) { Rectangle().fill(T.p.line).frame(height: T.size.hairline) }.ignoresSafeArea(edges: .bottom))
+    .background {
+      T.p.surface.ignoresSafeArea(.container, edges: .bottom)
+    }
+    .overlay(alignment: .top) {
+      Rectangle().fill(T.p.line).frame(height: T.size.hairline).allowsHitTesting(false)
+    }
   }
 }
