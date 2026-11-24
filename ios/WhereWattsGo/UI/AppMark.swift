@@ -1,29 +1,30 @@
 import SwiftUI
 
+/// The app mark: an ink tile with a copper wire running into three rising bars (warm white, warm white, copper). It
+/// always uses the default palette's light colours, so the header mark matches the app icon in light and dark.
 struct AppMark: View {
   var size: CGFloat
-  var background: Color?
-  var line: Color = T.p.main
-  var ink: Color = T.p.text
   var square = false
 
   var body: some View {
+    let light = Theme.light
     Canvas { context, frame in
-      let edge = frame.width
-      if let background {
-        let rect = CGRect(origin: .zero, size: frame)
-        context.fill(Path(roundedRect: rect, cornerRadius: square ? 0 : edge * 0.22), with: .color(background))
+      let unit = frame.width / 1024
+      func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path {
+        Path(roundedRect: CGRect(x: x * unit, y: y * unit, width: w * unit, height: h * unit), cornerRadius: 30 * unit)
       }
-      for row in 0..<2 {
-        for column in 0..<2 {
-          let rect = CGRect(x: edge * (0.21 + 0.32 * CGFloat(column)), y: edge * (0.21 + 0.32 * CGFloat(row)),
-                            width: edge * 0.26, height: edge * 0.26)
-          let cell = Path(roundedRect: rect, cornerRadius: edge * 0.055)
-          context.fill(cell, with: .color(row == 0 && column == 0 ? line : ink))
-        }
-      }
+      context.fill(Path(roundedRect: CGRect(origin: .zero, size: frame), cornerRadius: square ? 0 : frame.width * 0.25),
+                   with: .color(light.text))
+      var wire = Path()
+      wire.move(to: CGPoint(x: -40 * unit, y: 744 * unit))
+      wire.addLine(to: CGPoint(x: 284 * unit, y: 744 * unit))
+      context.stroke(wire, with: .color(light.main), style: StrokeStyle(lineWidth: 56 * unit, lineCap: .round))
+      context.fill(box(336, 548, 128, 224), with: .color(light.background))
+      context.fill(box(504, 408, 128, 364), with: .color(light.background))
+      context.fill(box(672, 252, 128, 520), with: .color(light.main))
     }
     .frame(width: size, height: size)
+    .clipShape(RoundedRectangle(cornerRadius: square ? 0 : size * 0.25))
     .accessibilityHidden(true)
   }
 }

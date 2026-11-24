@@ -78,8 +78,8 @@ enum ShellTestScenario: String {
           .accessibilityElement(children: .contain)
           .accessibilityIdentifier("test.bar.longTitle")
         HStack(spacing: T.gap) {
-          ChipView(text: app.signalWords, kind: .waiting, icon: "wifi.slash").fixedSize().accessibilityIdentifier("test.ideal.signal")
-          ChipView(text: app.syncWords, kind: .plain, icon: T.icon.sync).fixedSize().accessibilityIdentifier("test.ideal.sync")
+          StatusChips.signal(app).accessibilityIdentifier("test.ideal.signal")
+          StatusChips.sync(app).accessibilityIdentifier("test.ideal.sync")
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -36,30 +36,43 @@ struct HomeScreen: View {
         if split.state != .over, let biggest = split.slices.max(by: { $0.kwh < $1.kwh }), let cost = biggest.cost,
            let strings = app.wattsRules.domain?.strings {
           let share = formatBillShare(cost, currency: app.wattsCurrency, strings: strings)
-          Text(S.t("thing_bill_share", ["thing": biggest.name, "share": share]))
-            .font(T.hero).fixedSize(horizontal: false, vertical: true)
+          WattsAnswer(text: S.t("thing_bill_share", ["thing": biggest.name, "share": share]),
+                      copper: formatWholeCost(cost, currency: app.wattsCurrency))
         } else if split.billedKwh == nil {
           WattsMessage(key: "home_no_bill")
         }
         WattsBillGraphic(split: split, currency: app.wattsCurrency, strings: app.wattsRules.domain?.strings,
-                         showRows: true, select: { index in
+                         showRows: true, noticeInside: false, select: { index in
           let known = app.wattsThings.filter { energyPerDay($0.use).kwh != nil }
           if known.indices.contains(index) { nav.open(.thing(known[index].id)) }
         })
       }
       WattsButtonRow {
-        WattsAction(key: "add_thing", id: "S03.add-thing", style: .main) { nav.open(.addThing) }
+        WattsAction(key: "add_thing", id: "S03.add-thing", style: .main, icon: T.icon.plus) { nav.open(.addThing) }
         WattsAction(key: "add_bill", id: "S03.add-bill") { nav.open(.addBill) }
       }
-      if !app.wattsThings.isEmpty {
-        WattsAction(key: "hours_title", id: "S03.hours") { nav.open(.hours) }
-      }
-      WattsButtonRow {
-        if !app.wattsBills.isEmpty {
-          WattsAction(key: "split_action", id: "S03.split") { nav.open(.split(nil)) }
-        }
-        WattsAction(key: "cut_list_title", id: "S03.cuts") { nav.open(.cuts) }
-      }
+      WattsLinks(links: links)
     }
+  }
+
+  /// Hours, See the split and Cut list, as rows in one card (each shown when it was shown as a button before).
+  private var links: [WattsLink] {
+    var all: [WattsLink] = []
+    if !app.wattsThings.isEmpty { all.append(WattsLink(key: "hours_title", id: "S03.hours", icon: T.icon.hours) { nav.open(.hours) }) }
+    if !app.wattsBills.isEmpty { all.append(WattsLink(key: "split_action", id: "S03.split", icon: T.icon.split) { nav.open(.split(nil)) }) }
+    all.append(WattsLink(key: "cut_list_title", id: "S03.cuts", icon: T.icon.cut) { nav.open(.cuts) })
+    return all
+  }
+}
+
+/// The one sentence answer, with the cost in copper words.
+struct WattsAnswer: View {
+  var text: String
+  var copper: String
+
+  var body: some View {
+    var words = AttributedString(text)
+    if let range = words.range(of: copper) { words[range].foregroundColor = T.p.accentText }
+    return Text(words).font(T.statement).foregroundStyle(T.p.text).fixedSize(horizontal: false, vertical: true)
   }
 }
