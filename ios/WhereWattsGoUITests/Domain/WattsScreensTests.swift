@@ -457,6 +457,17 @@ final class HappyJourneyTests: WattsWalk {
 
 @MainActor
 final class BadJourneyTests: WattsWalk {
+  /// Online, a schedule waiting on the cloud says so; "Waiting for a connection." is only for offline.
+  func testAScheduleWaitingOnlineSaysItWaitsForTheCloud() {
+    let rates = launch("S13.waiting")
+    press(rates, "S13.add")
+    enter(rates, "S13.schedule", "Energy is 12 cents per kWh.")
+    press(rates, "S13.save")
+    sendOnSheet(rates)
+    see(rates, "rates_waiting_cloud")
+    XCTAssertFalse(rates.staticTexts["rates_queued"].exists)
+  }
+
   func testOfflineTypedFallbacksQueueAndBuiltInWriting() {
     let app = launch("S04", "-offline", "-modelMissing")
     press(app, "S04.type")

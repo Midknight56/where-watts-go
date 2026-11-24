@@ -41,7 +41,8 @@ struct WattsRates: View {
       if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
       if jobs.contains(.queued) {
-        WattsMessage(key: app.online && app.wattsCloudBlock("") != nil ? "cloud_actions" : "rates_queued")
+        WattsMessage(key: !app.online ? "rates_queued"
+          : app.wattsCloudBlock("") != nil ? "cloud_actions" : "rates_waiting_cloud")
       } else if jobs.contains(.failed) {
         WattsMessage(key: "rate_failed", warning: true)
       }
