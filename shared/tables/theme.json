@@ -5,7 +5,7 @@
     "copper_wire": {
       "label": "Copper wire",
       "signature": "A copper wire runs from the meter to each thing; a thicker wire means a bigger slice.",
-      "_note": "main is a lighter copper so ink text on it reads at 4.77 to 1; accent keeps the spec copper #C0622B for the wire (3 to 1 for lines).",
+      "_note": "main is a lighter copper so ink text on it reads at 4.77 to 1; accent keeps the spec copper #C0622B for the wire (3 to 1 for lines). Light and dark from the 24 Nov 2026 redesign tokens. second_on_raised, error_on_raised and focus copy second_text, error and text; ok is the saving green. New roles: hair (row dividers), ok, accent_text. Dark line is #917A66, not the token #8F7763: 2% lighter so chip edges reach 3 to 1 on the device chip (2.93 before).",
       "also": {
         "saving": "#16754F"
       },
@@ -29,7 +29,35 @@
         "error_on_raised": "#A23325",
         "accent": "#C0622B",
         "focus": "#1E2422",
-        "shade": "#000000"
+        "shade": "#000000",
+        "hair": "#E2D8CB",
+        "ok": "#16754F",
+        "accent_text": "#9A4A1C"
+      },
+      "dark": {
+        "background": "#151A18",
+        "surface": "#1E2523",
+        "raised": "#2A3330",
+        "text": "#F7F5F0",
+        "second_text": "#B9C2BD",
+        "second_on_raised": "#B9C2BD",
+        "line": "#917A66",
+        "main": "#E08A52",
+        "main_text": "#151A18",
+        "device": "#1E3A2E",
+        "device_text": "#B8EBD2",
+        "cloud": "#252F4A",
+        "cloud_text": "#C9D6FF",
+        "wait": "#40300F",
+        "wait_text": "#FFDFA3",
+        "error": "#FF9484",
+        "error_on_raised": "#FF9484",
+        "accent": "#E08A52",
+        "focus": "#F7F5F0",
+        "shade": "#000000",
+        "hair": "#343D39",
+        "ok": "#5FD39B",
+        "accent_text": "#F0A070"
       }
     },
     "bill_highlighter": {
