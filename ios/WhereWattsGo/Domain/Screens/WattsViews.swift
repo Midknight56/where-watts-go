@@ -246,6 +246,8 @@ struct WattsBillGraphic: View {
   var select: ((Int) -> Void)?
 
   private var denominator: Double { max(split.explainedKwh, split.billedKwh ?? 0) }
+  /// The wire runs down the card when there is a thing or an unexplained share to reach.
+  private var wired: Bool { (showRows && !split.slices.isEmpty) || split.unexplainedKwh != nil }
 
   var body: some View {
     WattsCard {
@@ -254,6 +256,8 @@ struct WattsBillGraphic: View {
         SymbolIcon(T.meterIcon, scale: T.iconSize.chip).foregroundStyle(T.p.accentText)
           .frame(width: T.wireMeter, height: T.wireMeter)
           .overlay { Circle().strokeBorder(T.copper, lineWidth: T.stroke.edge) }
+          .anchorPreference(key: WireAnchors.self, value: .bounds) { [.meter: $0] }
+          .wireProbe("wire.meter")
           .frame(width: T.wireWidth)
         if let strings, let line = splitLine(split, strings: strings) {
           Text(line).font(T.row).foregroundStyle(split.state == .over ? T.p.error : T.p.text)
@@ -262,7 +266,9 @@ struct WattsBillGraphic: View {
         }
       }
       if denominator > 0 { bar.padding(.leading, T.wireWidth + T.space.cozy) }
-      if noticeInside && split.billedKwh != nil { WattsMessage(key: "estimate_notice") }
+      if noticeInside && split.billedKwh != nil {
+        WattsMessage(key: "estimate_notice").padding(.leading, wired ? T.wireWidth + T.gap : T.space.none)
+      }
       if showRows && !split.slices.isEmpty {
         VStack(alignment: .leading, spacing: T.space.none) {
           ForEach(Array(split.slices.enumerated()), id: \.offset) { index, slice in
@@ -273,11 +279,12 @@ struct WattsBillGraphic: View {
             .frame(minHeight: T.size.listRow)
             .padding(.leading, T.wireWidth + T.gap)
             .overlay(alignment: .leading) {
-              WattsWire(fraction: denominator > 0 ? slice.kwh / denominator : 0, last: index == split.slices.count - 1)
+              WattsWire(fraction: denominator > 0 ? slice.kwh / denominator : 0)
                 .frame(width: T.wireWidth)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
             }
+            .anchorPreference(key: WireAnchors.self, value: .bounds) { [.thing(index): $0] }
           }
         }
       }
@@ -290,11 +297,46 @@ struct WattsBillGraphic: View {
         .frame(minHeight: T.size.touch)
         .padding(.leading, T.wireWidth + T.gap)
         .overlay(alignment: .leading) {
-          WattsWire(fraction: 0, last: true, dashed: true).frame(width: T.wireWidth).accessibilityHidden(true)
+          WattsWire(fraction: 0, dashed: true).frame(width: T.wireWidth).accessibilityHidden(true)
         }
+        .anchorPreference(key: WireAnchors.self, value: .bounds) { [.unexplained: $0] }
       }
     }
+    .overlayPreferenceValue(WireAnchors.self) { anchors in
+      if wired { GeometryReader { proxy in trunk(anchors, proxy) } }
+    }
     if !noticeInside && split.billedKwh != nil { WattsMessage(key: "estimate_notice") }
+  }
+
+  /// One trunk from the bottom of the meter ring: copper down to the last thing, then dashed on to Unexplained. Each
+  /// row draws only its branch, so the wire has no gap between the meter, the things and the unexplained share.
+  @ViewBuilder private func trunk(_ anchors: [WireAnchors.Point: Anchor<CGRect>], _ proxy: GeometryProxy) -> some View {
+    if let meter = anchors[.meter].map({ proxy[$0] }) {
+      let things = showRows ? split.slices.indices.compactMap { anchors[.thing($0)].map { proxy[$0].midY } } : []
+      let copperEnd = things.last ?? meter.maxY
+      let end = anchors[.unexplained].map { proxy[$0].midY } ?? copperEnd
+      let x = meter.midX
+      ZStack {
+        Path { path in
+          path.move(to: CGPoint(x: x, y: meter.maxY))
+          path.addLine(to: CGPoint(x: x, y: copperEnd))
+        }
+        .stroke(T.copper, lineWidth: T.wireTrunk)
+        Path { path in
+          path.move(to: CGPoint(x: x, y: copperEnd))
+          path.addLine(to: CGPoint(x: x, y: end))
+        }
+        .stroke(T.unexplained, style: StrokeStyle(lineWidth: T.wireTrunk, dash: T.stroke.dash))
+        Color.clear
+          .frame(width: T.wireTrunk, height: max(end - meter.maxY, 0))
+          .wireProbe("wire.trunk")
+          .padding(.leading, x - T.wireTrunk / 2)
+          .padding(.top, meter.maxY)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      }
+      .accessibilityHidden(!WireProbe.on)
+      .allowsHitTesting(false)
+    }
   }
 
   private var bar: some View {
@@ -339,20 +381,44 @@ struct WattsHatch: View {
   }
 }
 
+/// Where the trunk starts, passes and ends, read from the card's rows.
+struct WireAnchors: PreferenceKey {
+  enum Point: Hashable { case meter, thing(Int), unexplained }
+  static let defaultValue: [Point: Anchor<CGRect>] = [:]
+  static func reduce(value: inout [Point: Anchor<CGRect>], nextValue: () -> [Point: Anchor<CGRect>]) {
+    value.merge(nextValue()) { $1 }
+  }
+}
+
+/// `-wireProbe` (debug builds) shows the wire's parts to UI tests. Without it they stay hidden from VoiceOver.
+enum WireProbe {
+  #if DEBUG
+  static let on = ProcessInfo.processInfo.arguments.contains("-wireProbe")
+  #else
+  static let on = false
+  #endif
+}
+
+extension View {
+  @ViewBuilder func wireProbe(_ id: String) -> some View {
+    if WireProbe.on {
+      self.overlay { Color.clear.contentShape(Rectangle()).accessibilityElement().accessibilityLabel(id).accessibilityIdentifier(id) }
+    } else {
+      self
+    }
+  }
+}
+
+/// A row's branch off the trunk, thicker for a bigger share. The trunk itself is drawn once for the whole card.
 private struct WattsWire: View {
   var fraction: Double
-  var last: Bool
   var dashed = false
 
   var body: some View {
     Canvas { context, size in
       let x = T.wireWidth / 2
       let middle = size.height / 2
-      var trunk = Path()
-      trunk.move(to: CGPoint(x: x, y: 0))
-      trunk.addLine(to: CGPoint(x: x, y: last ? middle : size.height))
       let dash: [CGFloat] = dashed ? T.stroke.dash : []
-      context.stroke(trunk, with: .color(dashed ? T.unexplained : T.copper), style: StrokeStyle(lineWidth: T.wireTrunk, dash: dash))
       var branch = Path()
       branch.move(to: CGPoint(x: x, y: middle))
       branch.addLine(to: CGPoint(x: size.width, y: middle))
