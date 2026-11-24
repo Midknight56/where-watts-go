@@ -172,17 +172,36 @@ export async function writeProviderNote(router: Router, kind: NoteCase, opts?: R
   return answer.ok ? answer.value ?? null : null;
 }
 
+// The schedule queue keeps its jobs and payloads in the work table under their own prefix: apart from the shell's
+// queue (which lists every "job:" row of the work table), and out of the private table, whose values the send check
+// holds (a queued schedule kept there held its own send).
+const RATES = 'rates/';
+const oldRateRow = (key: string) => key.startsWith('job:') || key.startsWith('job_payload_');
+
+/** Moves schedule jobs saved in the private table by an older build to the work table, once. */
+async function moveOldRateRows(owner: OwnerStore) {
+  await owner.tx(['private', 'work'], async tx => {
+    for (const key of await tx.keys('private')) {
+      if (!oldRateRow(key)) continue;
+      tx.put('work', RATES + key, await tx.get('private', key));
+      tx.del('private', key);
+    }
+  });
+}
+
 function createRateQueue(owner: OwnerStore) {
   const repo = app.repo;
+  const ready = moveOldRateRows(owner);
   const jobs = createKvJobStore(() => ({
     ...owner,
-    get: (_, key) => owner.get('private', key),
-    all: () => owner.all('private'),
-    tx: (_, run) => owner.tx(['private'], tx => run({
-      get: (_, key) => tx.get('private', key),
-      keys: () => tx.keys('private'),
-      put: (_, key, value) => tx.put('private', key, value),
-      del: (_, key) => tx.del('private', key),
+    get: (_, key) => owner.get('work', RATES + key),
+    all: async () => (await owner.all('work')).filter(row => row.key.startsWith(RATES))
+      .map(row => ({ ...row, key: row.key.slice(RATES.length) })) as never,
+    tx: (_, run) => owner.tx(['work'], tx => run({
+      get: (_, key) => tx.get('work', RATES + key),
+      keys: async () => (await tx.keys('work')).filter(key => key.startsWith(RATES)).map(key => key.slice(RATES.length)),
+      put: (_, key, value) => tx.put('work', RATES + key, value),
+      del: (_, key) => tx.del('work', RATES + key),
     })),
   }));
   const readSchedule: JobHandler = async (job, { payload, modelIndex }) => {
@@ -209,10 +228,10 @@ function createRateQueue(owner: OwnerStore) {
   const queue = createCloudQueue({
     store: jobs,
     payloads: {
-      get: key => owner.get('private', key),
-      set: (key, value) => owner.put('private', key, value),
-      delete: key => owner.del('private', key),
-      keys: async () => (await owner.all('private')).map(row => row.key),
+      get: key => owner.get('work', RATES + key),
+      set: (key, value) => owner.put('work', RATES + key, value),
+      delete: key => owner.del('work', RATES + key),
+      keys: async () => (await owner.all('work')).filter(row => row.key.startsWith(RATES)).map(row => row.key.slice(RATES.length)),
     },
     deviceId: app.state.prefs.device_id,
     policy: queuePolicy(Number(app.hybrid.config.number('queue_min_gap_ms')) || 4000),
@@ -223,7 +242,7 @@ function createRateQueue(owner: OwnerStore) {
     modelCount: () => app.hybrid.config.modelList('cloud_models_heavy').length,
     refreshAuth: app.fb ? () => app.fb!.kit.refreshAuth() : undefined,
   });
-  return { owner, queue, jobs };
+  return { owner, queue, jobs, ready };
 }
 
 let rates: ReturnType<typeof createRateQueue> | undefined;
@@ -239,6 +258,7 @@ export function rateQueue() {
 
 export async function resumeRates() {
   const rates = rateQueue();
+  await rates?.ready;
   rates?.queue.start();
   await rates?.queue.tick();
 }
@@ -247,6 +267,7 @@ export async function submitRates(schedule: string, name: string) {
   const rates = rateQueue();
   const workspaceId = app.repo.snap().workspace?.id;
   if (!rates || !workspaceId || !await publicSchedule(schedule, name)) return 'private';
+  await rates.ready;
   const desc = app.hybrid.router.describe('f6_rates', rateInput(schedule));
   if (await askUp(desc) !== 'send' || app.store !== rates.owner || !cloudOpen()) return 'declined';
   await rates.queue.enqueue('f6_rates', 'f6_rates', { schedule, name, workspaceId },
