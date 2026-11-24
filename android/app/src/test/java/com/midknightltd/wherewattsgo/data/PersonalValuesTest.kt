@@ -124,7 +124,7 @@ class PersonalValuesTest {
             prefs = Prefs(deviceId = "device", privateDevice = "unknown"),
             consent = (it.consent ?: Consent()).copy(textFeatures = listOf("model_test")),
             payloads = it.payloads + PayloadLogRec(
-                id = "p1", feature = "model_test", modelName = "gemini-test", bytes = 10, at = "2026-11-23T00:00:00Z",
+                id = "p1", feature = "model_test", modelName = "gemini-3.5-flash-lite", bytes = 10, at = "2026-11-23T00:00:00Z",
             ),
         ) })
         val prompt = "Tell us: is this device unknown? Speak up about model_test."
