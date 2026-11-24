@@ -77,10 +77,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // The release key lives outside git (the secrets folder); the build reads its note file. With no note file, a
-    // release build is made unsigned, so a fresh clone still builds.
-    val signingNote = file((findProperty("wherewattsgo.signing") as String?) ?: "${System.getProperty("user.home")}/.cloudflare/where-watts-go-release.local.txt")
-    val signingValues = if (signingNote.exists()) signingNote.readLines().filter { "=" in it && !it.startsWith("#") }
+    // The release key lives outside git; the Gradle property wherewattsgo.signing names its note file (set it in the
+    // Gradle user properties or with -P). With no note file, a release build is made unsigned, so a fresh clone builds.
+    val signingNote = (findProperty("wherewattsgo.signing") as String?)?.let { file(it) }
+    val signingValues = if (signingNote?.exists() == true) signingNote.readLines().filter { "=" in it && !it.startsWith("#") }
         .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() } else emptyMap()
     if (signingValues.isNotEmpty()) {
         signingConfigs {
