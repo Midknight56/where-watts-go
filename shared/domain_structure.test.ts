@@ -128,7 +128,7 @@ const screenStrings = {
   S20: ['model_still_none'],
   S21: features.map(({ answer }) => `up.feature_${answer}` as keyof typeof strings),
   S13: ['rate_file_error', 'rate_source', 'rate_public', 'read_schedule', 'queue_schedule', 'rate_no_cards', 'rate_failed', 'cloud_actions', 'rates_title', 'rates_add', 'rates_paste', 'rates_file', 'rates_empty', 'rates_energy_rate', 'rates_fixed_charge',
-    'rates_tier', 'rates_time_of_use', 'rates_tax', 'rates_other', 'rates_queued'],
+    'rates_tier', 'rates_time_of_use', 'rates_tax', 'rates_other', 'rates_queued', 'rates_waiting_cloud'],
 } satisfies Record<string, Array<keyof typeof strings>>;
 
 describe('rules and tables', () => {

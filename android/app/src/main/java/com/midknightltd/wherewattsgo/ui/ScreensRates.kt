@@ -83,7 +83,8 @@ internal fun RatesScreen(core: Core, nav: NavState) {
             onClick = { submit(staged.schedule, staged.source) })
         if (busy) WattsText(S("common.reading"))
         val status = when (pending?.status) {
-            JobStatus.WAITING, JobStatus.WAITING_QUOTA -> "rates_queued"
+            // With signal, a sent job waits for the cloud (a busy or slow model), not for signal.
+            JobStatus.WAITING, JobStatus.WAITING_QUOTA -> if (online && pending.approved) "rates_waiting_cloud" else "rates_queued"
             JobStatus.DONE -> "rate_no_cards".takeIf { pending.result == "0" }
             JobStatus.FAILED, JobStatus.BLOCKED -> "rate_failed"
             else -> null

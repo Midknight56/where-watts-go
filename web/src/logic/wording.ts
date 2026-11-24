@@ -30,3 +30,11 @@ export function noteView(kind: NoteCase, draft: NoteText | null, values: Paramet
     message: filled.ok ? null : t('note_fill_missing'),
   };
 }
+
+/** The status line key for a rate schedule job. Waiting while there is signal is waiting for the cloud (a busy or slow
+ * model), not for signal; "Waiting for a connection." is only for no signal. */
+export function rateJobLineKey(status: string, online: boolean): string {
+  if (status === 'running') return 'common.reading';
+  if (status === 'waiting' || status === 'waiting_quota') return online ? 'rates_waiting_cloud' : 'rates_queued';
+  return 'rate_failed';
+}

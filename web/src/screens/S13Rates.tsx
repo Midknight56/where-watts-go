@@ -1,3 +1,4 @@
+import { rateJobLineKey } from '../logic/wording';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Job } from '@kit';
 import { app, guarded } from '../app/core';
@@ -74,11 +75,10 @@ export function Rates() {
           return result && typeof result === 'object' && !Array.isArray(result) && result.count === 0
             ? <p key={job.id}>{t('rate_no_cards')}</p> : null;
         }
-        const wait = job.status === 'waiting' || job.status === 'waiting_quota';
         const active = job.status === 'running';
         return (
           <div key={job.id} class="card stack">
-            <p role="status">{t(active ? 'common.reading' : wait ? online ? 'ledger.waiting' : 'rates_queued' : 'rate_failed')}</p>
+            <p role="status">{t(rateJobLineKey(job.status, online))}</p>
             {!active && <div class="row-btns">
               {online && <Button onClick={() => void guarded(() => queue!.queue.runNow(job.id))}>{t('common.retry')}</Button>}
               <Button onClick={() => void guarded(() => queue!.queue.remove(job.id))}>{t('common.cancel')}</Button>
