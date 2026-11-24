@@ -74,15 +74,18 @@ struct ReadingMark: View {
 
 enum SandbagKind { case main, second, danger }
 
-/// "Sandbag" button: 52 high, corner radius 14, a 2 pt darker bottom edge so it looks set down.
+/// The app's button: 52 high, a pill. `.main` is the one filled button on a screen; `.second` and
+/// `.danger` are outlined. A button that is off is never faded grey: it has a dashed outline, the raised fill and the
+/// second text colour, so its shape says "off" as well as its colour.
 struct SandbagButtonStyle: ButtonStyle {
   var kind: SandbagKind = .main
   @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
-    let fill: Color = kind == .main ? T.p.main : .clear
-    let ink: Color = kind == .main ? T.p.mainText : (kind == .danger ? T.p.error : T.p.text)
-    let edge: Color = kind == .main ? T.p.main.opacity(T.fade.mainEdge) : (kind == .danger ? T.p.error.opacity(T.fade.dangerEdge) : T.p.line)
+    let shape = RoundedRectangle(cornerRadius: T.radius.button)
+    let fill: Color = !enabled ? T.p.raised : (kind == .main ? T.p.main : T.p.surface)
+    let ink: Color = !enabled ? T.p.secondOnRaised : (kind == .main ? T.p.mainText : (kind == .danger ? T.p.error : T.p.text))
+    let edge: Color = !enabled ? T.p.secondOnRaised : (kind == .main ? .clear : (kind == .danger ? T.p.error.opacity(T.fade.dangerEdge) : T.p.line))
     configuration.label
       .font(T.button)
       .foregroundStyle(ink)
@@ -91,19 +94,8 @@ struct SandbagButtonStyle: ButtonStyle {
       .padding(.vertical, T.pad)
       .frame(minHeight: T.buttonHeight)
       .frame(maxWidth: .infinity)
-      .background(
-        ZStack {
-          if kind == .main { RoundedRectangle(cornerRadius: T.radius.card).fill(T.p.buttonShadow).offset(y: T.size.buttonFoot) }
-          else { RoundedRectangle(cornerRadius: T.radius.card).stroke(edge, lineWidth: T.stroke.edge).offset(y: T.size.buttonFoot) }
-          RoundedRectangle(cornerRadius: T.radius.card).fill(configuration.isPressed ? fill.opacity(T.fade.pressed) : fill)
-        }
-      )
-      .overlay(
-        RoundedRectangle(cornerRadius: T.radius.card)
-          .stroke(kind == .main ? Color.clear : edge, lineWidth: T.stroke.edge)
-      )
-      .opacity(enabled ? 1 : T.fade.off)
-      .padding(.bottom, T.size.buttonFoot)
+      .background(shape.fill(configuration.isPressed ? fill.opacity(T.fade.pressed) : fill))
+      .overlay(shape.strokeBorder(edge, style: StrokeStyle(lineWidth: T.stroke.edge, dash: enabled ? [] : T.stroke.dash)))
   }
 }
 
@@ -114,20 +106,6 @@ extension ButtonStyle where Self == SandbagButtonStyle {
 }
 
 /// A text button with no fill, for "Skip", "Cancel" and the like. At least 44 points tall.
-/// A link inside running text: the caller's font, the link colour, no side padding, so the words line up with the
-/// text around them. The 44 pt tap frame grows below and to the right of the words, never before them.
-struct TextLinkButtonStyle: ButtonStyle {
-  var alignment: Alignment = .leading
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .foregroundStyle(T.p.main)
-      .frame(minWidth: T.size.touch, minHeight: T.size.touch, alignment: alignment)
-      .contentShape(Rectangle())
-      .background(RoundedRectangle(cornerRadius: T.radius.field).fill(configuration.isPressed ? QuietButtonStyle.pressedFill : .clear))
-  }
-}
-
 struct QuietButtonStyle: ButtonStyle {
   /// Pressed, the words keep their colour and a raised fill shows behind them (as Android's press shade): faded words
   /// were 4.02 to 1 on a card.
@@ -143,11 +121,28 @@ struct QuietButtonStyle: ButtonStyle {
   }
 }
 
+/// A link inside running text: the caller's font, the link colour, no side padding, so the words line up with the
+/// text around them. The 44 pt tap frame grows below and to the right of the words, never before them.
+struct TextLinkButtonStyle: ButtonStyle {
+  var alignment: Alignment = .leading
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(T.p.accentText)
+      .frame(minWidth: T.size.touch, minHeight: T.size.touch, alignment: alignment)
+      .contentShape(Rectangle())
+      .background(RoundedRectangle(cornerRadius: T.radius.field).fill(configuration.isPressed ? QuietButtonStyle.pressedFill : .clear))
+  }
+}
+
 // MARK: Chips
 
-enum ChipKind { case device, cloud, waiting, error, plain }
+/// Filled chips draw no edge. `.outlined` has no fill and a 2 point edge in the line colour, for a board that draws
+/// an unfilled chip.
+enum ChipKind { case device, cloud, waiting, error, plain, outlined }
 
-/// A pill, 28 high. Colour is never the only sign: every chip carries words.
+/// A chip: an icon and a word in a pill (radius 14, 28 high at normal text), set in a 44 high tap area. Colour is
+/// never the only sign: every chip carries words. Only an unfilled chip has an edge.
 struct ChipView: View {
   var text: String
   var kind: ChipKind = .plain
@@ -161,17 +156,24 @@ struct ChipView: View {
     case .waiting: (T.p.waiting, T.p.waitingText)
     case .error: (T.p.error, T.p.background)
     case .plain: (T.p.raised, T.p.text)
+    case .outlined: (.clear, T.p.text)
     }
-    HStack(spacing: T.space.tight) {
-      if let icon { Image(systemName: icon).font(T.glyph.chip) }
+    let pill = RoundedRectangle(cornerRadius: T.radius.chip)
+    HStack(spacing: T.space.chipGap) {
+      if let icon { SymbolIcon(icon, scale: T.iconSize.chip) }
       // One line at normal sizes; at the accessibility sizes a long value such as a model name wraps whole.
-      Text(text).font(T.smallBold).lineLimit(textSize.isAccessibilitySize ? nil : 1)
+      Text(text).font(T.chip).lineLimit(textSize.isAccessibilitySize ? nil : 1)
         .fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(fg)
-    .padding(.horizontal, T.space.chip)
+    .padding(.vertical, T.space.tight)
+    .padding(.leading, icon == nil ? T.space.chip : T.space.chipLead)
+    .padding(.trailing, T.space.chip)
     .frame(minHeight: T.chipHeight)
-    .background(Capsule().fill(bg))
+    .background(pill.fill(bg))
+    .overlay { if kind == .outlined { pill.strokeBorder(T.p.line, lineWidth: T.stroke.edge) } }
+    .frame(minHeight: T.size.touch)
+    .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
 }
@@ -228,7 +230,7 @@ struct ErrorLine: View {
   var text: String
 
   var body: some View {
-    Label { Text(text).font(T.small) } icon: { Image(systemName: T.icon.warning) }
+    Label { Text(text).font(T.small) } icon: { SymbolIcon(T.icon.warning) }
       .foregroundStyle(T.p.error)
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityAddTraits(.isStaticText)
@@ -301,7 +303,7 @@ struct ChoiceRow<Value: Hashable>: View {
           let chosen = selection == value
           Button { selection = value } label: {
             HStack(spacing: T.space.tight) {
-              if chosen { Image(systemName: T.icon.check).font(T.glyph.chip) }
+              if chosen { SymbolIcon(T.icon.check, scale: T.iconSize.chip) }
               Text(title).font(T.smallBold)
             }
             .foregroundStyle(chosen ? T.p.mainText : T.p.text)
@@ -357,8 +359,9 @@ struct FlowLayout: Layout {
 
 // MARK: Screen frame
 
-/// Every screen: the palette background, a title row with a back or close control, and scrolling content.
-/// A `bar` stays pinned under the scrolling content, for a main button and its reason.
+/// Every screen: the palette background, the two row header (back or close with the status chips, then the large
+/// title) and scrolling content. A `bar` stays pinned under the scrolling content in the bottom bar style, for the
+/// main button and its reason.
 struct ScreenFrame<Content: View, Bar: View>: View {
   var title: String
   var close: (() -> Void)?
@@ -377,14 +380,11 @@ struct ScreenFrame<Content: View, Bar: View>: View {
 
   var body: some View {
     VStack(spacing: T.space.none) {
-      HStack(spacing: T.gap) {
-        Text(title).font(T.title).foregroundStyle(T.p.text).accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 0)
-        if let close { Button(closeLabel, action: close).buttonStyle(QuietButtonStyle()) }
+      Header(title: title) {
+        if let close {
+          Button(action: close) { BackLabel(text: closeLabel) }.buttonStyle(QuietButtonStyle()).accessibilityLabel(closeLabel)
+        }
       }
-      .padding(.horizontal, T.edge)
-      .padding(.top, T.pad)
-      .frame(minHeight: T.size.titleRow)
       PointingScroll {
         VStack(alignment: .leading, spacing: T.gap, content: content)
           .padding(.horizontal, T.edge)
@@ -400,6 +400,83 @@ struct ScreenFrame<Content: View, Bar: View>: View {
 extension ScreenFrame where Bar == EmptyView {
   init(title: String, close: (() -> Void)? = nil, closeLabel: String = S.t("common.close"), @ViewBuilder content: @escaping () -> Content) {
     self.init(title: title, close: close, closeLabel: closeLabel, content: content, bar: { EmptyView() })
+  }
+}
+
+// MARK: Bottom bar and lists
+
+extension View {
+  /// The bottom bar of a task screen: the surface colour to the bottom edge, a 1 point rule on top, 12 above and
+  /// below its buttons and 16 at the sides.
+  func pinnedBar() -> some View {
+    padding(.horizontal, T.edge)
+      .padding(.vertical, T.size.pinnedPad)
+      .frame(maxWidth: .infinity)
+      .background { T.p.surface.ignoresSafeArea(.container, edges: .bottom) }
+      .overlay(alignment: .top) { Rectangle().fill(T.p.hair).frame(height: T.size.hairline).allowsHitTesting(false) }
+  }
+}
+
+/// Rows in one card, divided by a 1 point line. Put `ListRow`s (or any rows) inside.
+struct ListCard<Content: View>: View {
+  @ViewBuilder var content: () -> Content
+
+  var body: some View {
+    VStack(spacing: T.space.none) {
+      Group(subviews: content()) { rows in
+        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+          if index > 0 { Rectangle().fill(T.p.hair).frame(height: T.size.hairline).accessibilityHidden(true) }
+          row
+        }
+      }
+    }
+    .background(RoundedRectangle(cornerRadius: T.radius.card).fill(T.p.surface))
+    .overlay(RoundedRectangle(cornerRadius: T.radius.card).strokeBorder(T.p.hair, lineWidth: T.stroke.hairline))
+    .clipShape(RoundedRectangle(cornerRadius: T.radius.card))
+  }
+}
+
+/// A list row: an optional icon, the name, an optional value and a chevron. 52 high, or 64 with a detail line. The
+/// value sits at the right and drops under the name when the row has no space for both.
+struct ListRow: View {
+  var name: String
+  var value: String = ""
+  var detail: String = ""
+  var icon: String?
+  var action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: T.gap) {
+        if let icon { SymbolIcon(icon).foregroundStyle(T.p.text).frame(minWidth: T.size.iconColumn) }
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: T.gap) {
+            words
+            Spacer(minLength: 0)
+            if !value.isEmpty { Text(value).font(T.small).foregroundStyle(T.p.secondText).fixedSize() }
+          }
+          VStack(alignment: .leading, spacing: T.space.hair) {
+            words
+            if !value.isEmpty { Text(value).font(T.small).foregroundStyle(T.p.secondText) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        SymbolIcon(T.icon.chevronRight).foregroundStyle(T.p.secondText)
+      }
+      .padding(.leading, T.space.choice)
+      .padding(.trailing, T.space.menu)
+      .padding(.vertical, T.space.menu)
+      .frame(minHeight: detail.isEmpty ? T.size.cardRow : T.size.cardRowTall)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+  }
+
+  private var words: some View {
+    VStack(alignment: .leading, spacing: T.space.hair) {
+      Text(name).font(T.row).foregroundStyle(T.p.text).multilineTextAlignment(.leading)
+      if !detail.isEmpty { Text(detail).font(T.small).foregroundStyle(T.p.secondText).multilineTextAlignment(.leading) }
+    }
   }
 }
 
@@ -444,7 +521,7 @@ struct PointingScroll<Content: View, Bar: View>: View {
             if let id = pointer.target { withAnimation { proxy.scrollTo(id, anchor: .center) } }
           }
       }
-      bar()
+      if Bar.self != EmptyView.self { bar().pinnedBar() }
     }
     .environment(pointer)
   }
@@ -521,7 +598,7 @@ struct MainButton: View {
           Button(action: go) {
             HStack(spacing: T.pad) {
               Text(why).multilineTextAlignment(.leading)
-              Image(systemName: T.icon.chevronRight)
+              SymbolIcon(T.icon.chevronRight)
             }
             .font(T.small).foregroundStyle(T.p.text)
             .frame(maxWidth: .infinity, minHeight: T.size.touch, alignment: .leading)

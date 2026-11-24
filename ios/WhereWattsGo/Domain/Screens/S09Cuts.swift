@@ -24,7 +24,7 @@ struct WattsCuts: View {
         WattsMessage(key: "cut_empty")
       } else if let strings = app.wattsRules.domain?.strings {
         WattsMessage(key: "estimate_notice")
-        WattsAction(key: "write", id: "S09.write", style: .main, held: busy) {
+        WattsAction(key: "write", id: "S09.write", held: busy, icon: T.icon.write) {
           Task { await write(choices) }
         }
         if busy { ReadingMark(word: S.t("writing")) }
@@ -57,8 +57,13 @@ struct WattsCuts: View {
 
   private func cutCard(_ choice: Option, words: String?, index: Int) -> some View {
     WattsCard {
-      Text(choice.thing.name).font(T.title)
-      Text(S.t(choice.key)).font(T.smallBold)
+      HStack(spacing: T.space.cozy) {
+        SymbolIcon(T.icon.cut).foregroundStyle(T.p.accentText)
+          .frame(width: T.size.touch, height: T.size.touch)
+          .background(Circle().fill(T.p.raised))
+        Text(choice.thing.name).font(T.statement)
+      }
+      Text(S.t(choice.key)).font(T.label)
       if let words { Text(words).font(T.body) }
       if let cost = choice.saving.cost {
         let energy = S.t("energy_kwh", ["kwh": WattsFormat.number(choice.saving.kwh)])
@@ -69,7 +74,8 @@ struct WattsCuts: View {
           }
       }
       let done = app.wattsCutIsDone(choice.id)
-      WattsAction(key: done ? "cut_undone" : "mark_done", id: "S09.done.\(index)") {
+      WattsAction(key: done ? "cut_undone" : "mark_done", id: "S09.done.\(index)", style: done ? .second : .main,
+                  icon: T.icon.check) {
         failed = !app.setWattsCutDone(choice.id, !done)
       }
     }

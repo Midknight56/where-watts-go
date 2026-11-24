@@ -128,7 +128,10 @@ struct MainTabs: View {
 
   var body: some View {
     VStack(spacing: T.space.none) {
-      TopBar(title: nil, showStatus: { nav.sheet = .status }, openLedger: { nav.sheet = .ledger })
+      // A task screen (any opened route) brings its own header with Back and drops the tab bar.
+      if watts.path.isEmpty {
+        TopBar(title: nil, showStatus: { nav.sheet = .status }, openLedger: { nav.sheet = .ledger })
+      }
       if let route = watts.path.last {
         WattsDestination(route: route).id(route)
       } else {
@@ -139,7 +142,7 @@ struct MainTabs: View {
         case .more: MoreScreen()
         }
       }
-      if !keyboardUp {
+      if !keyboardUp && watts.path.isEmpty {
         BottomBar(tab: Binding(get: { nav.tab }, set: { tab in
           watts.path.removeAll()
           nav.tab = tab

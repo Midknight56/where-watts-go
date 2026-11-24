@@ -290,8 +290,9 @@ final class WattsScreensTests: WattsWalk {
     sendOnSheet(model)
     let chip = model.buttons["S06.confirm.0"]
     XCTAssertTrue(chip.waitForExistence(timeout: 4))
-    // Scroll as a person would until the chip is clear of the tabs (they take two rows at the largest text).
-    let tabTop = model.buttons["tab.home"].frame.minY
+    // A task screen has no tab bar. Scroll as a person would until the chip is clear of the screen's bottom edge.
+    XCTAssertFalse(model.buttons["tab.home"].exists)
+    let tabTop = model.windows.firstMatch.frame.maxY
     for _ in 0..<10 where chip.frame.maxY > tabTop {
       let area = model.scrollViews.firstMatch
       let start = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))

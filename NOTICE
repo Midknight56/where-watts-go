@@ -10,7 +10,9 @@ Web: version 5.3.0 of @fontsource/albert-sans, bundled into the build. The licen
 third_party/licenses/OFL-AlbertSans.txt (from https://github.com/google/fonts, ofl/albertsans).
 
 Material Symbols, Outlined, weight 300, Apache License 2.0, by Google (https://github.com/google/material-design-icons)
-Drawn as vector paths in the app on each platform. The Apache License 2.0 text is in LICENSE.
+Copyright 2026 Google LLC
+Web and Android: drawn as vector paths in the app. iPhone: an icon font cut down to the icons the app uses.
+The Apache License 2.0 text is in LICENSE.
 
 Firebase JavaScript SDK 13.4.0, Apache License 2.0, Copyright Google LLC
 Preact 11.2.0, MIT License, Copyright Jason Miller

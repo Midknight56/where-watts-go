@@ -22,7 +22,7 @@ struct SetupScreen: View {
             HStack {
               Text(currency ?? app.wattsRules.defaultCurrency).font(T.moneyBody)
               Spacer()
-              Image(systemName: T.wattsDisclosure).accessibilityHidden(true)
+              SymbolIcon(T.wattsDisclosure)
             }
             .frame(minHeight: T.size.touch)
           }
