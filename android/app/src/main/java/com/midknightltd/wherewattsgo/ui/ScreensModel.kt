@@ -35,6 +35,8 @@ fun ScreensModel(
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var out by remember { mutableStateOf<TryOut?>(null) }
+    // After a press of Check again that still finds no model, say so by the button, with what to do instead.
+    var stillNone by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { core.gate.refresh() }
     // As web S20: the state is logged each time it changes; Checking is not a state web has.
     LaunchedEffect(gate) { gateWord(gate)?.let { core.telemetry.log("model_state", mapOf("platform" to "android", "state" to it)) } }
@@ -61,7 +63,17 @@ fun ScreensModel(
 
             when (gate) {
                 is GateState.CanDownload -> ActionButton(text = S("gate.get"), primary = true, onClick = { scope.launch { core.telemetry.log("model_get_start", mapOf("platform" to "android")); core.gate.download(); core.telemetry.log("model_get_end", mapOf("platform" to "android", "ok" to if (core.gate.state.value is GateState.Ready) "1" else "0")) } })
-                is GateState.DownloadFailed, GateState.Missing -> ActionButton(text = S("gate.check"), primary = false, onClick = { scope.launch { core.gate.refresh() } })
+                is GateState.DownloadFailed, GateState.Missing -> {
+                    ActionButton(text = S("gate.check"), primary = false, onClick = {
+                        stillNone = false
+                        scope.launch {
+                            core.gate.refresh()
+                            val now = core.gate.state.value
+                            stillNone = now is GateState.Missing || now is GateState.DownloadFailed
+                        }
+                    })
+                    if (stillNone) Text(text = S("model_still_none"), style = AppType.small, color = AppTheme.pal.secondText, modifier = Modifier.testTag("gate-still-none"))
+                }
                 else -> Unit
             }
 
