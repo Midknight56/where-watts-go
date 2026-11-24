@@ -1,0 +1,91 @@
+/* Where Watts Go screen look (redesign of 24 Nov 2026, board "Where Watts Go"). The app owns this file; the kit's
+   ui/tokens.css stays as it is and this file only sets the app's own shapes on top of it. */
+:root { --fs-statement: 24px; --fs-big: 40px; --hatch: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 7px); }
+body { font-variant-numeric: tabular-nums; }
+
+/* Buttons are pills with no heavy bottom edge. Off buttons stay dashed (the kit rule). */
+.btn { border-radius: 999px; border-bottom-width: 2px; background: var(--surface); }
+.btn.main { border-color: transparent; background: var(--main); }
+.btn:is([disabled], [aria-disabled='true']) { border-bottom-width: 2px; }
+.btn .icon { width: 1.2em; height: 1.2em; }
+/* The base width grows with the text (em), so at 200% each button takes its own line, as on the board's 320 frame. */
+.row-btns > .btn { flex: 1 1 8em; }
+
+/* Tabs: a copper line over the active tab, its icon filled; no tint. */
+.tab { border-radius: 0; border-top: 3px solid transparent; min-height: 58px; padding: 8px 4px 4px; font-weight: 600; }
+.tab[aria-current='page'] { border-top-color: var(--accent); background: transparent; color: var(--text); font-weight: 800; }
+
+/* The one sentence answer, with the money in copper words. */
+.statement { margin: 0; font-size: var(--fs-statement); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.statement .money { color: var(--accent-text); }
+.big { font-size: var(--fs-big); font-weight: 800; line-height: 1; }
+
+/* The meter card: the line from the meter, the bar (unexplained share hatched), then a wire down to each thing. */
+.meter-card { display: flex; flex-direction: column; gap: 8px; padding: 12px var(--edge) 4px; background: var(--surface); border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--hair); }
+.meter-line { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-size: var(--fs-row); font-weight: 700; line-height: 1.3; }
+.meter-line .icon { color: var(--accent); width: 1.4em; height: 1.4em; }
+.meter-bar { display: flex; height: 12px; margin-left: calc(1.4em + 10px); border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1.5px var(--line); }
+.meter-bar > span { display: block; height: 100%; flex: var(--share) 0 0; background: var(--fill, var(--accent)); }
+.meter-bar > .rest { background: var(--hatch); }
+.wire-list { position: relative; display: flex; flex-direction: column; margin-left: calc(0.7em - 1.5px); padding-left: calc(0.7em + 8px); }
+.wire-list > * { position: relative; }
+.wire-list > *::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-0.7em - 9.5px); border-left: 3px solid var(--accent); }
+.wire-list > .unexplained-wrap { border-top: 1px solid var(--hair); }
+.wire-list > .unexplained-wrap::after { border-left: 3px dashed var(--line); }
+.wire-list .list-row { padding-left: 0; padding-right: 0; min-height: 60px; }
+.wire-list .list-item + .list-item::before { left: 0; }
+.wire-list .row-value { font-weight: 700; font-size: var(--fs-row); }
+
+/* Rows that lead with an icon use the copper accent for the icon. */
+.row-lead { color: var(--accent); }
+
+/* A thing read top to bottom along the wire: label, hours, share of the time, then energy and cost. */
+.fact-card { display: flex; flex-direction: column; padding: 4px var(--edge); background: var(--surface); border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--hair); }
+.fact { position: relative; display: flex; flex-wrap: wrap; column-gap: 4px; row-gap: 2px; padding: 10px 0 10px 26px; }
+.fact > * { margin: 0; }
+.fact > .fact-label, .fact > .fact-value { flex: 1 0 100%; }
+.fact + .fact { border-top: 1px solid var(--hair); }
+.fact::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; border-left: 3px solid var(--accent); }
+.fact::after { content: ''; position: absolute; left: 1px; top: calc(10px + 1.3em + 0.6em); width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2.5px var(--accent); }
+.fact-label { font-size: 14px; font-weight: 600; color: var(--text2); }
+.fact-value { font-size: var(--fs-row); font-weight: 700; }
+.fact-sub { font-size: 14px; color: var(--text2); }
+.fact.money::after { width: 16px; height: 16px; left: -2px; background: var(--accent); box-shadow: none; }
+.fact.money .fact-value { font-size: var(--fs-big); font-weight: 800; color: var(--accent-text); line-height: 1.05; }
+
+/* Notices with a lead icon (Bill check). */
+.notice { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--wait); color: var(--wait-text); font-weight: 700; }
+.reading-cards { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.reading-card { flex: 1 1 calc(140px * var(--ts, 1)); display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--hair); }
+.reading-card.meter { box-shadow: inset 0 0 0 2px var(--accent); }
+.reading-card .reading-head { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--text2); }
+.reading-card .reading-row { font-size: var(--fs-row); font-weight: 700; }
+
+/* Cut list cards and the plain buttons that only take their own width. */
+.btn.fit { align-self: flex-start; min-height: 48px; padding: 6px 18px 6px 12px; }
+.card { border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hair); }
+.card-head { display: flex; align-items: center; gap: 8px; margin: 0; }
+.card-head .icon { box-sizing: content-box; width: 1.1em; height: 1.1em; padding: 0.3em; border-radius: 50%; background: var(--raised); color: var(--accent-text); }
+[data-screen] h2 { font-size: var(--fs-row); font-weight: 700; }
+[data-screen] .card-head { font-size: 26px; font-weight: 800; }
+.period { color: var(--text2); font-size: var(--fs-row); font-weight: 600; }
+.reading-card.meter .reading-head { color: var(--accent-text); }
+select.input { border-radius: 14px; }
+.notice.plain { background: var(--raised); color: var(--text); }
+.notice .icon { margin-top: 1px; }
+.reading-cards dd { margin: 0; }
+
+/* Fixes for the kit gates (layout_gate and a11y_gate) on the kit frame of 24 Nov 2026:
+   text and icons 8 px inside each control, 12 px between controls, nothing looks clickable that is not. */
+.head-back { padding: 0 8px; }
+.chip { padding-left: 8px; }
+.tab { padding: 8px 8px 4px; }
+.tabbar { column-gap: 12px; row-gap: 12px; }
+span.chip-hit { cursor: default; }
+.list-item { padding: 6px 0; }
+.list-row { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+.wire-list .list-row { min-height: 48px; }
+.bottom-action { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }

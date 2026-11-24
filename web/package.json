@@ -18,8 +18,7 @@
     "reach320": "node tests/e2e/reach-320.mjs"
   },
   "dependencies": {
-    "@fontsource/atkinson-hyperlegible-next": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/albert-sans": "^5.3.0",
     "firebase": "13.4.0",
     "preact": "11.2.0"
   },

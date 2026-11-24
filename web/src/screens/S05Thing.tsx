@@ -5,7 +5,8 @@ import { app, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
 import type { Thing } from '../data/repo';
 import { energyNumber } from '../logic/watts';
-import { Button, Field, t } from '../ui/parts';
+import { BottomAction, Button, Field, t } from '../ui/parts';
+import { Icon, ScreenHead } from '../ui/frame';
 
 export const facts = [
   { key: 'watts', word: 'watts', unit: 'watts_value' },
@@ -81,30 +82,29 @@ export function ThingScreen({ id }: { id?: string }) {
 
   return (
     <section data-screen="S5" class="stack">
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
-      <h1 class="title">{thing?.name ?? t('thing_title')}</h1>
+      <ScreenHead title={thing?.name ?? t('thing_title')} back={() => go('home')} />
       {!thing ? <Button onClick={() => go('add-thing')}>{t('add_thing')}</Button> :
         editing ? <ThingForm thing={thing} onSave={async value => {
           if (await guarded(() => app.repo.putThing(value))) setEditing(false);
           return true;
         }} /> : <>
-          <dl class="stack card">
+          <dl class="fact-card">
             {facts.map(({ key, word, unit }) => thing[key] !== null && (
-              <div key={key}>
-                <dt>{t(word)}</dt>
-                <dd>{t(unit, { value: energyNumber(thing[key]!) })}</dd>
-                <dd class="small">{t(`source_${thing.quotes[key] ? thing.source : 'typed'}`)}</dd>
-                {thing.quotes[key] && <dd class="small">{thing.quotes[key]}</dd>}
+              <div key={key} class="fact">
+                <dt class="fact-label">{t(word)}</dt>
+                <dd class="fact-value">{t(unit, { value: energyNumber(thing[key]!) })}</dd>
+                <dd class="fact-sub">{t(`source_${thing.quotes[key] ? thing.source : 'typed'}`)}</dd>
+                {thing.quotes[key] && <dd class="fact-sub">{thing.quotes[key]}</dd>}
               </div>
             ))}
-            <div><dt>{t('hours_per_day')}</dt><dd>{t('hour_value', { hours: thing.hours_per_day })}</dd></div>
-            <div><dt>{t('duty_percent')}</dt><dd>{t('percent_value', { percent: thing.duty_percent })}</dd></div>
-            {daily?.source === 'label_maximum' && <div><dt>{t('label_maximum')}</dt><dd>{t('watts_value', { value: energyNumber(daily.watts!) })}</dd></div>}
-            {daily?.kwh != null && <div><dt>{t('bill_energy')}</dt><dd>{t('day_kwh', { kwh: energyNumber(daily.kwh) })}</dd></div>}
-            {cost && <div><dt>{t('cost_month')}</dt><dd>{formatWholeCost(cost, String(snap.workspace?.currency ?? 'USD'))}</dd></div>}
+            <div class="fact"><dt class="fact-label">{t('hours_per_day')}</dt><dd class="fact-value">{t('hour_value', { hours: thing.hours_per_day })}</dd></div>
+            <div class="fact"><dt class="fact-label">{t('duty_percent')}</dt><dd class="fact-value">{t('percent_value', { percent: thing.duty_percent })}</dd></div>
+            {daily?.source === 'label_maximum' && <div class="fact"><dt class="fact-label">{t('label_maximum')}</dt><dd class="fact-value">{t('watts_value', { value: energyNumber(daily.watts!) })}</dd></div>}
+            {daily?.kwh != null && <div class="fact"><dt class="fact-label">{t('bill_energy')}</dt><dd class="fact-value">{t('day_kwh', { kwh: energyNumber(daily.kwh) })}</dd></div>}
+            {cost && <div class="fact money"><dt class="fact-label">{t('cost_month')}</dt><dd class="fact-value">{formatWholeCost(cost, String(snap.workspace?.currency ?? 'USD'))}</dd></div>}
           </dl>
           {cost && <p class="small">{t('estimate_notice')}</p>}
-          <Button onClick={() => setEditing(true)}>{t('edit')}</Button>
+          <BottomAction><Button kind="main" onClick={() => setEditing(true)}><Icon name="edit" />{t('edit')}</Button></BottomAction>
         </>}
     </section>
   );

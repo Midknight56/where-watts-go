@@ -202,7 +202,7 @@ test('a judge can follow the web walk with Cloud help', async ({ page }, testInf
     await expect(heading('Split')).toBeVisible();
     await expect(page.getByText('The A/C is $61 of your $150.', { exact: true })).toBeVisible();
     await expect(page.getByText('Your list explains 318 of 400 kWh.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('rowheader', { name: 'Unexplained', exact: true })).toBeVisible();
+    await expect(page.locator('[data-row="unexplained"]').getByText('Unexplained', { exact: true })).toBeVisible();
     await picture();
   });
 
@@ -226,7 +226,8 @@ test('a judge can follow the web walk with Cloud help', async ({ page }, testInf
 
   await step(9, 'Add a meter reading, check the bill and open the note', async picture => {
     await back();
-    await button('Meter log').click();
+    // Meter is a tab (redesign of 24 Nov 2026).
+    await page.locator('.tabbar').getByRole('button', { name: 'Meter', exact: true }).click();
     await button('Type a reading').click();
     await field('Date').fill('2026-10-31');
     await field('Reading').fill('1000');
@@ -250,7 +251,7 @@ test('a judge can follow the web walk with Cloud help', async ({ page }, testInf
     await back();
     await expect(heading('Bill check')).toBeVisible();
     await back();
-    await back();
+    // Rates sits on the Bills tab (redesign of 24 Nov 2026), where Bill check goes back to.
     await button('Rates').click();
     await field('Paste the schedule').fill(schedule.schedule);
     await button('Read schedule').click();

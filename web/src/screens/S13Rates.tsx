@@ -5,6 +5,7 @@ import { app, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
 import { rateQueue, submitRates, type AnswerSide } from '../logic/requests';
 import { Button, Field, SourceChip, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 export function rateCardSide(id: string, rows: Job[]): AnswerSide | undefined {
   const job = rows.find(row => {
@@ -57,8 +58,7 @@ export function Rates() {
 
   return (
     <section data-screen="S13" class="stack">
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
-      <h1 class="title">{t('rates_title')}</h1>
+      <ScreenHead title={t('rates_title')} back={() => go('bills')} />
       <h2>{t('rates_add')}</h2>
       <p>{t('rate_public')}</p>
       <Button onClick={() => picker.current?.click()}>{t('rates_file')}</Button>

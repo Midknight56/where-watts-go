@@ -1,0 +1,12 @@
+/* The app's fonts. The app owns this file: the kit never overwrites it. Self-hosted through the npm font packages,
+   so the app works with no signal; list each font and its licence in NOTICE. main.tsx loads it after ui/tokens.css.
+   Where Watts Go (redesign of 24 Nov 2026): Albert Sans for words and figures, figures tabular. */
+@import '@fontsource/albert-sans/400.css';
+@import '@fontsource/albert-sans/600.css';
+@import '@fontsource/albert-sans/700.css';
+@import '@fontsource/albert-sans/800.css';
+
+:root {
+  --font: 'Albert Sans', system-ui, sans-serif;
+  --mono: 'Albert Sans', system-ui, sans-serif;
+}

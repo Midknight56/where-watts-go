@@ -5,6 +5,7 @@ import { app, cloudOpen, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
 import { readHours, textOptions, type AnswerSide } from '../logic/requests';
 import { Button, Field, SourceChip, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 export function Hours({ duty = false }: { duty?: boolean }) {
   const { snap, gate, online } = useWatts();
@@ -48,8 +49,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
 
   return (
     <section data-screen="S6" class="stack">
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
-      <h1 class="title">{t(duty ? 'fix_percent' : 'hours_title')}</h1>
+      <ScreenHead title={t(duty ? 'fix_percent' : 'hours_title')} back={() => go('home')} />
       {!snap.things.length && <p>{t('no_things')}</p>}
       {canRead && snap.things.length > 0 && <>
         <Field id="hours-line" label={t('hours_title')}>

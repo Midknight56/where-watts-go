@@ -7,6 +7,7 @@ import { textOptions, writeCuts, type AnswerSide } from '../logic/requests';
 import { energyNumber } from '../logic/watts';
 import { cutLines } from '../logic/wording';
 import { Button, Field, SourceChip, t } from '../ui/parts';
+import { Icon, ScreenHead } from '../ui/frame';
 
 export function CutList() {
   const { snap } = useWatts();
@@ -46,24 +47,23 @@ export function CutList() {
 
   return (
     <section data-screen="S9" class="stack">
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
-      <h1 class="title">{t('cut_list_title')}</h1>
+      <ScreenHead title={t('cut_list_title')} back={() => go('home')} />
       {!lines.length && <p>{t('cut_empty')}</p>}
       {lines.length > 0 && <>
         <p class="small">{t('estimate_notice')}</p>
-        <Button disabled={busy} onClick={() => void guarded(write)}>{t(busy ? 'common.reading' : 'write')}</Button>
+        <Button class="fit" disabled={busy} onClick={() => void guarded(write)}><Icon name="edit_note" />{t(busy ? 'common.reading' : 'write')}</Button>
         {lines.map(line => (
           <article key={line.id} class="stack card">
-            <h2>{line.thing_name}</h2>
+            <h2 class="card-head"><Icon name="content_cut" />{line.thing_name}</h2>
             {line.usedDraft && <SourceChip source={side} />}
             <p>{line.text}</p>
-            <Button aria-pressed={done.includes(line.id)} onClick={async () => {
+            <Button kind="main" aria-pressed={done.includes(line.id)} onClick={async () => {
               const next = await guarded(() => repo.toggleCut(bill!.id, line.id));
               if (next) {
                 setDone(next);
                 if (next.includes(line.id)) app.telemetry.log('cut_done', { kind: 'one_hour_less' });
               }
-            }}>{t(done.includes(line.id) ? 'cut_undone' : 'mark_done')}</Button>
+            }}><Icon name="check" />{t(done.includes(line.id) ? 'cut_undone' : 'mark_done')}</Button>
           </article>
         ))}
         <h2>{t('cut_lower_watts')}</h2>

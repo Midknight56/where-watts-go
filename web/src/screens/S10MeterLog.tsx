@@ -7,6 +7,7 @@ import { meterEntry } from '../logic/meter';
 import { filePhoto, photoConsent, readMeterPhoto, type AnswerSide } from '../logic/requests';
 import { energyNumber } from '../logic/watts';
 import { Button, Field, SourceChip, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 import { useCamera } from './S04AddThing';
 
 export function MeterLog() {
@@ -69,8 +70,7 @@ export function MeterLog() {
 
   return (
     <section data-screen="S10" class="stack">
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
-      <h1 class="title">{t('meter_title')}</h1>
+      <ScreenHead title={t('meter_title')} />
       <div class="row-btns">
         {(camera || cloud) && <Button disabled={busy} onClick={() => file.current?.click()}>{t('meter_snap')}</Button>}
         <Button disabled={busy} onClick={() => { setOpen(true); setMessage(null); }}>{t('meter_type')}</Button>

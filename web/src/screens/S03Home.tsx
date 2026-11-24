@@ -2,6 +2,7 @@ import { useEffect } from 'preact/hooks';
 import { app, canSync } from '../app/core';
 import { go, useWatts, useRoute } from '../app/route';
 import { Button, t } from '../ui/parts';
+import { Icon, ListCard, ListRow, ScreenHead } from '../ui/frame';
 import { AddThing } from './S04AddThing';
 import { ThingScreen } from './S05Thing';
 import { Hours } from './S06Hours';
@@ -47,20 +48,18 @@ export function Home() {
 
   return (
     <section data-screen="S3" class="stack">
-      <h1 class="title">{t('home_title')}</h1>
+      <ScreenHead title={t('home_title')} />
       {!snap.things.length && !snap.bills.length && <p>{t('home.empty')}</p>}
       <BillBreakdown bill={snap.bills[0] ?? null} links />
       <div class="row-btns">
-        <Button kind="main" onClick={() => go('add-thing')}>{t('add_thing')}</Button>
+        <Button kind="main" onClick={() => go('add-thing')}><Icon name="add" />{t('add_thing')}</Button>
         <Button onClick={() => go('bills')}>{t('add_bill')}</Button>
-        <Button onClick={() => go('cut-list')}>{t('cut_list_title')}</Button>
       </div>
-      <div class="row-btns">
-        {!!snap.bills.length && <Button onClick={() => go('split')}>{t('split_action')}</Button>}
-        <Button onClick={() => go('hours')}>{t('hours_title')}</Button>
-        <Button onClick={() => go('meter')}>{t('meter_title')}</Button>
-        <Button onClick={() => go('rates')}>{t('rates_title')}</Button>
-      </div>
+      <ListCard>
+        <ListRow name={t('hours_title')} lead="schedule" onClick={() => go('hours')} />
+        {!!snap.bills.length && <ListRow name={t('split_action')} lead="call_split" onClick={() => go('split')} />}
+        <ListRow name={t('cut_list_title')} lead="content_cut" onClick={() => go('cut-list')} />
+      </ListCard>
     </section>
   );
 }

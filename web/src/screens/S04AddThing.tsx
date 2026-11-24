@@ -7,6 +7,7 @@ import type { Thing } from '../data/repo';
 import { labelOptions, readLabel, typicalSummary } from '../logic/label';
 import { deviceImageReady, filePhoto, isIOS, iphonePhotoEnabled, photoConsent, readLabelPhoto, textOptions, thingsLimit } from '../logic/requests';
 import { Button, Field, SourceChip, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 import { facts, ThingForm } from './S05Thing';
 
 const defaultDuty = (name: string) => duty.rows.find(row =>
@@ -88,8 +89,7 @@ export function AddThing() {
 
   return (
     <section data-screen="S4" class="stack">
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
-      <h1 class="title">{t('thing_add_title')}</h1>
+      <ScreenHead title={t('thing_add_title')} back={() => go('home')} />
       <div class="row-btns">
         {photo && <Button disabled={busy} onClick={() => file.current?.click()}>{t('label_photo')}</Button>}
         <Button disabled={busy} aria-pressed={mode === 'type'} onClick={() => { setMode('type'); setThing(blank()); refresh(version + 1); setSide(null); setMessage(null); }}>{t('label_type')}</Button>

@@ -7,6 +7,7 @@ import { billError, emptyBill, typedBill } from '../logic/bill';
 import { filePhoto, photoUrl, readBill, type AnswerSide } from '../logic/requests';
 import { billAmount, energyNumber } from '../logic/watts';
 import { Button, Field, SourceChip, t } from '../ui/parts';
+import { ListCard, ListRow, ScreenHead } from '../ui/frame';
 import { useCamera } from './S04AddThing';
 
 const fields = [
@@ -107,8 +108,7 @@ export function Bills() {
 
   return (
     <section data-screen="S7" class="stack">
-      <Button small class="backbtn" onClick={() => go('home')}>{t('common.back')}</Button>
-      <h1 class="title">{t('bills_title')}</h1>
+      <ScreenHead title={t('bills_title')} />
       <p class="small">{t('bill_on_device')}</p>
       <div class="row-btns">
         {camera && <Button disabled={busy} onClick={() => file.current?.click()}>{t('label_photo')}</Button>}
@@ -161,6 +161,9 @@ export function Bills() {
         </article>
       ))}
       {!mode && !snap.bills.length && <p>{t('no_bills')}</p>}
+      <ListCard>
+        <ListRow name={t('rates_title')} lead="receipt_long" onClick={() => go('rates')} />
+      </ListCard>
     </section>
   );
 }

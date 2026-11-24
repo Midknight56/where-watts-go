@@ -19,7 +19,8 @@ test('a judge can save an unreadable label offline and see an over bill warning'
   await field('Total amount').fill('150.00');
   await button('Save').click();
   await expect(button('See the split')).toBeVisible();
-  await button('Back').click();
+  // Bills is a tab (redesign of 24 Nov 2026): the Home tab goes back.
+  await page.locator('.tabbar').getByRole('button', { name: 'Home', exact: true }).click();
 
   await page.context().setOffline(true);
   await expect(words('Offline')).toBeVisible();

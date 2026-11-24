@@ -33,7 +33,10 @@ export function useRoute(): Route {
 /** The tab root a route belongs to. */
 export const wattsRoutes = ['add-thing', 'thing', 'hours', 'bills', 'split', 'cut-list', 'meter', 'bill-check', 'note', 'rates'];
 
-export function tabOf(name: string): 'home' | 'more' {
+// Four tabs on every platform (redesign of 24 Nov 2026, as the iPhone build): Home, Bills, Meter, More.
+export function tabOf(name: string): 'home' | 'bills' | 'meter' | 'more' {
+  if (name === 'bills' || name === 'bill-check') return 'bills';
+  if (name === 'meter') return 'meter';
   return (name === 'home' || wattsRoutes.includes(name)) ? 'home' : 'more';
 }
 

@@ -7,6 +7,7 @@ import { billCheckView } from '../logic/meter';
 import { writeProviderNote, type AnswerSide } from '../logic/requests';
 import { noteView } from '../logic/wording';
 import { Button, Field, SourceChip, t } from '../ui/parts';
+import { ScreenHead } from '../ui/frame';
 
 export function Note({ id }: { id?: string }) {
   const { snap } = useWatts();
@@ -58,8 +59,7 @@ export function Note({ id }: { id?: string }) {
 
   return (
     <section data-screen="S12" class="stack">
-      <Button small class="backbtn" onClick={() => go(bill ? 'bill-check/' + bill.id : 'bill-check')}>{t('common.back')}</Button>
-      <h1 class="title">{t('note_title')}</h1>
+      <ScreenHead title={t('note_title')} back={() => go(bill ? 'bill-check/' + bill.id : 'bill-check')} />
       <Field id="provider-name" label={t('note_name')}>
         <input class="input" id="provider-name" value={name} disabled={loading} onInput={e => setName(e.currentTarget.value)} />
       </Field>

@@ -4,11 +4,13 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 This product includes the following third party work.
 
-Atkinson Hyperlegible Next, SIL Open Font License 1.1
-Copyright 2020 to 2024 The Atkinson Hyperlegible Next Project Authors
+Albert Sans, SIL Open Font License 1.1
+Copyright 2021 The Albert Sans Project Authors (https://github.com/usted/Albert-Sans)
+Web: version 5.3.0 of @fontsource/albert-sans, bundled into the build. The licence text is in
+third_party/licenses/OFL-AlbertSans.txt (from https://github.com/google/fonts, ofl/albertsans).
 
-JetBrains Mono, SIL Open Font License 1.1
-Copyright 2020 The JetBrains Mono Project Authors
+Material Symbols, Outlined, weight 300, Apache License 2.0, by Google (https://github.com/google/material-design-icons)
+Drawn as vector paths in the app on each platform. The Apache License 2.0 text is in LICENSE.
 
 Firebase JavaScript SDK 13.4.0, Apache License 2.0, Copyright Google LLC
 Preact 11.2.0, MIT License, Copyright Jason Miller
