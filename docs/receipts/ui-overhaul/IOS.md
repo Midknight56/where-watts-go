@@ -38,3 +38,9 @@ the build's words stay.
 - Bill check, meter read: See the split and Edit are pinned side by side at the bottom, as Open note is on an estimated
   bill (they stack at the largest text). On an estimated bill they stay in the page under the readings. Test:
   BillCheckBarTests.
+
+## Third pass (lead's notes)
+
+- Home: Hours, See the split and Cut list draw their icons in the copper accent, as the board does. Test: LinkIconTests.
+- The header mark and the home screen icon are the Where Watts Go board icon (kit AppTile and tools/app_mark.py; the
+  SVG's metadata block was dropped, 0 credential words in the written files). The drawn mark stays as the fallback.

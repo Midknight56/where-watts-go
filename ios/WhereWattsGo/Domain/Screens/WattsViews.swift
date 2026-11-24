@@ -103,7 +103,7 @@ struct WattsLinks: View {
   var body: some View {
     ListCard {
       ForEach(links) { link in
-        ListRow(name: S.t(link.key), icon: link.icon, action: link.action).accessibilityIdentifier(link.id)
+        ListRow(name: S.t(link.key), icon: link.icon, iconColor: T.p.accentText, action: link.action).accessibilityIdentifier(link.id)
       }
     }
   }

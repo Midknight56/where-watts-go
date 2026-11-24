@@ -443,12 +443,14 @@ struct ListRow: View {
   var value: String = ""
   var detail: String = ""
   var icon: String?
+  /// The icon's colour; Home's links use the copper accent, as the board does.
+  var iconColor: Color = T.p.text
   var action: () -> Void
 
   var body: some View {
     Button(action: action) {
       HStack(spacing: T.gap) {
-        if let icon { SymbolIcon(icon).foregroundStyle(T.p.text).frame(minWidth: T.size.iconColumn) }
+        if let icon { SymbolIcon(icon).foregroundStyle(iconColor).frame(minWidth: T.size.iconColumn) }
         ViewThatFits(in: .horizontal) {
           HStack(spacing: T.gap) {
             words

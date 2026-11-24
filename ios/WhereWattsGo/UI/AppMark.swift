@@ -28,3 +28,22 @@ struct AppMark: View {
     .accessibilityHidden(true)
   }
 }
+
+/// The mark beside the app name: the app icon as a tile, as a home screen shows it. The AppMark image set
+/// (tools/app_mark.py, from the board icon SVG) shows; without it the drawn mark above shows.
+struct AppTile: View {
+  var size: CGFloat
+
+  var body: some View {
+    Group {
+      if let image = UIImage(named: "AppMark") {
+        Image(uiImage: image).resizable().interpolation(.high).scaledToFill()
+      } else {
+        AppMark(size: size, square: true)
+      }
+    }
+    .frame(width: size, height: size)
+    .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+    .accessibilityHidden(true)
+  }
+}
