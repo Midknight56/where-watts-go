@@ -6,7 +6,7 @@ import { go } from '../app/route';
 import type { Thing } from '../data/repo';
 import { labelOptions, readLabel, typicalSummary } from '../logic/label';
 import { deviceImageReady, filePhoto, isIOS, iphonePhotoEnabled, photoConsent, readLabelPhoto, textOptions, thingsLimit } from '../logic/requests';
-import { Button, Field, SourceChip, t } from '../ui/parts';
+import { Button, Field, SourceChip, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 import { facts, ThingForm } from './S05Thing';
 
@@ -110,7 +110,7 @@ export function AddThing() {
         <p>{typicalHeader()}</p>
         <p>{t('source_typical')}</p>
         <Field id="typical" label={t('label_typical')}>
-          <select id="typical" class="input" onChange={e => {
+          <Select id="typical" onChange={e => {
             const value = pickTypical(e.currentTarget.value);
             if (!value) { setThing(blank()); return; }
             const { hours_per_month, hours_per_day, ...fields } = value;
@@ -120,7 +120,7 @@ export function AddThing() {
           }}>
             <option value="">{t('label_typical')}</option>
             {typicalRows().map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-          </select>
+          </Select>
         </Field>
         {thing.source === 'typical' && (() => {
           const summary = typicalSummary(typicalRows().find(row => row.name === thing.name)?.id ?? '');

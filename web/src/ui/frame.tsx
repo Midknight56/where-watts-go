@@ -122,9 +122,9 @@ export function ListCard({ children, label }: { children: ComponentChildren; lab
  * One row: an optional lead icon, the name (and a second line), the value and a chevron at the right.
  * The value drops under the name when there is no room.
  */
-export function ListRow({ name, sub, value, lead, leadClass, onClick, chevron = !!onClick, data }: {
+export function ListRow({ name, sub, value, lead, leadClass, onClick, chevron = !!onClick, data, disabled }: {
   name: ComponentChildren; sub?: ComponentChildren; value?: ComponentChildren; lead?: string; leadClass?: string;
-  onClick?: () => void; chevron?: boolean; data?: string;
+  onClick?: () => void; chevron?: boolean; data?: string; disabled?: boolean;
 }) {
   const inner = (
     <>
@@ -141,7 +141,7 @@ export function ListRow({ name, sub, value, lead, leadClass, onClick, chevron = 
   );
   return (
     <div role="listitem" class="list-item">
-      {onClick ? <button class="list-row" onClick={onClick} data-row={data}>{inner}</button> : <div class="list-row" data-row={data}>{inner}</div>}
+      {onClick ? <button class="list-row" onClick={onClick} data-row={data} disabled={disabled}>{inner}</button> : <div class="list-row" data-row={data}>{inner}</div>}
     </div>
   );
 }

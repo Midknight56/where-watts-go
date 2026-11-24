@@ -6,7 +6,7 @@ import { go, useWatts } from '../app/route';
 import { billError, emptyBill, typedBill } from '../logic/bill';
 import { filePhoto, photoUrl, readBill, type AnswerSide } from '../logic/requests';
 import { billAmount, energyNumber } from '../logic/watts';
-import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
+import { BottomAction, Button, Field, SourceChip, t, Select } from '../ui/parts';
 import { ListCard, ListRow, ScreenHead } from '../ui/frame';
 import { useCamera } from './S04AddThing';
 
@@ -139,9 +139,9 @@ export function Bills() {
           </Field>
         ))}
         <Field id="reading-kind" label={t('bill_reading_kind')} hint={quotes.reading_kind}>
-          <select id="reading-kind" class="input" value={values.reading_kind} onChange={e => setValues({ ...values, reading_kind: e.currentTarget.value as typeof values.reading_kind })}>
+          <Select id="reading-kind" value={values.reading_kind} onChange={e => setValues({ ...values, reading_kind: e.currentTarget.value as typeof values.reading_kind })}>
             {(['unknown', 'read', 'estimated'] as const).map(kind => <option key={kind} value={kind}>{t(`reading_kind_${kind}`)}</option>)}
-          </select>
+          </Select>
         </Field>
         {Object.entries(privateFields).map(([key, word]) => (
           <Field key={key} id={key} label={t(word)}>

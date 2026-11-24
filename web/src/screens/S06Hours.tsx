@@ -4,7 +4,7 @@ import bounds from '@shared/schemas/domain_enums.json';
 import { app, cloudOpen, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
 import { readHours, textOptions, type AnswerSide } from '../logic/requests';
-import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
+import { BottomAction, Button, Field, SourceChip, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 
 export function Hours({ duty = false }: { duty?: boolean }) {
@@ -65,14 +65,14 @@ export function Hours({ duty = false }: { duty?: boolean }) {
         ))}
         {picks.map((item, index) => (
           <Field key={index} id={'pick-' + index} label={item.thing_name} hint={t('hour_value', { hours: item.hours_per_day })}>
-            <select id={'pick-' + index} class="input" onChange={e => {
+            <Select id={'pick-' + index} onChange={e => {
               if (!e.currentTarget.value) return;
               setChanges({ ...changes, [e.currentTarget.value]: item.hours_per_day });
               setPicks(picks.filter((_, i) => i !== index));
             }}>
               <option value="">{t('hours_pick')}</option>
               {snap.things.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-            </select>
+            </Select>
           </Field>
         ))}
       </>}

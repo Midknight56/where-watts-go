@@ -6,7 +6,7 @@ import { go, useWatts } from '../app/route';
 import { textOptions, writeCuts, type AnswerSide } from '../logic/requests';
 import { energyNumber } from '../logic/watts';
 import { cutLines } from '../logic/wording';
-import { Button, Field, SourceChip, t } from '../ui/parts';
+import { Button, Field, SourceChip, t, Select } from '../ui/parts';
 import { Icon, ScreenHead } from '../ui/frame';
 
 export function CutList() {
@@ -68,10 +68,10 @@ export function CutList() {
         ))}
         <h2>{t('cut_lower_watts')}</h2>
         <Field id="cut-thing" label={t('thing_name')}>
-          <select class="input" id="cut-thing" value={swapId} onChange={e => setSwapId(e.currentTarget.value)}>
+          <Select id="cut-thing" value={swapId} onChange={e => setSwapId(e.currentTarget.value)}>
             <option value="">{t('hours_pick')}</option>
             {snap.things.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field id="swap-watts" label={t('replacement')}>
           <input id="swap-watts" class="input" type="number" min="0.1" step="any" value={watts} onInput={e => setWatts(e.currentTarget.value)} />

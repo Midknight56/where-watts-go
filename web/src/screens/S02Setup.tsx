@@ -3,7 +3,7 @@ import { app } from '../app/core';
 import { act } from '../app/act';
 import { go } from '../app/route';
 import { WorkspaceExistsError } from '../data/repo';
-import { Button, Field, t } from '../ui/parts';
+import { Button, Field, t, Select } from '../ui/parts';
 import { nameHint } from '../app/strings';
 import currencies from '@shared/tables/currencies.json';
 
@@ -43,9 +43,9 @@ export function Setup() {
           <input id="workspace-name" class="input" value={name} placeholder={nameHint()} maxLength={60} required onInput={(e) => setName(e.currentTarget.value)} />
         </Field>
         <Field id="currency" label={t('setup_money')}>
-          <select id="currency" class="input" value={currency} onChange={e => setCurrency(e.currentTarget.value)}>
+          <Select id="currency" value={currency} onChange={e => setCurrency(e.currentTarget.value)}>
             {currencies.listed.map(code => <option key={code}>{code}</option>)}
-          </select>
+          </Select>
         </Field>
         <button type="submit" class="btn main" disabled={busy || !name.trim()}>{t('common.start')}</button>
         <div class="row-btns">

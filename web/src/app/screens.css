@@ -82,7 +82,7 @@ select.input { border-radius: 14px; }
    text and icons 8 px inside each control, 12 px between controls, nothing looks clickable that is not. */
 .head-back { padding: 0 8px; }
 .chip { padding-left: 8px; }
-.tab { padding: 8px 8px 4px; }
+.tab { padding: 8px; min-height: 64px; }
 .tabbar { column-gap: 12px; row-gap: 12px; }
 span.chip-hit { cursor: default; }
 .list-item { padding: 6px 0; }

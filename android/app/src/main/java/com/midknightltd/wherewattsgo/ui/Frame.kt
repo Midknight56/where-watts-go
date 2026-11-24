@@ -78,7 +78,9 @@ internal fun iconVector(key: String, color: Color): ImageVector? {
 fun AppIcon(name: String, tint: Color, modifier: Modifier = Modifier, fill: Boolean = false, size: TextUnit = 22.sp) {
     val key = if (fill && IconPaths.containsKey("$name-fill")) "$name-fill" else name
     val vector = iconVector(key, tint) ?: return
-    val side = with(LocalDensity.current) { size.toDp() }
+    // The board: half the size stays, half grows with the phone's text size (22 sp: 22 dp, then 33 dp at 200%).
+    val half = size.value / 2
+    val side = (half + half * LocalDensity.current.fontScale).dp
     Image(
         painter = rememberVectorPainter(vector),
         contentDescription = null,

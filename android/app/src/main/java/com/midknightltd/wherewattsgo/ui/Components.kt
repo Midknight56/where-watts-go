@@ -1,5 +1,8 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -554,11 +557,15 @@ fun <T> ChoiceRow(
                         .padding(horizontal = 14.dp, vertical = Tokens.inner),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = (if (chosen) "v  " else "") + title,
-                        style = Type.smallBold,
-                        color = if (chosen) Tokens.p.mainText else Tokens.p.text
-                    )
+                    // The chosen chip: a check icon before the words (the words stay the option's own).
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (chosen) Box(Modifier.testTag("chip-check")) { AppIcon("check", tint = Tokens.p.mainText, size = 16.sp) }
+                        Text(
+                            text = title,
+                            style = Type.smallBold,
+                            color = if (chosen) Tokens.p.mainText else Tokens.p.text
+                        )
+                    }
                 }
             }
         }
@@ -624,9 +631,26 @@ fun PalSwitch(
 
 @Composable
 fun AppMark(size: Dp = 28.dp, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.Image(
-        painter = androidx.compose.ui.res.painterResource(com.midknightltd.wherewattsgo.R.drawable.ic_launcher_foreground),
-        contentDescription = null,
-        modifier = modifier.size(size),
-    )
+    // The app icon as a tile, as a home screen shows it: the icon's back layer fills a rounded square and the front
+    // layer is drawn at 1.5 times (108 / 72), so its safe zone fills the tile.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val back = androidx.compose.runtime.remember(context) {
+        (androidx.core.content.ContextCompat.getDrawable(context, com.midknightltd.wherewattsgo.R.mipmap.ic_launcher)
+            as? android.graphics.drawable.AdaptiveIconDrawable)?.background
+    }
+    Box(
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.22f)).drawBehind {
+            back?.let { d ->
+                d.setBounds(0, 0, this.size.width.toInt(), this.size.height.toInt())
+                drawIntoCanvas { c -> d.draw(c.nativeCanvas) }
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(com.midknightltd.wherewattsgo.R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            modifier = Modifier.requiredSize(size * 1.5f),
+        )
+    }
 }
