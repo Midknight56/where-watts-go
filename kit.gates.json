@@ -1,4 +1,5 @@
 {
+  "publicTextQuoteSource": "tools/gates/contest/judging-criteria.md",
   "projectId": "where-watts-go",
   "allowList": "shared/tables/model-allowlist.json",
   "modelScan": [
