@@ -32,15 +32,32 @@ struct WattsBillCheck: View {
         notice
       }
       if result.differs { WattsMessage(key: "bill_readings_differ", warning: true) }
-      WattsAction(key: "split_action", id: "S11.split") { nav.open(.split(bill.id)) }
-      WattsAction(key: "edit", id: "S11.edit") { nav.open(.editBill(bill.id)) }
+      if result.estimated {
+        splitAction
+        editAction
+      }
     } bar: {
-      if checkEstimatedBill(periodEnd: fields.use.periodEnd, readingKind: fields.readingKind,
-                            currentReading: fields.currentReading,
-                            reading: app.wattsReadings.first { String($0.at.prefix(10)) == fields.use.periodEnd }?.reading).estimated {
+      // The next step is pinned: Open note on an estimated bill, else See the split and Edit side by side.
+      if estimated {
         WattsAction(key: "open_note", id: "S11.note", style: .main, icon: T.icon.note) { nav.open(.note(bill.id)) }
+      } else {
+        WattsButtonRow { splitAction; editAction }
       }
     }
+  }
+
+  private var estimated: Bool {
+    checkEstimatedBill(periodEnd: fields.use.periodEnd, readingKind: fields.readingKind,
+                       currentReading: fields.currentReading,
+                       reading: app.wattsReadings.first { String($0.at.prefix(10)) == fields.use.periodEnd }?.reading).estimated
+  }
+
+  private var splitAction: some View {
+    WattsAction(key: "split_action", id: "S11.split") { nav.open(.split(bill.id)) }
+  }
+
+  private var editAction: some View {
+    WattsAction(key: "edit", id: "S11.edit") { nav.open(.editBill(bill.id)) }
   }
 
   /// How the bill was read. An estimated bill shows as a notice band with an info icon.

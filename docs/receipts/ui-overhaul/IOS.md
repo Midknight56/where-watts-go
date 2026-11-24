@@ -30,3 +30,11 @@ the build's words stay.
 - Cut list: Write outlined with its icon, Mark done filled with a check.
 - Bill check: an estimated bill shows as a notice band; the bill and your meter as two cards, yours edged in copper.
 - The app mark and icon are drawn in code from the board's icon shapes (the handoff SVG and PNG are not shipped).
+
+## Second pass (lead's notes)
+
+- Home: the copper wire is one line from the meter ring down past each thing, then dashed on to Unexplained. Each row
+  draws only its branch. Test: WireTests.
+- Bill check, meter read: See the split and Edit are pinned side by side at the bottom, as Open note is on an estimated
+  bill (they stack at the largest text). On an estimated bill they stay in the page under the readings. Test:
+  BillCheckBarTests.
