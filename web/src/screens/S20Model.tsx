@@ -53,7 +53,9 @@ export function ModelScreen() {
         {g.kind === 'unavailable' && <ModelMissing />}
         {g.kind === 'downloadable' && <Button kind="main" onClick={get}>{t('gate.get')}</Button>}
         {(g.kind === 'no_api' || g.kind === 'unavailable' || g.kind === 'error') && <Button onClick={checkAgain}>{t('gate.check')}</Button>}
-        {stillNone && (g.kind === 'no_api' || g.kind === 'unavailable' || g.kind === 'error') && <p class="small flush" role="status">{t('model_still_none')}</p>}
+        {/* Read out by screen readers: the region is always there, so a new line in it is announced. */}
+        <p class="sr-only" role="status" data-live="gate-check">{stillNone && (g.kind === 'no_api' || g.kind === 'unavailable' || g.kind === 'error') ? t('model_still_none') : ''}</p>
+        {stillNone && (g.kind === 'no_api' || g.kind === 'unavailable' || g.kind === 'error') && <p class="small flush" aria-hidden="true" data-line="still-none">{t('model_still_none')}</p>}
         {g.kind === 'available' && <Button kind="main" disabled={busy} onClick={() => tryIt()}>{t('gate.try')}</Button>}
         {s.online && cloudOpen() && <Button disabled={busy} onClick={() => tryIt(true)}>{t('gate.try_cloud')}</Button>}
       </div>

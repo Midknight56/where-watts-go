@@ -1,5 +1,8 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -72,7 +75,7 @@ fun ScreensModel(
                             stillNone = now is GateState.Missing || now is GateState.DownloadFailed
                         }
                     })
-                    if (stillNone) Text(text = S("model_still_none"), style = AppType.small, color = AppTheme.pal.secondText, modifier = Modifier.testTag("gate-still-none"))
+                    if (stillNone) Text(text = S("model_still_none"), style = AppType.small, color = AppTheme.pal.secondText, modifier = Modifier.testTag("gate-still-none").semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 else -> Unit
             }
