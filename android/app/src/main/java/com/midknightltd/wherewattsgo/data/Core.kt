@@ -101,7 +101,7 @@ class Core(val env: Env) {
 
     /** "Try again" on the load error: read the saved files again. */
     fun reload() = synchronized(wsLock) {
-        publishWorkspace(env.store.loadWorkspace()).withLegacyWattsRows()
+        publishWorkspace(env.store.loadWorkspace().withLegacyWattsRows())
         priv.value = env.store.loadPrivate()
         loadProblem.value = env.store.loadProblem
     }

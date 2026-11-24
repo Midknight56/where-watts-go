@@ -4,6 +4,7 @@ import { checkCollectionsTable, type DomainCollectionConfig } from '@shared/logi
 import collections from '@shared/tables/collections.domain.json';
 import deviceOnly from '@shared/tables/device_only.json';
 import changeSchema from '@shared/schemas/local/change.schema.json';
+import type { OwnerStore } from './ownerStore';
 
 const schemaFiles = import.meta.glob('../../../shared/schemas/**/*.json', { eager: true, import: 'default' }) as Record<string, JsonSchema>;
 
@@ -50,6 +51,32 @@ export function syncPath(path: string): { id: string; domain?: DomainCollectionC
 }
 
 const privateNames = new Set<string>(deviceOnly);
+
+export async function storedPersonalValues(store: OwnerStore): Promise<string[]> {
+  if (!privateNames.size) return [];
+  const values = new Set<string>();
+  const collect = (value: unknown) => {
+    if (Array.isArray(value)) {
+      value.forEach(collect);
+    } else if (value !== null && typeof value === 'object') {
+      for (const [name, field] of Object.entries(value)) {
+        if (privateNames.has(name)) {
+          for (const item of Array.isArray(field) ? field : [field]) {
+            if (typeof item !== 'string') continue;
+            const text = item.trim();
+            if (text.length >= 2) values.add(text);
+          }
+        }
+        collect(field);
+      }
+    }
+  };
+  for (const { key, value } of await store.all<DomainRecord>('records')) {
+    if (syncPath(key)?.domain) collect(value);
+  }
+  return [...values];
+}
+
 function stripPrivate(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stripPrivate);
   if (value && Object.getPrototypeOf(value) === Object.prototype) {
