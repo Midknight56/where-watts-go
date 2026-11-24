@@ -22,7 +22,7 @@ import com.midknightltd.hybridkit.base.SignInState
 fun WhereWattsGoApp(
     core: Core,
     initialScreen: Screen? = null,
-) = ProvideAppPalette { ShellContent(core, initialScreen) }
+) = ProvideAppPalette { ProvideHead { ShellContent(core, initialScreen) } }
 
 @Composable
 private fun ShellContent(
@@ -71,6 +71,9 @@ private fun ShellContent(
                 syncWords = syncChipWords(
                     privateData.consent?.syncOn == true, account is SignInState.SignedIn, ws.unsynced.size,
                 ),
+                syncIcon = syncChipIcon(
+                    privateData.consent?.syncOn == true, account is SignInState.SignedIn, ws.unsynced.size,
+                ),
                 onOpenLedger = { nav.to(Screen.LedgerScreen) },
             )
             val gateNow by core.gate.state.collectAsState()
@@ -89,6 +92,8 @@ private fun ShellContent(
                 is Screen.Main -> {
                     when (currentScreen.tab) {
                         MainTab.Home -> HomeScreen(core, nav)
+                        MainTab.Bills -> BillsScreen(core, nav, false)
+                        MainTab.Meter -> MeterScreen(core, nav)
                         MainTab.More -> ScreensMore(
                             core = core,
                             onOpenGate = { nav.to(Screen.GateScreen) },
@@ -116,7 +121,7 @@ private fun ShellContent(
         }
 
         val barTab = currentScreen.tab()
-        if (barTab != null) {
+        if (barTab != null && !LocalHead.current.hasBottom) {
             BottomBar(
                 current = barTab,
                 onSelect = { tab -> nav.replace(Screen.Main(tab)) },

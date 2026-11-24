@@ -18,12 +18,14 @@ internal fun BillsScreen(core: Core, nav: NavState, add: Boolean) {
         BillEditor(core, nav)
         return
     }
-    ScreenFrame(D("bills_title"), onBack = { nav.back() }) {
+    ScreenFrame(D("bills_title")) {
         ActionButton(D("add_bill"), primary = true, onClick = { nav.to(Screen.Bills(add = true)) })
         if (ws.bills.isEmpty()) WattsText(D("no_bills"))
+        // Rates sit here, as on web and iPhone (Home has no Rates button).
+        ListCard { ListRow(D("rates_title"), lead = "receipt_long", leadTint = Tokens.p.accent, onClick = { nav.to(Screen.Rates) }) }
         for (bill in ws.bills.values.sortedByDescending { it.end }) {
             CardBox {
-                androidx.compose.foundation.layout.Column {
+                androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Tokens.gap)) {
                     WattsText(shownPeriod(bill.start, bill.end), bold = true)
                     WattsText(D("bill_amount", "energy" to D("energy_kwh", "kwh" to wattsNumber(bill.kwh)),
                         "money" to shownCents(bill.cents, ws.currency)))
@@ -95,7 +97,35 @@ private fun BillEditor(core: Core, nav: NavState) {
     val take = rememberWattsCamera { captured ->
         if (captured == null) { form = true; noticeKey = "no_model_bill" } else read("", captured)
     }
-    ScreenFrame(D("add_bill"), onBack = { nav.back() }) {
+    fun save() {
+        val kwh = energy.toDoubleOrNull()
+        val cents = toCents(total.trim())
+        val fixedCents = toCents(fixed.trim())
+        val prior = previous.toDoubleOrNull()
+        val now = current.toDoubleOrNull()
+        noticeKey = when {
+            periodDays(periodStart, periodEnd) == null -> "bill_period_check"
+            now != null && prior != null && now < prior -> "bill_reading_order"
+            kwh == null || cents == null || (fixed.isNotBlank() && fixedCents == null) ||
+                (previous.isNotBlank() && prior == null) || (current.isNotBlank() && now == null) -> "required_fields"
+            else -> null
+        }
+        if (noticeKey == null && kwh != null && cents != null) {
+            val localPhoto = photo?.let { core.keepWattsPhoto(it.jpeg) }
+            val bill = BillRecord(core.newId(), periodStart, periodEnd, kwh, cents, fixedCents, kind, prior, now,
+                quotes = extracted?.takeIf { it.start == periodStart && it.end == periodEnd && it.kwh == kwh &&
+                    it.cents == cents && it.fixed == fixedCents && it.kind == kind && it.previous == prior && it.current == now
+                }?.quotes.orEmpty(), accountNumber = account.ifBlank { null }, customerName = name.ifBlank { null },
+                serviceAddress = address.ifBlank { null }, billText = raw.ifBlank { null }, photoLocalId = localPhoto,
+                source = if (photo != null) "photo" else if (raw.isNotBlank()) "paste" else "typed")
+            if (core.saveBill(bill)) nav.back() else {
+                core.dropWattsPhoto(localPhoto)
+                noticeKey = "required_fields"
+            }
+        }
+            }
+    ScreenFrame(D("add_bill"), onBack = { nav.back() },
+        bottom = if (form) ({ ActionButton(D("save"), primary = true, onClick = { save() }) }) else null) {
         WattsText(D("bill_on_device"))
         ActionButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
         ActionButton(D("bill_paste"), primary = false, enabled = !busy, onClick = { paste = true })
@@ -122,33 +152,6 @@ private fun BillEditor(core: Core, nav: NavState) {
             WattsField(D("note_account"), account, { account = it })
             WattsField(D("service_address"), address, { address = it })
             extracted?.quotes?.values?.forEach { WattsText(it) }
-            ActionButton(D("save"), primary = true, onClick = {
-                val kwh = energy.toDoubleOrNull()
-                val cents = toCents(total.trim())
-                val fixedCents = toCents(fixed.trim())
-                val prior = previous.toDoubleOrNull()
-                val now = current.toDoubleOrNull()
-                noticeKey = when {
-                    periodDays(periodStart, periodEnd) == null -> "bill_period_check"
-                    now != null && prior != null && now < prior -> "bill_reading_order"
-                    kwh == null || cents == null || (fixed.isNotBlank() && fixedCents == null) ||
-                        (previous.isNotBlank() && prior == null) || (current.isNotBlank() && now == null) -> "required_fields"
-                    else -> null
-                }
-                if (noticeKey == null && kwh != null && cents != null) {
-                    val localPhoto = photo?.let { core.keepWattsPhoto(it.jpeg) }
-                    val bill = BillRecord(core.newId(), periodStart, periodEnd, kwh, cents, fixedCents, kind, prior, now,
-                        quotes = extracted?.takeIf { it.start == periodStart && it.end == periodEnd && it.kwh == kwh &&
-                            it.cents == cents && it.fixed == fixedCents && it.kind == kind && it.previous == prior && it.current == now
-                        }?.quotes.orEmpty(), accountNumber = account.ifBlank { null }, customerName = name.ifBlank { null },
-                        serviceAddress = address.ifBlank { null }, billText = raw.ifBlank { null }, photoLocalId = localPhoto,
-                        source = if (photo != null) "photo" else if (raw.isNotBlank()) "paste" else "typed")
-                    if (core.saveBill(bill)) nav.back() else {
-                        core.dropWattsPhoto(localPhoto)
-                        noticeKey = "required_fields"
-                    }
-                }
-            })
         }
     }
 }

@@ -4,7 +4,7 @@ import bounds from '@shared/schemas/domain_enums.json';
 import { app, cloudOpen, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
 import { readHours, textOptions, type AnswerSide } from '../logic/requests';
-import { Button, Field, SourceChip, t } from '../ui/parts';
+import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 
 export function Hours({ duty = false }: { duty?: boolean }) {
@@ -85,7 +85,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
             value={changes[row.id] ?? row[field]} onInput={e => setChanges({ ...changes, [row.id]: e.currentTarget.valueAsNumber })} />
         </Field>
       ))}
-      {snap.things.length > 0 && <Button kind="main" disabled={busy || !Object.keys(changes).length} onClick={() => void save()}>{t('save')}</Button>}
+      {snap.things.length > 0 && <BottomAction><Button kind="main" disabled={busy || !Object.keys(changes).length} onClick={() => void save()}>{t('save')}</Button></BottomAction>}
     </section>
   );
 }

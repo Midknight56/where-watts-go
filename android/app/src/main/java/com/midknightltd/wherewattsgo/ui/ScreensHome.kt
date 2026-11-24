@@ -1,15 +1,20 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.midknightltd.wherewattsgo.data.Core
-import com.midknightltd.wherewattsgo.data.currency
 import com.midknightltd.wherewattsgo.data.latestBill
-import com.midknightltd.wherewattsgo.data.wattsSplit
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(core: Core, nav: NavState) {
     val loadProblem by core.loadProblem.collectAsState()
@@ -20,20 +25,17 @@ fun HomeScreen(core: Core, nav: NavState) {
             ActionButton(text = S("common.retry"), primary = true, onClick = { core.reload() })
         } else {
             if (ws.things.isEmpty() && ws.bills.isEmpty()) WattsText(S("home.empty"))
-            val split = core.wattsSplit()
-            SplitSummary(split, ws.currency)
-            if (ws.latestBill == null) WattsText(D("home_no_bill"))
-            ws.things.values.sortedBy { it.at }.forEach { thing ->
-                ActionButton(thing.use.name, primary = false, onClick = { nav.to(Screen.Thing(thing.id)) })
+            BillBreakdown(core, nav)
+            // The two first steps side by side; each takes its own line when there is no room.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                ActionButton(D("add_thing"), primary = true, icon = "add", modifier = Modifier.widthIn(min = 140.dp).weight(1f), onClick = { nav.to(Screen.Thing()) })
+                ActionButton(D("add_bill"), primary = false, modifier = Modifier.widthIn(min = 140.dp).weight(1f), onClick = { nav.to(Screen.Bills(add = true)) })
             }
-            ActionButton(D("add_thing"), primary = true, onClick = { nav.to(Screen.Thing()) })
-            ActionButton(D("add_bill"), primary = false, onClick = { nav.to(Screen.Bills(add = true)) })
-            ActionButton(D("bills_title"), primary = false, onClick = { nav.to(Screen.Bills()) })
-            ActionButton(D("split_action"), primary = false, onClick = { nav.to(Screen.Split()) })
-            ActionButton(D("cut_list_title"), primary = false, onClick = { nav.to(Screen.Cuts) })
-            ActionButton(D("hours_title"), primary = false, onClick = { nav.to(Screen.Hours) })
-            ActionButton(D("meter_title"), primary = false, onClick = { nav.to(Screen.Meter) })
-            ActionButton(D("rates_title"), primary = false, onClick = { nav.to(Screen.Rates) })
+            ListCard {
+                ListRow(D("hours_title"), lead = "schedule", leadTint = Tokens.p.accent, onClick = { nav.to(Screen.Hours) })
+                if (ws.latestBill != null) ListRow(D("split_action"), lead = "call_split", leadTint = Tokens.p.accent, divider = true, onClick = { nav.to(Screen.Split()) })
+                ListRow(D("cut_list_title"), lead = "content_cut", leadTint = Tokens.p.accent, divider = true, onClick = { nav.to(Screen.Cuts) })
+            }
         }
     }
 }

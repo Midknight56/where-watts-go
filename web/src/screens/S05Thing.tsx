@@ -35,7 +35,8 @@ export function ThingForm({ thing, onSave, defaultDuty }: {
   }
 
   return (
-    <form class="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
+    <>
+    <form id="thing-form" class="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
       <Field id="thing-name" label={t('thing_name')}>
         <input id="thing-name" class="input" value={value.name} maxLength={60} required
           onInput={e => {
@@ -68,8 +69,9 @@ export function ThingForm({ thing, onSave, defaultDuty }: {
           onInput={e => { setDutyEdited(true); change({ ...value, duty_percent: e.currentTarget.valueAsNumber }); }} />
       </Field>
       {error && <p role="alert">{error}</p>}
-      <Button kind="main" type="submit" disabled={busy}>{t('save')}</Button>
     </form>
+    <BottomAction><Button kind="main" type="submit" form="thing-form" disabled={busy}>{t('save')}</Button></BottomAction>
+    </>
   );
 }
 

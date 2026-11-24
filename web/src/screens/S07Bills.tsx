@@ -6,7 +6,7 @@ import { go, useWatts } from '../app/route';
 import { billError, emptyBill, typedBill } from '../logic/bill';
 import { filePhoto, photoUrl, readBill, type AnswerSide } from '../logic/requests';
 import { billAmount, energyNumber } from '../logic/watts';
-import { Button, Field, SourceChip, t } from '../ui/parts';
+import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
 import { ListCard, ListRow, ScreenHead } from '../ui/frame';
 import { useCamera } from './S04AddThing';
 
@@ -128,7 +128,7 @@ export function Bills() {
       {busy && <p role="status">{t('common.reading')}</p>}
       {message && <p role="status">{message}</p>}
       <SourceChip source={side} />
-      {mode && <form class="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
+      {mode && <form id="bill-form" class="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
         {fields.map(({ key, word, type, ...control }) => (
           <Field key={key} id={key} label={t(word)} hint={quotes[key] ?? (type === 'date' ? t('date_hint') : undefined)}>
             <input id={key} class="input" {...(type === 'date'
@@ -148,8 +148,8 @@ export function Bills() {
             <input id={key} class="input" value={details[key as keyof typeof details]} onInput={e => setDetails({ ...details, [key]: e.currentTarget.value })} />
           </Field>
         ))}
-        <Button type="submit" kind="main" disabled={busy}>{t(checked ? 'confirm' : 'save')}</Button>
       </form>}
+      {mode && <BottomAction><Button type="submit" form="bill-form" kind="main" disabled={busy}>{t(checked ? 'confirm' : 'save')}</Button></BottomAction>}
       {snap.bills.map(bill => (
         <article key={bill.id} class="stack card">
           <h2>{formatBillPeriod(bill)}</h2>

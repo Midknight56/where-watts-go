@@ -62,7 +62,8 @@ class JudgeWalkTest {
 
 internal fun ComposeContentTestRule.judgeTap(text: String, scroll: Boolean = false) {
     val button = onNode(hasText(text) and hasClickAction())
-    if (scroll) button.performScrollTo()
+    // A button pinned at the bottom (a task screen's next step) is outside the scroll, so it needs no scrolling.
+    if (scroll) try { button.performScrollTo() } catch (_: AssertionError) { }
     button.performClick()
 }
 

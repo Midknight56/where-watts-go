@@ -27,6 +27,7 @@ class StringKeysTest {
         val typed = Regex("""^\s*\w+\(("[^".]+")\)""", RegexOption.MULTILINE).findAll(File("src/main/java/com/midknightltd/wherewattsgo/ui/Nav.kt").readText())
             .map { it.value.trim() }.toList()
         assertEquals("tab words typed in Nav.kt", emptyList<String>(), typed)
-        assertEquals(listOf("tab.home", "tab.more").map { S(it) }, MainTab.entries.map { it.title })
+        // Four tabs, as on web and iPhone: Home and More are chrome words, Bills and Meter are the app's own words.
+        assertEquals(listOf(S("tab.home"), D("bills_title"), D("meter_tab"), S("tab.more")), MainTab.entries.map { it.title })
     }
 }

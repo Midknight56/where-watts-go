@@ -5,11 +5,14 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 
-enum class MainTab(val key: String) {
-    Home("tab.home"),
-    More("tab.more");
+enum class MainTab(val key: String, val icon: String) {
+    Home("tab.home", "home"),
+    Bills("bills_title", "receipt_long"),
+    Meter("meter_tab", "electric_meter"),
+    More("tab.more", "more_horiz");
 
-    val title: String get() = S(key)
+    // Bills and Meter are the app's own words (the shared domain table), as on web and iPhone.
+    val title: String get() = if (this == Bills || this == Meter) D(key) else S(key)
 }
 
 sealed interface Screen {
@@ -35,6 +38,8 @@ fun Screen.tab(): MainTab? = when (this) {
     is Screen.Main -> tab
     Screen.Tour, Screen.Setup -> null
     Screen.GateScreen, is Screen.WhatGoesUpScreen, Screen.LedgerScreen, Screen.AboutScreen -> MainTab.More
+    is Screen.Bills, is Screen.BillCheck, is Screen.Note, Screen.Rates -> MainTab.Bills
+    Screen.Meter -> MainTab.Meter
     else -> MainTab.Home
 }
 

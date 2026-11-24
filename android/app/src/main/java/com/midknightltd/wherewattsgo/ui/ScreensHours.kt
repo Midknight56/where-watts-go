@@ -20,7 +20,11 @@ internal fun HoursScreen(core: Core, nav: NavState) {
     val scope = rememberCoroutineScope()
 
     fun changeHours(id: String, value: Double) { manual[id] = value }
-    ScreenFrame(D("hours_title"), onBack = { nav.back() }) {
+    ScreenFrame(D("hours_title"), onBack = { nav.back() },
+        bottom = if (things.isEmpty()) null else ({
+            ActionButton(D("save"), primary = true, enabled = manual.isNotEmpty(),
+                onClick = { if (core.saveThingHours(manual.toMap())) nav.back() })
+        })) {
         if (things.isEmpty()) WattsText(D("no_things"))
         else {
             WattsField(D("hours_title"), line, { line = it; matches = null }, D("hours_example"))
@@ -62,8 +66,6 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                 WattsText(D("hour_value", "hours" to wattsNumber(hours)))
                 Slider(value = hours.toFloat(), onValueChange = { changeHours(thing.id, it.toDouble()) }, valueRange = 0f..24f)
             }
-            ActionButton(D("save"), primary = true, enabled = manual.isNotEmpty(),
-                onClick = { if (core.saveThingHours(manual.toMap())) nav.back() })
         }
     }
 }

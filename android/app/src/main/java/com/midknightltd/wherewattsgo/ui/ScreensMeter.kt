@@ -34,7 +34,36 @@ internal fun MeterScreen(core: Core, nav: NavState) {
             } finally { busy = false }
         }
     }
-    ScreenFrame(D("meter_title"), onBack = { nav.back() }) {
+    fun saveReading() {
+        val typed = value.toDoubleOrNull()
+        val result = typed?.let { meterUse(Reading(date, it), ws.latestReading?.reading) }
+        val source = if (photo == null) "typed" else "photo"
+        if (result?.atom("ok")?.booleanOrNull != true) {
+            status = if (result?.word("reason") == "lower") "meter_lower" else "required_fields"
+            core.telemetry.log("meter_add", mapOf("source" to source, "outcome" to "refused"))
+        } else if (result.word("flag") != null && !approvedFlag) {
+            status = "check_reading"
+            approvedFlag = true
+        } else {
+            val id = photo?.let { core.keepWattsPhoto(it.jpeg) }
+            if (core.saveReading(date, typed, id)) {
+                core.telemetry.log("meter_add", mapOf("source" to source,
+                    "outcome" to if (result.word("flag") == null) "accepted" else "check"))
+                value = ""
+                status = null
+                photo = null
+                form = false
+                approvedFlag = false
+            } else {
+                core.dropWattsPhoto(id)
+                status = "required_fields"
+            }
+        }
+            }
+    ScreenFrame(D("meter_title"),
+        bottom = if (form && !busy) ({
+            ActionButton(D(if (approvedFlag) "confirm" else "save"), primary = true, onClick = { saveReading() })
+        }) else null) {
         ActionButton(D("meter_snap"), primary = false, enabled = !busy, onClick = take)
         ActionButton(D("meter_type"), primary = false, enabled = !busy, onClick = { form = true })
         if (busy) WattsText(S("common.reading"))
@@ -44,32 +73,6 @@ internal fun MeterScreen(core: Core, nav: NavState) {
             WattsField(D("meter_date"), date, { date = it; approvedFlag = false }, D("date_hint"))
             WattsField(D("meter_value"), value, { value = it; photo = null; approvedFlag = false }, numeric = true)
             status?.let { WattsText(D(it)) }
-            ActionButton(D(if (approvedFlag) "confirm" else "save"), primary = true, onClick = {
-                val typed = value.toDoubleOrNull()
-                val result = typed?.let { meterUse(Reading(date, it), ws.latestReading?.reading) }
-                val source = if (photo == null) "typed" else "photo"
-                if (result?.atom("ok")?.booleanOrNull != true) {
-                    status = if (result?.word("reason") == "lower") "meter_lower" else "required_fields"
-                    core.telemetry.log("meter_add", mapOf("source" to source, "outcome" to "refused"))
-                } else if (result.word("flag") != null && !approvedFlag) {
-                    status = "check_reading"
-                    approvedFlag = true
-                } else {
-                    val id = photo?.let { core.keepWattsPhoto(it.jpeg) }
-                    if (core.saveReading(date, typed, id)) {
-                        core.telemetry.log("meter_add", mapOf("source" to source,
-                            "outcome" to if (result.word("flag") == null) "accepted" else "check"))
-                        value = ""
-                        status = null
-                        photo = null
-                        form = false
-                        approvedFlag = false
-                    } else {
-                        core.dropWattsPhoto(id)
-                        status = "required_fields"
-                    }
-                }
-            })
         }
         val rows = ws.readings.values.sortedByDescending { it.at }
         if (rows.size > 1) {

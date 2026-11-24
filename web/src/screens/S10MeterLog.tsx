@@ -6,7 +6,7 @@ import { go, useWatts } from '../app/route';
 import { meterEntry } from '../logic/meter';
 import { filePhoto, photoConsent, readMeterPhoto, type AnswerSide } from '../logic/requests';
 import { energyNumber } from '../logic/watts';
-import { Button, Field, SourceChip, t } from '../ui/parts';
+import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 import { useCamera } from './S04AddThing';
 
@@ -77,7 +77,7 @@ export function MeterLog() {
       </div>
       <input ref={file} hidden type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
         onChange={e => { const image = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (image) void take(image); }} />
-      {open && <form class="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
+      {open && <form id="meter-form" class="stack" onSubmit={e => { e.preventDefault(); void save(); }}>
         <Field id="meter-date" label={t('meter_date')} hint={t('date_hint')}>
           <input id="meter-date" class="input" placeholder={t('date_hint')} maxLength={10} required value={at} onInput={e => setAt(e.currentTarget.value)} />
         </Field>
@@ -85,8 +85,8 @@ export function MeterLog() {
           <input id="meter-value" class="input" type="number" min="0" step="any" required value={value}
             onInput={e => { setValue(e.currentTarget.value); setSource('typed'); setSide(null); }} />
         </Field>
-        <Button kind="main" type="submit" disabled={busy || !value.trim()}>{t('save')}</Button>
       </form>}
+      {open && <BottomAction><Button kind="main" type="submit" form="meter-form" disabled={busy || !value.trim()}>{t('save')}</Button></BottomAction>}
       {busy && <p role="status">{t('common.reading')}</p>}
       {message && <p role="status">{message}</p>}
       <SourceChip source={side} />

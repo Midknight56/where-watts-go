@@ -1,6 +1,13 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import com.midknightltd.wherewattsgo.data.*
@@ -21,7 +28,7 @@ internal fun CutsScreen(core: Core, nav: NavState) {
     ScreenFrame(D("cut_list_title"), onBack = { nav.back() }) {
         val bill = ws.latestBill
         if (bill == null || ws.things.isEmpty()) WattsText(D("cut_empty"))
-        ActionButton(D("write"), primary = true, enabled = !busy && bill != null && ws.things.isNotEmpty(), onClick = {
+        ActionButton(D("write"), primary = false, icon = "edit_note", modifier = Modifier.width(IntrinsicSize.Max), enabled = !busy && bill != null && ws.things.isNotEmpty(), onClick = {
             scope.launch {
                 busy = true
                 try { cuts = core.writeCuts() } finally { busy = false }
@@ -30,11 +37,15 @@ internal fun CutsScreen(core: Core, nav: NavState) {
         if (busy) WattsText(S("common.reading"))
         if (cuts.isNotEmpty()) {
             for (cut in cuts) {
-                WattsText(cut.name, bold = true)
-                WattsText(cut.text)
                 val done = cut.id in ws.doneCuts
-                ActionButton(D(if (done) "cut_undone" else "mark_done"), primary = false,
-                    onClick = { core.setCutDone(cut, !done) })
+                BoardCard(padding = PaddingValues(Tokens.gap)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                        CardHead(cut.name, "content_cut")
+                        Text(cut.text, style = Type.body, color = Tokens.p.text)
+                        ActionButton(D(if (done) "cut_undone" else "mark_done"), primary = !done, icon = if (done) null else "check",
+                            onClick = { core.setCutDone(cut, !done) })
+                    }
+                }
             }
             ActionButton(D("export_cut"), primary = false, onClick = {
                 shareWatts(context, D("cut_list_title"), cuts.joinToString("\n\n") { "${it.name}\n${it.text}" })

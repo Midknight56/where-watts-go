@@ -9,6 +9,7 @@ import com.midknightltd.wherewattsgo.data.*
 import com.midknightltd.wherewattsgo.logic.*
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.*
+import androidx.compose.material3.Text
 
 @Composable
 internal fun ThingScreen(core: Core, nav: NavState, route: Screen.Thing) {
@@ -18,26 +19,31 @@ internal fun ThingScreen(core: Core, nav: NavState, route: Screen.Thing) {
         ThingEditor(core, nav, thing)
         return
     }
-    ScreenFrame(D("thing_title"), onBack = { nav.back() }, actionText = D("edit"),
-        onAction = { nav.to(route.copy(edit = true)) }) {
-        WattsText(thing.use.name, bold = true)
-        WattsText(D(thingSourceWords.getValue(thing.source)))
-        val energy = energyPerDay(thing.use)
-        energy.watts?.let { WattsText(D("watts_value", "value" to wattsNumber(it))) }
-        if (energy.source == "label_maximum") WattsText(D("label_maximum"))
-        thing.use.volts?.let { WattsText(D("volts_value", "value" to wattsNumber(it))) }
-        thing.use.amps?.let { WattsText(D("amps_value", "value" to wattsNumber(it))) }
-        thing.use.yearly?.let { WattsText(D("year_value", "value" to wattsNumber(it))) }
-        WattsText(D("hour_value", "hours" to wattsNumber(thing.use.hours)))
-        WattsText(D("percent_value", "percent" to wattsNumber(thing.use.duty)))
-        if (thing.quotes.isNotEmpty()) SectionTitle(D("source_words"))
-        thing.quotes.values.forEach { WattsText(it) }
-        val slice = splitBill(listOf(thing.use), ws.latestBill?.use).slices.singleOrNull()
-        slice?.cost?.let { cost ->
-            SectionTitle(D("cost_month"))
-            WattsText(formatBillShare(cost, ws.currency))
-            WattsText(D("estimate_notice"))
+    val energy = energyPerDay(thing.use)
+    val slice = splitBill(listOf(thing.use), ws.latestBill?.use).slices.singleOrNull()
+    ScreenFrame(
+        thing.use.name, onBack = { nav.back() },
+        bottom = { ActionButton(D("edit"), primary = true, icon = "edit", onClick = { nav.to(route.copy(edit = true)) }) },
+    ) {
+        // Each fact says where it came from: the label when it has a quote, else typed (as on web), with the quote under it.
+        fun fact(word: String, unit: String, key: String, value: Double?): Fact? = value?.let {
+            val quote = thing.quotes[key]
+            val from = D(thingSourceWords.getValue(if (quote != null) thing.source else "typed"))
+            Fact(D(word), D(unit, "value" to wattsNumber(it)), listOfNotNull(from, quote).joinToString("\n"))
         }
+        val facts = listOfNotNull(
+            fact("watts", "watts_value", "watts", thing.use.watts),
+            fact("volts", "volts_value", "volts", thing.use.volts),
+            fact("amps", "amps_value", "amps", thing.use.amps),
+            fact("yearly_kwh", "year_value", "kwh_per_year", thing.use.yearly),
+            Fact(D("hours_per_day"), D("hour_value", "hours" to wattsNumber(thing.use.hours))),
+            Fact(D("duty_percent"), D("percent_value", "percent" to wattsNumber(thing.use.duty))),
+            if (energy.source == "label_maximum") energy.watts?.let { Fact(D("label_maximum"), D("watts_value", "value" to wattsNumber(it))) } else null,
+            energy.kwh?.let { Fact(D("bill_energy"), D("day_kwh", "kwh" to wattsNumber(it))) },
+            slice?.cost?.let { Fact(D("cost_month"), formatWholeCost(it, ws.currency), big = true) },
+        )
+        FactCard(facts)
+        if (slice?.cost != null) Text(D("estimate_notice"), style = Type.small, color = Tokens.p.secondText)
     }
 }
 
@@ -80,7 +86,26 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         }
     }
 
-    ScreenFrame(D(if (old == null) "thing_add_title" else "thing_title"), onBack = { nav.back() }) {
+    fun save() {
+        val fields = listOf(watts, volts, amps, yearly, hours, duty)
+        val values = fields.map { it.trim().toDoubleOrNull() }
+        if (fields.zip(values).any { (input, number) -> input.isNotBlank() && number == null }) {
+            noticeKey = "required_fields"
+        } else {
+            val use = ThingUse(name, values[0], values[1], values[2], values[3],
+                values[4] ?: 0.0, values[5] ?: dutyDefault(name))
+            val capturedId = photo?.let { core.keepWattsPhoto(it.jpeg) }
+            if (core.saveThing(use, old?.id ?: core.newId(), source, side, quotes, capturedId ?: old?.photoLocalId)) {
+                if (capturedId != null) core.dropWattsPhoto(old?.photoLocalId)
+                nav.back()
+            } else {
+                core.dropWattsPhoto(capturedId)
+                noticeKey = "required_fields"
+            }
+        }
+        }
+    ScreenFrame(D(if (old == null) "thing_add_title" else "thing_title"), onBack = { nav.back() },
+        bottom = { ActionButton(D("save"), primary = true, enabled = !busy, onClick = { save() }) }) {
         if (old == null) {
             ActionButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
             ActionButton(D("label_type"), primary = false, enabled = !busy, onClick = { method = "text" })
@@ -154,24 +179,6 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         WattsField(D("duty_percent"), duty, { duty = it }, hint = wattsNumber(dutyDefault(name)), numeric = true)
         quotes.values.forEach { WattsText(it) }
         noticeKey?.let { ErrorLine(D(it)) }
-        ActionButton(D("save"), primary = true, enabled = !busy, onClick = {
-            val fields = listOf(watts, volts, amps, yearly, hours, duty)
-            val values = fields.map { it.trim().toDoubleOrNull() }
-            if (fields.zip(values).any { (input, number) -> input.isNotBlank() && number == null }) {
-                noticeKey = "required_fields"
-            } else {
-                val use = ThingUse(name, values[0], values[1], values[2], values[3],
-                    values[4] ?: 0.0, values[5] ?: dutyDefault(name))
-                val capturedId = photo?.let { core.keepWattsPhoto(it.jpeg) }
-                if (core.saveThing(use, old?.id ?: core.newId(), source, side, quotes, capturedId ?: old?.photoLocalId)) {
-                    if (capturedId != null) core.dropWattsPhoto(old?.photoLocalId)
-                    nav.back()
-                } else {
-                    core.dropWattsPhoto(capturedId)
-                    noticeKey = "required_fields"
-                }
-            }
-        })
     }
 }
 
