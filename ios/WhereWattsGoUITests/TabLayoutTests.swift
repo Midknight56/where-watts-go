@@ -139,13 +139,20 @@ final class TabLayoutTests: XCTestCase {
     XCTAssertLessThanOrEqual(list.frame.maxX, bounds.maxX + 1)
   }
 
-  private func scrollTo(_ element: XCUIElement, in scroll: XCUIElement) {
-    XCTAssertTrue(scroll.exists)
-    for _ in 0..<40 {
+  private func scrollTo(_ element: XCUIElement, in scroll: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    XCTAssertTrue(scroll.waitForExistence(timeout: 5), "no scroll area \(scroll)", file: file, line: line)
+    let keyboard = XCUIApplication().keyboards.firstMatch
+    settle(keyboard)
+    // A drag waits for the app to go idle; on a busy simulator 40 of them took most of an hour. Stop at a time limit.
+    let deadline = Date().addingTimeInterval(90)
+    for _ in 0..<40 where Date() < deadline {
       // Where Watts Go hides the tabs while typing, so the scroll area reaches under the keyboard: drag above it.
-      let keyboard = XCUIApplication().keyboards.firstMatch
       var bounds = scroll.frame
       if keyboard.exists { bounds.size.height = max(1, min(bounds.maxY, keyboard.frame.minY) - bounds.minY) }
+      guard bounds.height >= 44 else {
+        XCTFail("only \(Int(bounds.height)) pt of the scroll area shows above the keyboard", file: file, line: line)
+        return
+      }
       let frame = element.exists ? element.frame : .zero
       if !frame.isEmpty, element.isHittable, bounds.insetBy(dx: -1, dy: -1).contains(frame) { return }
       let back = !frame.isEmpty && frame.minY < bounds.minY && frame.height < bounds.height
@@ -155,7 +162,18 @@ final class TabLayoutTests: XCTestCase {
       let end = scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: back ? low : high))
       start.press(forDuration: 0.05, thenDragTo: end)
     }
-    XCTAssertTrue(element.isHittable)
+    XCTAssertTrue(element.isHittable, "\(element) not in view after 40 drags or 90 s", file: file, line: line)
+  }
+
+  /// Waits until the keyboard has stopped moving, so the first drag is sized to where the keyboard ends up.
+  private func settle(_ keyboard: XCUIElement) {
+    var last = keyboard.exists ? keyboard.frame : .zero
+    for _ in 0..<10 {
+      Thread.sleep(forTimeInterval: 0.3)
+      let now = keyboard.exists ? keyboard.frame : .zero
+      if now == last { return }
+      last = now
+    }
   }
 
   private func assertAboveTabs(_ last: XCUIElement, tabs: (home: XCUIElement, more: XCUIElement)) {
