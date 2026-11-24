@@ -99,6 +99,18 @@ final class ScreenTests: XCTestCase {
     XCTAssertTrue(title.waitForNonExistence(timeout: 5))
   }
 
+  /// With no model, Check again checks again and then says so under the button; before, the press showed nothing.
+  func testCheckAgainWithNoModelSaysItIsStillMissing() {
+    let app = launch("-offline", "-seed", "-screen", "S20", "-modelMissing")
+    let check = app.buttons["Check again"]
+    XCTAssertTrue(check.waitForExistence(timeout: 5))
+    XCTAssertFalse(app.staticTexts["gate.still_none"].exists)
+    check.tap()
+    XCTAssertTrue(app.staticTexts["gate.still_none"].waitForExistence(timeout: 5))
+    XCTAssertEqual(app.staticTexts["gate.still_none"].label, "Still no on device model here. Type the values yourself, or turn on Cloud help in More.")
+    shot("S20-check-again-no-model")
+  }
+
   func testAnUnreportedAnswerShowsOnlyTheUnknownChip() {
     let app = launch("-offline", "-seed", "-screen", "S20", "-uiTest", "unknownSource")
     runModelProbe(app)
