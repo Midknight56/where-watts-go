@@ -1,7 +1,7 @@
 {
   "serve": {
-    "command": "npm --prefix web run preview:e2e",
-    "url": "http://127.0.0.1:4191"
+    "command": "npm --prefix web run preview:e2e -- --port {port}",
+    "url": "http://127.0.0.1:{port}"
   },
   "playwrightFrom": "web",
   "waitFor": "main [data-screen], [role=dialog][data-screen]",
