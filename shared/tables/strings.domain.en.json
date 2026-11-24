@@ -108,6 +108,7 @@
   "rates_tax": "Tax",
   "rates_other": "Other",
   "rates_queued": "Waiting for a connection.",
+  "rates_waiting_cloud": "Waiting for the cloud.",
   "meter_tab": "Meter",
   "service_address": "Service address",
   "meter_use": "Use since your last reading",

@@ -1,4 +1,5 @@
 #if DEBUG
+import HybridKitTesting
 import SwiftUI
 import WhereWattsGoLogic
 
@@ -32,6 +33,8 @@ enum WattsDebug {
       let details = suffix == "ready" ? WattsBillPrivate(accountNumber: "12345", customerName: "Alex Lee", serviceAddress: "12 Elm Street") : WattsBillPrivate()
       app.saveWattsBill(id: billID, bill: bill, details: details)
     }
+    // A slow model: a schedule stays waiting on the cloud while online.
+    if state == "S13.waiting" { (app.ai.backend as? FakeBackend)?.push(.slow(.seconds(120), .fail(.timeout))) }
     if suffix == "lower" { app.saveWattsReading(WattsReading(at: "2026-11-21", value: 100)) }
     if suffix == "differs" || suffix == "ready" {
       app.saveWattsReading(WattsReading(at: "2026-10-31", value: suffix == "differs" ? 900 : 1000))
