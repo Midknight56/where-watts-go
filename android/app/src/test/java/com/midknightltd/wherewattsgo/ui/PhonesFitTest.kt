@@ -38,9 +38,10 @@ class PhonesFitTest(private val phone: Phone) {
         TestShared.install()
         RuntimeEnvironment.setQualifiers("w${phone.w}dp-h${phone.h}dp-xxhdpi")
         RuntimeEnvironment.setFontScale(phone.fontScale)
+        LinearFont.on(phone.fontScale)
     }
 
-    @After fun tearDown() = scope.cancel()
+    @After fun tearDown() { LinearFont.off(); scope.cancel() }
 
     @Test fun everyScreenFits() {
         val world = DebugWorld(scope)

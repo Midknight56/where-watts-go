@@ -46,7 +46,7 @@ internal fun NoteScreen(core: Core, nav: NavState, id: String, kind: String) {
             SectionTitle(D("note_readings"))
             WattsText(readings)
         }
-        ActionButton(D("write"), primary = true, enabled = !busy, onClick = {
+        PillButton(D("write"), primary = true, enabled = !busy, onClick = {
             scope.launch {
                 busy = true
                 try {
@@ -66,7 +66,7 @@ internal fun NoteScreen(core: Core, nav: NavState, id: String, kind: String) {
             WattsText(body)
         } else WattsText(D("note_fill_missing"))
         if (copied) WattsText(D("note_copied"))
-        ActionButton(D("copy"), primary = false, enabled = subject != null && body != null && !busy, onClick = {
+        PillButton(D("copy"), primary = false, enabled = subject != null && body != null && !busy, onClick = {
             if (subject != null && body != null) {
                 context.getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText(subject, "$subject\n\n$body"))
@@ -74,7 +74,7 @@ internal fun NoteScreen(core: Core, nav: NavState, id: String, kind: String) {
                 core.telemetry.log("note_export", mapOf("action" to "copy"))
             }
         })
-        ActionButton(D("share"), primary = false, enabled = subject != null && body != null && !busy, onClick = {
+        PillButton(D("share"), primary = false, enabled = subject != null && body != null && !busy, onClick = {
             if (subject != null && body != null) {
                 shareWatts(context, subject, body)
                 core.telemetry.log("note_export", mapOf("action" to "share"))

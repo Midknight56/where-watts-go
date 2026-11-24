@@ -106,7 +106,7 @@ fun CloudQuestions(core: Core, onDone: () -> Unit) {
                 }
             }
         }
-        ActionButton(
+        PillButton(
             text = S("up.continue"),
             primary = true,
             enabled = adult != null && country != null,
@@ -171,8 +171,8 @@ fun UpSheetHost(core: Core) {
                 why == "questions" -> CloudQuestions(core) { }
                 why != null -> {
                     Text(text = S("up.blocked", "why" to reasonWords(why)), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("up-blocked"))
-                    if (why == "off") ActionButton(text = S("more.cloud"), primary = false, onClick = { core.setCloudHelp(true) })
-                    ActionButton(text = S("up.not_now"), primary = false, onClick = { answer(Decision.NOT_NOW) })
+                    if (why == "off") PillButton(text = S("more.cloud"), primary = false, onClick = { core.setCloudHelp(true) })
+                    PillButton(text = S("up.not_now"), primary = false, onClick = { answer(Decision.NOT_NOW) })
                 }
                 else -> {
                     AdaptiveTableRow(S("up.feature"), featureWords(p.feature))
@@ -188,8 +188,8 @@ fun UpSheetHost(core: Core) {
                     if (isPhoto) TickLine(S("up.image_tick"), ticked, "up-tick") { ticked = it }
                     if (canRemember) TickLine(S("up.dont_ask"), dontAsk, "up-dont-ask") { dontAsk = it }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                        ActionButton(text = S("up.send"), primary = true, enabled = !isPhoto || ticked, modifier = Modifier.weight(1f).testTag("up-send"), onClick = { answer(Decision.SEND) })
-                        ActionButton(text = S("up.not_now"), primary = false, modifier = Modifier.weight(1f).testTag("up-not-now"), onClick = { answer(Decision.NOT_NOW) })
+                        PillButton(text = S("up.send"), primary = true, enabled = !isPhoto || ticked, modifier = Modifier.weight(1f).testTag("up-send"), onClick = { answer(Decision.SEND) })
+                        PillButton(text = S("up.not_now"), primary = false, modifier = Modifier.weight(1f).testTag("up-not-now"), onClick = { answer(Decision.NOT_NOW) })
                     }
                 }
             }

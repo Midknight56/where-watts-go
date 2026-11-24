@@ -72,14 +72,14 @@ internal fun RatesScreen(core: Core, nav: NavState) {
         if (ws.cards.isEmpty()) WattsText(D("rates_empty"))
         SectionTitle(D("rates_add"))
         WattsText(D("rate_public"))
-        ActionButton(D("rates_paste"), primary = false, enabled = !busy, onClick = { paste = true })
-        ActionButton(D("rates_file"), primary = false, enabled = !busy, onClick = { file.launch(arrayOf("text/*")) })
+        PillButton(D("rates_paste"), primary = false, enabled = !busy, onClick = { paste = true })
+        PillButton(D("rates_file"), primary = false, enabled = !busy, onClick = { file.launch(arrayOf("text/*")) })
         if (paste) {
             WattsField(D("rates_paste"), schedule, { schedule = it })
-            ActionButton(D(if (online) "read_schedule" else "queue_schedule"), primary = true,
+            PillButton(D(if (online) "read_schedule" else "queue_schedule"), primary = true,
                 enabled = !busy && schedule.isNotBlank(), onClick = { submit(schedule, D("rate_source")) })
         }
-        if (staged != null && online) ActionButton(D("read_schedule"), primary = true, enabled = !busy,
+        if (staged != null && online) PillButton(D("read_schedule"), primary = true, enabled = !busy,
             onClick = { submit(staged.schedule, staged.source) })
         if (busy) WattsText(S("common.reading"))
         val status = when (pending?.status) {

@@ -62,10 +62,10 @@ internal fun MeterScreen(core: Core, nav: NavState) {
             }
     ScreenFrame(D("meter_title"),
         bottom = if (form && !busy) ({
-            ActionButton(D(if (approvedFlag) "confirm" else "save"), primary = true, onClick = { saveReading() })
+            PillButton(D(if (approvedFlag) "confirm" else "save"), primary = true, onClick = { saveReading() })
         }) else null) {
-        ActionButton(D("meter_snap"), primary = false, enabled = !busy, onClick = take)
-        ActionButton(D("meter_type"), primary = false, enabled = !busy, onClick = { form = true })
+        PillButton(D("meter_snap"), primary = false, enabled = !busy, onClick = take)
+        PillButton(D("meter_type"), primary = false, enabled = !busy, onClick = { form = true })
         if (busy) WattsText(S("common.reading"))
         if (ws.readings.isEmpty()) WattsText(D("meter_first"))
         if (form && !busy) {

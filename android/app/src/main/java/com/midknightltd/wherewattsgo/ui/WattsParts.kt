@@ -1,5 +1,8 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -141,7 +144,38 @@ private fun WireRow(name: String, sub: String?, color: Color, dashed: Boolean = 
             if (topHair) drawLine(hair, Offset(14.dp.toPx(), 0f), Offset(size.width, 0f), 1.dp.toPx())
         }.padding(start = 16.dp)
     ) {
-        ListRow(name = name, sub = sub, value = value, onClick = onClick)
+        WireContent(name, sub, value, onClick)
+    }
+}
+
+/**
+ * One row on the wire: the kit's ListRow without its side padding (the card has its own), so a long name has the whole
+ * width of the card at the largest text. The value drops under the name when there is no room.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WireContent(name: String, sub: String?, value: String?, onClick: (() -> Unit)?) {
+    // 6 dp above and below each row: the tap areas of two rows sit 12 dp apart.
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .then(if (onClick != null) Modifier.semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }.clickable(onClick = onClick) else Modifier)
+                // 8 each side: text is 8 inside a control (the card already has the screen's 16).
+                .padding(horizontal = if (onClick != null) 8.dp else 0.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
+        ) {
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text(name, style = Type.bodyBold.copy(fontSize = 18.sp), color = Tokens.p.text)
+                    if (sub != null) Text(sub, style = Type.small, color = Tokens.p.secondText)
+                }
+                if (value != null) Text(value, style = Type.body, color = Tokens.p.secondText)
+            }
+            if (onClick != null) AppIcon("chevron_right", tint = Tokens.p.secondText)
+        }
     }
 }
 
@@ -225,5 +259,95 @@ internal fun CardHead(text: String, icon: String) {
             AppIcon(icon, tint = Tokens.p.accentText)
         }
         Text(text, style = Type.title.copy(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold), color = Tokens.p.text, modifier = Modifier.semantics { heading() })
+    }
+}
+
+// ---------- Buttons and the tab bar, as the board draws them ----------
+
+/**
+ * A button as the board draws it: a full pill, no drop shadow. The main one is filled, the others have a line edge, and
+ * an off one is dashed on the raised fill. Same arguments as the kit's ActionButton; [fit] makes it only as wide as its
+ * words (the kit button is always full width).
+ */
+@Composable
+internal fun PillButton(
+    text: String,
+    primary: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: String? = null,
+    fit: Boolean = false,
+    onClick: () -> Unit,
+) = PillButton(text, onClick, modifier, if (primary) ActionKind.Main else ActionKind.Second, enabled, icon, fit)
+
+@Composable
+internal fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: ActionKind = ActionKind.Main,
+    enabled: Boolean = true,
+    icon: String? = null,
+    fit: Boolean = false,
+) {
+    val look = buttonLook(kind, enabled, Tokens.p)
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = (if (fit) modifier else modifier.fillMaxWidth())
+            .heightIn(min = Tokens.buttonHeight)
+            .semantics { role = androidx.compose.ui.semantics.Role.Button }
+            .clip(shape)
+            .background(look.fill)
+            .then(when {
+                look.dashed -> Modifier.dashedEdge(look.edge, Tokens.buttonHeight / 2)
+                kind == ActionKind.Main -> Modifier
+                else -> Modifier.border(2.dp, look.edge, shape)
+            })
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = Tokens.inner * 2, vertical = Tokens.inner),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (icon != null) AppIcon(icon, tint = look.ink)
+            Text(text, style = Type.button, color = look.ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
+
+/** The tab bar: icon over label; the active tab has the copper line on top and its icon filled, with no tile. */
+@Composable
+internal fun WattsBottomBar(current: MainTab, onSelect: (MainTab) -> Unit, modifier: Modifier = Modifier) {
+    // A label grows with the phone's font size up to 1.1 times, so a long bold label still fits a 320 dp phone.
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val label = Type.smallBold.let { it.copy(fontSize = it.fontSize * (minOf(scale, 1.1f) / scale)) }
+    val accent = Tokens.p.accent
+    Column(modifier = modifier.fillMaxWidth().background(Tokens.p.surface)) {
+        Box(Modifier.fillMaxWidth().height(Tokens.hairline).background(Tokens.p.hair))
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Tokens.edge),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
+        ) {
+            MainTab.entries.forEach { tab ->
+                val on = current == tab
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 64.dp)
+                        .drawBehind { if (on) drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx())) }
+                        .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = on }
+                        .clickable { onSelect(tab) }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    AppIcon(tab.icon, tint = if (on) Tokens.p.text else Tokens.p.secondText, fill = on)
+                    Text(
+                        text = tab.title,
+                        style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
+                        color = if (on) Tokens.p.text else Tokens.p.secondText,
+                    )
+                }
+            }
+        }
     }
 }

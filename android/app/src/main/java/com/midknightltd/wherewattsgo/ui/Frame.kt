@@ -172,7 +172,8 @@ fun TopBar(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         if (back != null) {
-            BackButton(onClick = back, close = onBack == null && head.close)
+            // 12 after Back (outside its tap area), so the chips never sit closer when they share its row (WWG fit test, 320 dp at 200%).
+            BackButton(onClick = back, close = onBack == null && head.close, modifier = Modifier.padding(end = Tokens.gap))
         } else {
             Row(
                 modifier = Modifier.heightIn(min = Tokens.touch).semantics(mergeDescendants = true) { heading() },

@@ -19,7 +19,7 @@ internal fun BillsScreen(core: Core, nav: NavState, add: Boolean) {
         return
     }
     ScreenFrame(D("bills_title")) {
-        ActionButton(D("add_bill"), primary = true, onClick = { nav.to(Screen.Bills(add = true)) })
+        PillButton(D("add_bill"), primary = true, onClick = { nav.to(Screen.Bills(add = true)) })
         if (ws.bills.isEmpty()) WattsText(D("no_bills"))
         // Rates sit here, as on web and iPhone (Home has no Rates button).
         ListCard { ListRow(D("rates_title"), lead = "receipt_long", leadTint = Tokens.p.accent, onClick = { nav.to(Screen.Rates) }) }
@@ -29,8 +29,8 @@ internal fun BillsScreen(core: Core, nav: NavState, add: Boolean) {
                     WattsText(shownPeriod(bill.start, bill.end), bold = true)
                     WattsText(D("bill_amount", "energy" to D("energy_kwh", "kwh" to wattsNumber(bill.kwh)),
                         "money" to shownCents(bill.cents, ws.currency)))
-                    ActionButton(D("split_action"), primary = false, onClick = { nav.to(Screen.Split(bill.id)) })
-                    ActionButton(D("bill_check_title"), primary = false, onClick = { nav.to(Screen.BillCheck(bill.id)) })
+                    PillButton(D("split_action"), primary = false, onClick = { nav.to(Screen.Split(bill.id)) })
+                    PillButton(D("bill_check_title"), primary = false, onClick = { nav.to(Screen.BillCheck(bill.id)) })
                 }
             }
         }
@@ -125,14 +125,14 @@ private fun BillEditor(core: Core, nav: NavState) {
         }
             }
     ScreenFrame(D("add_bill"), onBack = { nav.back() },
-        bottom = if (form) ({ ActionButton(D("save"), primary = true, onClick = { save() }) }) else null) {
+        bottom = if (form) ({ PillButton(D("save"), primary = true, onClick = { save() }) }) else null) {
         WattsText(D("bill_on_device"))
-        ActionButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
-        ActionButton(D("bill_paste"), primary = false, enabled = !busy, onClick = { paste = true })
-        ActionButton(D("bill_type"), primary = false, enabled = !busy, onClick = { form = true })
+        PillButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
+        PillButton(D("bill_paste"), primary = false, enabled = !busy, onClick = { paste = true })
+        PillButton(D("bill_type"), primary = false, enabled = !busy, onClick = { form = true })
         if (paste) {
             WattsField(D("bill_paste"), raw, { raw = it })
-            ActionButton(D("read_bill"), primary = false, enabled = !busy && raw.isNotBlank(), onClick = { read(raw, null) })
+            PillButton(D("read_bill"), primary = false, enabled = !busy && raw.isNotBlank(), onClick = { read(raw, null) })
         }
         if (busy) WattsText(S("common.reading"))
         noticeKey?.let { ErrorLine(D(it)) }

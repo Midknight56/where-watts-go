@@ -44,9 +44,9 @@ internal fun SplitScreen(core: Core, nav: NavState, billId: String?) {
         if (bill == null) WattsText(D("no_bills"))
         if (ws.things.isEmpty()) WattsText(D("no_things"))
         BillBreakdown(core, nav, billId)
-        ActionButton(D("fix_hours"), primary = false, onClick = { nav.to(Screen.Hours) })
+        PillButton(D("fix_hours"), primary = false, onClick = { nav.to(Screen.Hours) })
         ws.things.values.forEach { thing ->
-            ActionButton(D("fix_percent") + " " + thing.use.name, primary = false,
+            PillButton(D("fix_percent") + " " + thing.use.name, primary = false,
                 onClick = { nav.to(Screen.Thing(thing.id, edit = true)) })
         }
     }

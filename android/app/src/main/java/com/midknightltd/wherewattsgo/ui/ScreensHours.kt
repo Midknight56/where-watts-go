@@ -22,13 +22,13 @@ internal fun HoursScreen(core: Core, nav: NavState) {
     fun changeHours(id: String, value: Double) { manual[id] = value }
     ScreenFrame(D("hours_title"), onBack = { nav.back() },
         bottom = if (things.isEmpty()) null else ({
-            ActionButton(D("save"), primary = true, enabled = manual.isNotEmpty(),
+            PillButton(D("save"), primary = true, enabled = manual.isNotEmpty(),
                 onClick = { if (core.saveThingHours(manual.toMap())) nav.back() })
         })) {
         if (things.isEmpty()) WattsText(D("no_things"))
         else {
             WattsField(D("hours_title"), line, { line = it; matches = null }, D("hours_example"))
-            ActionButton(D("read_hours"), primary = true, enabled = !busy && line.isNotBlank(), onClick = {
+            PillButton(D("read_hours"), primary = true, enabled = !busy && line.isNotBlank(), onClick = {
                 scope.launch {
                     busy = true
                     try {
@@ -54,7 +54,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                     if (exact == null) WattsText(D("hours_pick"))
                     for (item in exact ?: things) {
                         val words = D("hour_value", "hours" to wattsNumber(hours))
-                        ActionButton(item.use.name + " " + words, primary = false,
+                        PillButton(item.use.name + " " + words, primary = false,
                             onClick = { changeHours(item.id, hours) })
                     }
                 }

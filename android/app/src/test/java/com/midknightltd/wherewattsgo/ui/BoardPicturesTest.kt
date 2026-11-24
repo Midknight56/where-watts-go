@@ -1,5 +1,11 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,6 +31,7 @@ import org.robolectric.RuntimeEnvironment
  * tall, so the whole screen shows. Run with --tests '*BoardPicturesTest*'; pictures go to build/captures/board.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 class BoardPicturesTest(private val mode: String, private val w: Int, private val h: Int, private val font: Float, private val night: Boolean) {
     companion object {
         @JvmStatic
@@ -44,16 +51,22 @@ class BoardPicturesTest(private val mode: String, private val w: Int, private va
         TestShared.install()
         RuntimeEnvironment.setQualifiers("w${w}dp-h${h}dp-${if (night) "night" else "notnight"}-xxhdpi")
         RuntimeEnvironment.setFontScale(font)
+        LinearFont.on(font)
     }
 
-    @After fun tearDown() = scope.cancel()
+    @After fun tearDown() { LinearFont.off(); scope.cancel() }
 
     @Test fun boardScreens() {
         // As on a phone: touch mode, so no tab draws a focus mark (Robolectric starts in keyboard mode).
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
         val world = DebugWorld(scope)
         val screen = mutableStateOf<Screen?>(null)
-        rule.setContent { key(screen.value) { WhereWattsGoApp(world.core, initialScreen = screen.value) } }
+        // No press ripple: Robolectric never ends one, so a tab would show a grey patch that is not in the app.
+        rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalRippleConfiguration provides null) {
+                key(screen.value) { WhereWattsGoApp(world.core, initialScreen = screen.value) }
+            }
+        }
         rule.waitForIdle()
         rule.startJudgeWorkspace()
         rule.addJudgeThing("A/C", "1350", "8", "50")
@@ -68,7 +81,7 @@ class BoardPicturesTest(private val mode: String, private val w: Int, private va
         fun shoot(name: String, to: Screen, reopen: Boolean = true) {
             if (reopen) screen.value = to
             rule.waitForIdle()
-            CaptureKit.save(rule, "board/$name--$mode")
+            saveCropped("board/$name--$mode")
         }
         shoot("01-home", Screen.Main(MainTab.Home))
         shoot("02-thing", Screen.Thing(thing))
@@ -79,5 +92,28 @@ class BoardPicturesTest(private val mode: String, private val w: Int, private va
         rule.waitForIdle()
         shoot("03-cut-list", Screen.Cuts, reopen = false)
         shoot("04-bill-check", Screen.BillCheck(bill))
+    }
+
+    /**
+     * Saves the whole screen, but cuts the empty space between the content and the bar fixed at the bottom (the 200%
+     * pictures are made on a tall screen so nothing scrolls out of view).
+     */
+    private fun saveCropped(name: String) {
+        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        val bars = rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("a bar") {
+            it.config.getOrNull(SemanticsProperties.Role) == Role.Tab || it.config.getOrNull(SemanticsProperties.TestTag) == "bottom-action"
+        }).fetchSemanticsNodes()
+        val barTop = bars.minOfOrNull { it.boundsInRoot.top.toInt() }?.let { it - 8 } ?: bmp.height
+        val bg = bmp.getPixel(2, (barTop - 4).coerceAtLeast(0))
+        var last = barTop - 1
+        while (last > 0 && (0 until bmp.width).all { bmp.getPixel(it, last) == bg }) last--
+        val keep = minOf(barTop, last + 1 + (16 * rule.density.density).toInt())
+        val out = android.graphics.Bitmap.createBitmap(bmp.width, keep + (bmp.height - barTop), android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(out)
+        c.drawBitmap(bmp, android.graphics.Rect(0, 0, bmp.width, keep), android.graphics.Rect(0, 0, bmp.width, keep), null)
+        c.drawBitmap(bmp, android.graphics.Rect(0, barTop, bmp.width, bmp.height), android.graphics.Rect(0, keep, bmp.width, out.height), null)
+        val f = java.io.File(CaptureKit.dir, "$name.png")
+        f.parentFile?.mkdirs()
+        f.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

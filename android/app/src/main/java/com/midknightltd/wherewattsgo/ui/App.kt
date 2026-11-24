@@ -122,7 +122,7 @@ private fun ShellContent(
 
         val barTab = currentScreen.tab()
         if (barTab != null && !LocalHead.current.hasBottom) {
-            BottomBar(
+            WattsBottomBar(
                 current = barTab,
                 onSelect = { tab -> nav.replace(Screen.Main(tab)) },
             )

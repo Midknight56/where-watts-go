@@ -65,9 +65,9 @@ fun ScreensModel(
             }
 
             when (gate) {
-                is GateState.CanDownload -> ActionButton(text = S("gate.get"), primary = true, onClick = { scope.launch { core.telemetry.log("model_get_start", mapOf("platform" to "android")); core.gate.download(); core.telemetry.log("model_get_end", mapOf("platform" to "android", "ok" to if (core.gate.state.value is GateState.Ready) "1" else "0")) } })
+                is GateState.CanDownload -> PillButton(text = S("gate.get"), primary = true, onClick = { scope.launch { core.telemetry.log("model_get_start", mapOf("platform" to "android")); core.gate.download(); core.telemetry.log("model_get_end", mapOf("platform" to "android", "ok" to if (core.gate.state.value is GateState.Ready) "1" else "0")) } })
                 is GateState.DownloadFailed, GateState.Missing -> {
-                    ActionButton(text = S("gate.check"), primary = false, onClick = {
+                    PillButton(text = S("gate.check"), primary = false, onClick = {
                         stillNone = false
                         scope.launch {
                             core.gate.refresh()
@@ -81,7 +81,7 @@ fun ScreensModel(
             }
 
             if (gate is GateState.Ready) {
-                ActionButton(
+                PillButton(
                     text = S("gate.try"),
                     primary = true,
                     modifier = Modifier.testTag("gate-try"),
@@ -96,7 +96,7 @@ fun ScreensModel(
                 )
             }
             if (core.online && core.cloudOpen()) {
-                ActionButton(
+                PillButton(
                     text = S("gate.try_cloud"),
                     primary = false,
                     enabled = !busy,

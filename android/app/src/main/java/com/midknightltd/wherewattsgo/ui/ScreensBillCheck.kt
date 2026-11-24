@@ -15,7 +15,7 @@ internal fun BillCheckScreen(core: Core, nav: NavState, billId: String) {
     val checked = bill?.let { checkEstimatedBill(it.end, it.kind, it.current, onDate?.reading) }
     ScreenFrame(D("bill_check_title"), onBack = { nav.back() },
         bottom = if (bill != null && checked?.estimated == true) ({
-            ActionButton(D("open_note"), primary = true, icon = "sticky_note_2", onClick = {
+            PillButton(D("open_note"), primary = true, icon = "sticky_note_2", onClick = {
                 nav.to(Screen.Note(billId, if (checked.differs) "readings_differ" else "estimated"))
             })
         }) else null) {

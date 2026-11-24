@@ -161,7 +161,7 @@ fun TourScreen(
                 .padding(horizontal = Tokens.edge)
                 .padding(bottom = Tokens.edge)
         ) {
-            ActionButton(
+            PillButton(
                 text = if (card == 2) S("common.start") else S("common.next"),
                 onClick = {
                     if (card == 2) {

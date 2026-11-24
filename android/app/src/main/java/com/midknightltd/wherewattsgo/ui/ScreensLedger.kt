@@ -113,9 +113,9 @@ private fun JobCard(core: Core, j: CloudJob, online: Boolean, onTryNow: () -> Un
             if (here) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
                     // A blocked job (sign in again) has no wait time: Try now runs it again once access is back.
-                    if (((waiting && !early) || j.status == JobStatus.BLOCKED) && online) ActionButton(text = S("ledger.try_now"), primary = false, onClick = onTryNow)
-                    if (waiting) ActionButton(text = S("common.cancel"), primary = false, onClick = onCancel)
-                    if (j.status == JobStatus.FAILED) ActionButton(text = S("ledger.retry"), primary = false, onClick = onTryNow)
+                    if (((waiting && !early) || j.status == JobStatus.BLOCKED) && online) PillButton(text = S("ledger.try_now"), primary = false, onClick = onTryNow)
+                    if (waiting) PillButton(text = S("common.cancel"), primary = false, onClick = onCancel)
+                    if (j.status == JobStatus.FAILED) PillButton(text = S("ledger.retry"), primary = false, onClick = onTryNow)
                 }
             }
         }

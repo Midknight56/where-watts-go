@@ -38,7 +38,7 @@ class BottomBarWrapTest {
         var pressed: MainTab? = null
         rule.setContent {
             Box(Modifier.width(320.dp).testTag("test-width")) {
-                BottomBar(current = MainTab.Home, onSelect = { pressed = it })
+                WattsBottomBar(current = MainTab.Home, onSelect = { pressed = it })
             }
         }
 

@@ -23,7 +23,7 @@ internal fun ThingScreen(core: Core, nav: NavState, route: Screen.Thing) {
     val slice = splitBill(listOf(thing.use), ws.latestBill?.use).slices.singleOrNull()
     ScreenFrame(
         thing.use.name, onBack = { nav.back() },
-        bottom = { ActionButton(D("edit"), primary = true, icon = "edit", onClick = { nav.to(route.copy(edit = true)) }) },
+        bottom = { PillButton(D("edit"), primary = true, icon = "edit", onClick = { nav.to(route.copy(edit = true)) }) },
     ) {
         // Each fact says where it came from: the label when it has a quote, else typed (as on web), with the quote under it.
         fun fact(word: String, unit: String, key: String, value: Double?): Fact? = value?.let {
@@ -105,17 +105,17 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         }
         }
     ScreenFrame(D(if (old == null) "thing_add_title" else "thing_title"), onBack = { nav.back() },
-        bottom = { ActionButton(D("save"), primary = true, enabled = !busy, onClick = { save() }) }) {
+        bottom = { PillButton(D("save"), primary = true, enabled = !busy, onClick = { save() }) }) {
         if (old == null) {
-            ActionButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
-            ActionButton(D("label_type"), primary = false, enabled = !busy, onClick = { method = "text" })
-            ActionButton(D("label_typical"), primary = false, enabled = !busy, onClick = { method = "typical" })
+            PillButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
+            PillButton(D("label_type"), primary = false, enabled = !busy, onClick = { method = "text" })
+            PillButton(D("label_typical"), primary = false, enabled = !busy, onClick = { method = "typical" })
         }
         proposed?.let { extracted ->
             WattsText(D("label_text_confirm"))
             photo?.let { WattsPhotoPreview(it, D("label_photo")) }
             WattsText(extracted.word("text").orEmpty())
-            ActionButton(D("confirm"), primary = false, onClick = {
+            PillButton(D("confirm"), primary = false, onClick = {
                 text = checkLabelText(extracted, confirmed = true).orEmpty()
                 method = "text"
                 proposed = null
@@ -123,7 +123,7 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         }
         if (method == "text") {
             WattsField(D("label_type"), text, { text = it })
-            ActionButton(D("read_label"), primary = false, enabled = text.isNotBlank() && !busy, onClick = {
+            PillButton(D("read_label"), primary = false, enabled = text.isNotBlank() && !busy, onClick = {
                 val input = text
                 scope.launch {
                     busy = true
@@ -193,7 +193,7 @@ private fun TypicalPicker(pick: (JsonObject) -> Unit) {
     for (row in rows) {
         val src = sources[row.word("source")]?.jsonObject
         val name = row.word("name").orEmpty()
-        ActionButton(name, primary = false, onClick = { pick(row) })
+        PillButton(name, primary = false, onClick = { pick(row) })
         WattsText(D("watts_value", "value" to row.atom("watts")?.content))
         row.atom("hours_per_day")?.let { WattsText(D("typical_hours_day", "hours" to it.content)) }
         val min = row.atom("hours_per_month_min")

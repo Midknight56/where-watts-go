@@ -146,14 +146,14 @@ fun ScreensMore(
                 )
                 val why = if (consent?.cloudHelpOn == true) core.closedReason() else null
                 if (why == "questions" || why == "age") {
-                    ActionButton(text = S("up.continue"), primary = true, modifier = Modifier.testTag("more-cloud-continue"), onClick = { onOpenWhatGoesUp(true) })
+                    PillButton(text = S("up.continue"), primary = true, modifier = Modifier.testTag("more-cloud-continue"), onClick = { onOpenWhatGoesUp(true) })
                 }
                 Text(text = S("more.models", "list" to core.config.models("cloud_models_light").joinToString(", ")), style = AppType.small, color = AppTheme.pal.secondText)
                 Text(text = S("more.cloud_off"), style = AppType.small, color = AppTheme.pal.secondText)
                 if (consent?.textFeatures?.isNotEmpty() == true) {
-                    ActionButton(text = S("more.ask_again"), primary = false, modifier = Modifier.testTag("more-ask-again"), onClick = { core.askAgain() })
+                    PillButton(text = S("more.ask_again"), primary = false, modifier = Modifier.testTag("more-ask-again"), onClick = { core.askAgain() })
                 }
-                ActionButton(text = S("up.title"), primary = false, onClick = { onOpenWhatGoesUp(false) })
+                PillButton(text = S("up.title"), primary = false, onClick = { onOpenWhatGoesUp(false) })
             }
         }
 
@@ -170,8 +170,8 @@ fun ScreensMore(
                     Text(text = S("more.sync_on_title"), style = AppType.bodyBold, color = AppTheme.pal.text)
                     Text(text = S("more.sync_on_line"), style = AppType.small, color = AppTheme.pal.secondText)
                     Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                        ActionButton(text = S("more.enable_sync"), primary = true, modifier = Modifier.weight(1f).testTag("more-sync-yes"), onClick = { syncAsk = false; core.setSync(true) })
-                        ActionButton(text = S("more.keep_local"), primary = false, modifier = Modifier.weight(1f), onClick = { syncAsk = false })
+                        PillButton(text = S("more.enable_sync"), primary = true, modifier = Modifier.weight(1f).testTag("more-sync-yes"), onClick = { syncAsk = false; core.setSync(true) })
+                        PillButton(text = S("more.keep_local"), primary = false, modifier = Modifier.weight(1f), onClick = { syncAsk = false })
                     }
                 }
             }
@@ -202,7 +202,7 @@ fun ScreensMore(
                         style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-account-kind"),
                     )
                     if (kind != "google") {
-                        ActionButton(
+                        PillButton(
                             text = S("more.link_google"), primary = true, enabled = !linkBusy && core.online,
                             modifier = Modifier.fillMaxWidth().testTag("more-link-google"),
                             onClick = { core.startLink { (tokenHook ?: ::realGoogleToken)(context) } },
@@ -217,7 +217,7 @@ fun ScreensMore(
                             Text(text = S("more.your_account"), style = AppType.bodyBold, color = AppTheme.pal.text)
                             l.other.name?.let { Text(text = it, style = AppType.body, color = AppTheme.pal.text) }
                             Text(text = sideText(l.other.count, l.other.savedAt), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-side-account"))
-                            ActionButton(text = S("more.use_account"), primary = false, modifier = Modifier.fillMaxWidth().testTag("more-use-account"), onClick = {
+                            PillButton(text = S("more.use_account"), primary = false, modifier = Modifier.fillMaxWidth().testTag("more-use-account"), onClick = {
                                 scope.launch {
                                     if (core.useAccountWorkspace(l.handle)) {
                                         core.link.value = null
@@ -226,7 +226,7 @@ fun ScreensMore(
                                 }
                             })
                             Text(text = S("more.use_account_note"), style = AppType.small, color = AppTheme.pal.secondText)
-                            ActionButton(text = S("more.keep_this"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-keep-this"), onClick = {
+                            PillButton(text = S("more.keep_this"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-keep-this"), onClick = {
                                 core.keepThisWorkspace(); core.link.value = null
                             })
                             Text(text = S("more.keep_this_note"), style = AppType.small, color = AppTheme.pal.secondText)
@@ -238,13 +238,13 @@ fun ScreensMore(
                     }
                     if (kind != "none") {
                         if (!outAsk) {
-                            ActionButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-sign-out"), onClick = { outAsk = true })
+                            PillButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-sign-out"), onClick = { outAsk = true })
                         } else {
                             val pending = core.pendingChanges()
                             if (pending > 0) Text(text = S("more.sign_out_warn", "n" to pending), style = AppType.small, color = AppTheme.pal.secondText)
                             Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                                ActionButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-sign-out-yes"), onClick = { scope.launch { core.signOutAccount(); outAsk = false } })
-                                ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { outAsk = false })
+                                PillButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-sign-out-yes"), onClick = { scope.launch { core.signOutAccount(); outAsk = false } })
+                                PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { outAsk = false })
                             }
                         }
                     }
@@ -255,7 +255,7 @@ fun ScreensMore(
         MoreLink(title = S("more.copy"), subtitle = S("more.copy_line"), tag = "more-copy", onClick = { toggle("copy") })
         if (open == "copy") {
             CardBox {
-                ActionButton(text = S("more.copy"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-copy-make"), onClick = {
+                PillButton(text = S("more.copy"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-copy-make"), onClick = {
                     val out = File(File(context.cacheDir, "export"), core.copyName())
                     out.parentFile?.mkdirs()
                     out.writeBytes(core.copyArchive())
@@ -281,11 +281,11 @@ fun ScreensMore(
                         Text(text = S("restore.ready", "date" to Format.date(r.madeOn), "n" to r.count), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-restore-ready"))
                         Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
                         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                            ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-restore-open"), onClick = { openWorkspace(r.name) })
-                            ActionButton(text = S("restore.keep"), primary = false, modifier = Modifier.weight(1f).testTag("more-restore-keep"), onClick = { ready = null; open = null })
+                            PillButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-restore-open"), onClick = { openWorkspace(r.name) })
+                            PillButton(text = S("restore.keep"), primary = false, modifier = Modifier.weight(1f).testTag("more-restore-keep"), onClick = { ready = null; open = null })
                         }
                     } else {
-                        ActionButton(text = S("more.restore"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-restore-pick"), onClick = {
+                        PillButton(text = S("more.restore"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-restore-pick"), onClick = {
                             picker.launch(arrayOf("application/json", "*/*"))
                         })
                     }
@@ -304,13 +304,13 @@ fun ScreensMore(
                         Text(text = S("more.older_row", "date" to Format.date(p.date), "n" to p.count), style = AppType.body, color = AppTheme.pal.text)
                         Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
                         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                            ActionButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-older-open"), onClick = { openWorkspace(p.key) })
-                            ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { picked = null })
+                            PillButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-older-open"), onClick = { openWorkspace(p.key) })
+                            PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { picked = null })
                         }
                     } else {
                         if (rows.isEmpty()) Text(text = S("more.copy_none"), style = AppType.small, color = AppTheme.pal.secondText)
                         rows.forEach { row ->
-                            ActionButton(text = S("more.older_named", "name" to row.name, "date" to Format.date(row.date), "n" to row.count), primary = false,
+                            PillButton(text = S("more.older_named", "name" to row.name, "date" to Format.date(row.date), "n" to row.count), primary = false,
                                 modifier = Modifier.fillMaxWidth().testTag("more-older-${row.key}"), onClick = { picked = row })
                         }
                     }
@@ -347,7 +347,7 @@ private fun WorkspaceCard(core: Core, onDone: () -> Unit) {
     CardBox {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
             HintField(label = S("setup.name"), value = name, onValueChange = { name = it }, placeholder = "")
-            ActionButton(text = S("common.save"), primary = true, enabled = name.trim().length in 1..60,
+            PillButton(text = S("common.save"), primary = true, enabled = name.trim().length in 1..60,
                 onClick = { if (core.renameWorkspace(name)) onDone() })
         }
     }
@@ -372,8 +372,8 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
             if (phase == "failed") {
                 Text(text = S("delete.failed"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-failed"))
                 Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    ActionButton(text = S("common.retry"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-retry"), onClick = { go(cloud) })
-                    ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
+                    PillButton(text = S("common.retry"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-retry"), onClick = { go(cloud) })
+                    PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
                 }
             } else if (phase == "working") {
                 Text(text = S("delete.working"), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-delete-working"))
@@ -383,20 +383,20 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
                 val archives = remember { core.env.store.archiveCount() }
                 if (archives > 0) Text(text = S("delete.scope_archives", "n" to archives), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-delete-archives"))
                 Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    ActionButton(text = S("delete.export_first"), primary = false, modifier = Modifier.weight(1f), onClick = onOpenCopy)
-                    ActionButton(text = S("common.next"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-next"), onClick = { step = 2 })
+                    PillButton(text = S("delete.export_first"), primary = false, modifier = Modifier.weight(1f), onClick = onOpenCopy)
+                    PillButton(text = S("common.next"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-next"), onClick = { step = 2 })
                 }
             } else {
                 HintField(label = S("delete.type"), value = typed, onValueChange = { typed = it }, placeholder = "", modifier = Modifier.testTag("more-delete-type"))
                 val noSignal = cloud && !core.online
                 if (noSignal) Text(text = S("delete.needs_signal"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-needs-signal"))
                 Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    ActionButton(
+                    PillButton(
                         text = if (noSignal) S("delete.local_only") else S("delete.go"), kind = ActionKind.Danger, enabled = typed.trim() == S("delete.phrase"),
                         modifier = Modifier.weight(1f).testTag("more-delete-go"),
                         onClick = { go(cloud && !noSignal) },
                     )
-                    ActionButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
+                    PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
                 }
             }
         }

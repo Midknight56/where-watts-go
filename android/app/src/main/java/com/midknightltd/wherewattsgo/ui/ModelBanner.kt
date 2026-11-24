@@ -48,8 +48,8 @@ fun ModelMissingCard(gate: GateState, cloud: Boolean, onType: () -> Unit, onClou
             Text(text = S("gate.missing"), style = Type.bodyBold, color = Tokens.p.text)
             Text(text = gateLine(gate), style = Type.small, color = Tokens.p.secondText)
             // Stacked: a button fills its row, so two on one row left Use the cloud with no width.
-            ActionButton(text = S("gate.type_it"), onClick = onType, modifier = Modifier.fillMaxWidth().testTag("model-type"))
-            if (cloud) ActionButton(text = S("gate.use_cloud"), kind = ActionKind.Second, onClick = onCloud, modifier = Modifier.fillMaxWidth().testTag("model-cloud"))
+            PillButton(text = S("gate.type_it"), onClick = onType, modifier = Modifier.fillMaxWidth().testTag("model-type"))
+            if (cloud) PillButton(text = S("gate.use_cloud"), kind = ActionKind.Second, onClick = onCloud, modifier = Modifier.fillMaxWidth().testTag("model-cloud"))
         }
     }
 }

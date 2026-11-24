@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The board's icon (24 Nov 2026): a copper wire from the left edge and three rising bars. The art is drawn on a 1024 box
+     and sits in the 72 dp safe zone of the 108 dp adaptive layer (18 dp in, scale 72 / 1024). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#1F3A5F"
-        android:pathData="M34,36h40v36h-40z" />
-    <path android:fillColor="#F6F4EF"
-        android:pathData="M41,43h26v22h-26z" />
-    <path android:fillColor="#E07A3F"
-        android:pathData="M45,55h18v4h-18z" />
+    <group android:translateX="18" android:translateY="18" android:scaleX="0.0703125" android:scaleY="0.0703125">
+        <path android:strokeColor="#D2753D" android:strokeWidth="56" android:strokeLineCap="round"
+            android:pathData="M-40,744H284" />
+        <path android:fillColor="#F7F5F0" android:pathData="M366,548H434A30,30 0 0 1 464,578V742A30,30 0 0 1 434,772H366A30,30 0 0 1 336,742V578A30,30 0 0 1 366,548Z" />
+        <path android:fillColor="#F7F5F0" android:pathData="M534,408H602A30,30 0 0 1 632,438V742A30,30 0 0 1 602,772H534A30,30 0 0 1 504,742V438A30,30 0 0 1 534,408Z" />
+        <path android:fillColor="#D2753D" android:pathData="M702,252H770A30,30 0 0 1 800,282V742A30,30 0 0 1 770,772H702A30,30 0 0 1 672,742V282A30,30 0 0 1 702,252Z" />
+    </group>
 </vector>

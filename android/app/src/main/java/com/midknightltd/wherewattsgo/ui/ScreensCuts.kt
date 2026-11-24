@@ -28,7 +28,7 @@ internal fun CutsScreen(core: Core, nav: NavState) {
     ScreenFrame(D("cut_list_title"), onBack = { nav.back() }) {
         val bill = ws.latestBill
         if (bill == null || ws.things.isEmpty()) WattsText(D("cut_empty"))
-        ActionButton(D("write"), primary = false, icon = "edit_note", modifier = Modifier.width(IntrinsicSize.Max), enabled = !busy && bill != null && ws.things.isNotEmpty(), onClick = {
+        PillButton(D("write"), primary = false, icon = "edit_note", fit = true, enabled = !busy && bill != null && ws.things.isNotEmpty(), onClick = {
             scope.launch {
                 busy = true
                 try { cuts = core.writeCuts() } finally { busy = false }
@@ -42,12 +42,12 @@ internal fun CutsScreen(core: Core, nav: NavState) {
                     Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
                         CardHead(cut.name, "content_cut")
                         Text(cut.text, style = Type.body, color = Tokens.p.text)
-                        ActionButton(D(if (done) "cut_undone" else "mark_done"), primary = !done, icon = if (done) null else "check",
+                        PillButton(D(if (done) "cut_undone" else "mark_done"), primary = !done, icon = if (done) null else "check",
                             onClick = { core.setCutDone(cut, !done) })
                     }
                 }
             }
-            ActionButton(D("export_cut"), primary = false, onClick = {
+            PillButton(D("export_cut"), primary = false, onClick = {
                 shareWatts(context, D("cut_list_title"), cuts.joinToString("\n\n") { "${it.name}\n${it.text}" })
             })
         }
@@ -58,7 +58,7 @@ internal fun CutsScreen(core: Core, nav: NavState) {
                 ChoiceRow(D("thing_name"), options, selected = chosen, onSelect = { chosen = it; replacementError = false })
                 WattsField(D("replacement"), watts, { watts = it; replacementError = false }, numeric = true)
                 if (replacementError) ErrorLine(D("required_fields"))
-                ActionButton(D("confirm"), primary = false, enabled = chosen.isNotBlank() && watts.isNotBlank(), onClick = {
+                PillButton(D("confirm"), primary = false, enabled = chosen.isNotBlank() && watts.isNotBlank(), onClick = {
                     val thing = ws.things[chosen]
                     val replacement = watts.toDoubleOrNull()
                     val days = periodDays(bill.start, bill.end)

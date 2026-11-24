@@ -22,14 +22,14 @@ fun HomeScreen(core: Core, nav: NavState) {
     ScreenFrame(title = D("home_title"), modifier = Modifier.testTag("home-screen")) {
         if (loadProblem != null) {
             ErrorLine(S("err.load"))
-            ActionButton(text = S("common.retry"), primary = true, onClick = { core.reload() })
+            PillButton(text = S("common.retry"), primary = true, onClick = { core.reload() })
         } else {
             if (ws.things.isEmpty() && ws.bills.isEmpty()) WattsText(S("home.empty"))
             BillBreakdown(core, nav)
             // The two first steps side by side; each takes its own line when there is no room.
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                ActionButton(D("add_thing"), primary = true, icon = "add", modifier = Modifier.widthIn(min = 140.dp).weight(1f), onClick = { nav.to(Screen.Thing()) })
-                ActionButton(D("add_bill"), primary = false, modifier = Modifier.widthIn(min = 140.dp).weight(1f), onClick = { nav.to(Screen.Bills(add = true)) })
+                PillButton(D("add_thing"), primary = true, icon = "add", modifier = Modifier.widthIn(min = 140.dp).weight(1f), onClick = { nav.to(Screen.Thing()) })
+                PillButton(D("add_bill"), primary = false, modifier = Modifier.widthIn(min = 140.dp).weight(1f), onClick = { nav.to(Screen.Bills(add = true)) })
             }
             ListCard {
                 ListRow(D("hours_title"), lead = "schedule", leadTint = Tokens.p.accent, onClick = { nav.to(Screen.Hours) })
