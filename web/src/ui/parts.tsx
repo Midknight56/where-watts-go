@@ -7,8 +7,13 @@ import { BackButton, Icon, StatusChips } from './frame';
 import { useBarHeight } from './fit';
 export { t };
 
+// A long name made of parts (a model name) may break after a hyphen that touches a letter; a date stays whole.
+const nameBreak = /(?<=\p{L}-)(?=[^-])|(?<=[^-]-)(?=\p{L})/u;
+
 export function WholeWords({ text }: { text: string }) {
-  return <>{text.split(/(\s+)/u).map((word) => /\S/u.test(word) ? <span class="whole-word">{word}</span> : word)}</>;
+  return <>{text.split(/(\s+)/u).map((word) => /\S/u.test(word)
+    ? word.split(nameBreak).map((part, i) => <>{i > 0 && <wbr />}<span class="whole-word">{part}</span></>)
+    : word)}</>;
 }
 
 type BtnProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & { kind?: 'main' | 'second' | 'danger'; wide?: boolean; small?: boolean; disabled?: boolean; type?: 'button' | 'submit' };

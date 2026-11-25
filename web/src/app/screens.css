@@ -29,9 +29,10 @@ body { font-variant-numeric: tabular-nums; }
 .meter-bar { display: flex; height: 12px; margin-left: calc(1.4em + 10px); border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1.5px var(--line); }
 .meter-bar > span { display: block; height: 100%; flex: var(--share) 0 0; background: var(--fill, var(--accent)); }
 .meter-bar > .rest { background: var(--hatch); }
-.wire-list { position: relative; display: flex; flex-direction: column; margin-left: calc(0.7em - 1.5px); padding-left: calc(0.7em + 8px); }
+/* The wire's indent stops growing at 12 px, so at 320 px with large text a row's word still fits. */
+.wire-list { position: relative; display: flex; flex-direction: column; margin-left: calc(min(0.7em, 12px) - 1.5px); padding-left: calc(min(0.7em, 12px) + 8px); }
 .wire-list > * { position: relative; }
-.wire-list > *::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-0.7em - 9.5px); border-left: 3px solid var(--accent); }
+.wire-list > *::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(-1 * min(0.7em, 12px) - 9.5px); border-left: 3px solid var(--accent); }
 .wire-list > .unexplained-wrap { border-top: 1px solid var(--hair); }
 .wire-list > .unexplained-wrap::after { border-left: 3px dashed var(--line); }
 .wire-list .list-row { padding-left: 0; padding-right: 0; min-height: 60px; }
