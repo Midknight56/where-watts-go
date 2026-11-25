@@ -5,13 +5,17 @@ struct ParityCountTests {
     private static let coverage = [
         labelFixtures.coverage, hoursFixtures.coverage, billFixtures.coverage, meterFixtures.coverage,
         rateFixtures.coverage, cutFixtures.coverage, noteFixtures.coverage, savingsFixtures.coverage,
-        recordFixtures.coverage, cardIdFixtures.coverage,
+        recordFixtures.coverage, cardIdFixtures.coverage, allDayFixtures.coverage,
     ]
+
+    /// Shared files the app test target replays instead, because they run through the kit and not through this package.
+    /// personal_scan.json: the kit's send scan, replayed by WhereWattsGoTests/PersonalScanTests (all 41 cases).
+    private static let replayedByTheApp = ["logic/personal_scan.json"]
 
     @Test func everyFixtureFileHasAReplay() throws {
         let root = try sharedURL().appending(path: "fixtures")
         let files = try fixturePaths(under: root)
-        #expect(Self.coverage.map(\.path).sorted() == files)
+        #expect((Self.coverage.map(\.path) + Self.replayedByTheApp).sorted() == files)
     }
 
     @Test func discoversUnreplayedFilesRegardlessOfFolderOrShape() throws {
