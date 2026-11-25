@@ -160,10 +160,17 @@ suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = pre
     F3_HOURS, wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString())),
 ).let {
     it.copy(answer = (it.answer?.get("items") as? JsonArray)?.let { items ->
-        val checked = matchHours(allDayHours(line, names, items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) }), names)
+        val said = allDayHours(line, names, items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) })
+        // "All night" names no number, so the model's hours for that thing are not offered.
+        val guessed = nightGuesses(line, names, said)
+        val checked = matchHours(JsonArray(said.filterNot { item -> item in guessed }), names)
         val got = JsonArray(listOf("matched", "pick").flatMap { key -> checked.getValue(key).jsonArray })
         // The named things that got no hours are asked for on the screen.
-        JsonObject(checked + ("unread" to JsonArray(unreadThings(line, names, got).map(::JsonPrimitive))))
+        val unread = unreadThings(line, names, got)
+        // A refused guess that no row asks about still brings the line that says to set the hours.
+        val unasked = guessed.filterNot { item -> unread.any { it.equals((item as? JsonObject)?.word("thing_name"), true) } }
+        JsonObject(checked + ("refused" to JsonArray(checked.getValue("refused").jsonArray + unasked)) +
+            ("unread" to JsonArray(unread.map(::JsonPrimitive))))
     })
 }
 

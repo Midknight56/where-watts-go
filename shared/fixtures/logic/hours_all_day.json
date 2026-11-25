@@ -377,5 +377,256 @@
         "Fan"
       ]
     }
+  ],
+  "night": [
+    {
+      "name": "the phone's guess for all night",
+      "line": "fridge runs all night",
+      "names": [
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        }
+      ],
+      "kept": [],
+      "guessed": [
+        "Fridge"
+      ]
+    },
+    {
+      "name": "the hint line",
+      "line": "Fan all night, TV about 4 hours",
+      "names": [
+        "Fan",
+        "TV"
+      ],
+      "items": [
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 8
+        },
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ],
+      "kept": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ],
+      "guessed": [
+        "Fan"
+      ]
+    },
+    {
+      "name": "a stated number wins",
+      "line": "fan all night for 8 hours",
+      "names": [
+        "Fan"
+      ],
+      "items": [
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 8
+        }
+      ],
+      "kept": [
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 8
+        }
+      ],
+      "guessed": []
+    },
+    {
+      "name": "next to all day",
+      "line": "fridge all day and the fan all night",
+      "names": [
+        "Fridge",
+        "Fan"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 1
+        },
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 10
+        }
+      ],
+      "kept": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        }
+      ],
+      "guessed": [
+        "Fan"
+      ]
+    },
+    {
+      "name": "day and all night",
+      "line": "fridge runs all day and all night",
+      "names": [
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 1
+        }
+      ],
+      "kept": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        }
+      ],
+      "guessed": []
+    },
+    {
+      "name": "two share the night",
+      "line": "fridge and fan all night",
+      "names": [
+        "Fridge",
+        "Fan"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        },
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 8
+        }
+      ],
+      "kept": [],
+      "guessed": [
+        "Fridge",
+        "Fan"
+      ]
+    },
+    {
+      "name": "overnight",
+      "line": "heater on overnight",
+      "names": [
+        "Heater"
+      ],
+      "items": [
+        {
+          "thing_name": "Heater",
+          "hours_per_day": 8
+        }
+      ],
+      "kept": [],
+      "guessed": [
+        "Heater"
+      ]
+    },
+    {
+      "name": "through the night",
+      "line": "the heater runs through the night",
+      "names": [
+        "Heater"
+      ],
+      "items": [
+        {
+          "thing_name": "Heater",
+          "hours_per_day": 10
+        }
+      ],
+      "kept": [],
+      "guessed": [
+        "Heater"
+      ]
+    },
+    {
+      "name": "next to a stated number",
+      "line": "fan all night and TV 4 hours",
+      "names": [
+        "Fan",
+        "TV"
+      ],
+      "items": [
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 8
+        },
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ],
+      "kept": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ],
+      "guessed": [
+        "Fan"
+      ]
+    },
+    {
+      "name": "a thing not on the list",
+      "line": "dehumidifier all night",
+      "names": [
+        "Fan"
+      ],
+      "items": [
+        {
+          "thing_name": "dehumidifier",
+          "hours_per_day": 12
+        }
+      ],
+      "kept": [],
+      "guessed": [
+        "dehumidifier"
+      ]
+    },
+    {
+      "name": "some nights only",
+      "line": "TV all night on weekends",
+      "names": [
+        "TV"
+      ],
+      "items": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 8
+        }
+      ],
+      "kept": [],
+      "guessed": [
+        "TV"
+      ]
+    },
+    {
+      "name": "no night said",
+      "line": "fridge 10 hours a day",
+      "names": [
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 10
+        }
+      ],
+      "kept": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 10
+        }
+      ],
+      "guessed": []
+    }
   ]
 }

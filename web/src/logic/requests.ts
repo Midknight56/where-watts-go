@@ -4,7 +4,7 @@ import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
 import { checkMeter } from '@shared/logic/meterCheck';
-import { allDayHours, cloudHoursBody, matchHours, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
+import { allDayHours, cloudHoursBody, matchHours, nightGuesses, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
 import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
 import { checkCutText, checkNoteText, cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
 import { personalHit } from '@shared/logic/personalScan';
@@ -127,9 +127,14 @@ export async function readHours(router: Router, line: string, names: string[], o
     prompt: fill(f3, { line: body.line, thing_names: JSON.stringify(body.thing_names) }),
   }, { opts });
   const items = (answer.ok ? answer.value?.items ?? [] : []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
-  const checked = matchHours(answer.ok ? allDayHours(line, names, items) : items, names);
+  const said = answer.ok ? allDayHours(line, names, items) : items;
+  // "All night" names no number, so the model's hours for that thing are not offered.
+  const guessed = answer.ok ? nightGuesses(line, names, said) : [];
+  const checked = matchHours(said.filter(item => !guessed.includes(item)), names);
   // The named things that got no hours are asked for on the screen.
   const unread = answer.ok ? unreadThings(line, names, [...checked.matched, ...checked.pick]) : [];
+  // A refused guess that no row asks about still brings the line that says to set the hours.
+  checked.refused.push(...guessed.filter(item => !unread.some(name => name.toLowerCase() === item.thing_name.toLowerCase())));
   return { ...checked, unread, side: answer.ok ? sourceSide(answer) : null };
 }
 

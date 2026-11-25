@@ -263,6 +263,14 @@ class DevicePromptTest {
         assertEquals(listOf("24"), matched.orEmpty().map { it.jsonObject.getValue("hours_per_day").jsonPrimitive.content })
     }
 
+    /** On the Pixel (25 Nov 2026) "fridge runs all night" came back as 24 hours: a number the line does not hold. */
+    @Test fun allNightNeverTakesThePhonesNumber() = runTest {
+        val w = world(FakeAnswer(F3_HOURS, side = "ON_DEVICE", text = """{"items":[{"thing_name":"Fridge","hours_per_day":24}]}"""))
+        val answer = assertNotNull(w.core.readHours("fridge runs all night", listOf("Fridge")).answer)
+        assertEquals(0, (answer["matched"] as JsonArray).size + (answer["pick"] as JsonArray).size)
+        assertEquals(listOf("Fridge"), (answer["unread"] as JsonArray).map { it.jsonPrimitive.content })
+    }
+
     /** A field an example leaves empty, or shows as a bare value, teaches the phone's model a wrong shape for it. */
     @Test fun everyPhoneExampleShowsEveryFieldItsShapeHolds() = runTest {
         val faults = mutableListOf<String>()

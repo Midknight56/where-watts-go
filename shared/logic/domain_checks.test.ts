@@ -10,7 +10,7 @@ import allDay from '../fixtures/logic/hours_all_day.json';
 import savingsFixture from '../fixtures/logic/savings.json';
 import strings from '../tables/strings.domain.en.json';
 import { billSyncRecord, checkBill, type BillAnswer } from './billCheck';
-import { allDayHours, cloudHoursBody, matchHours, unreadThings } from './hoursMatch';
+import { allDayHours, cloudHoursBody, matchHours, nightGuesses, unreadThings } from './hoursMatch';
 import { checkLabel, checkLabelText, cloudLabelPhotoBody, cloudLabelTextBody } from './labelCheck';
 import { checkMeter, cloudMeterBody } from './meterCheck';
 import { checkRateCards, cloudRateBody } from './rateCheck';
@@ -32,6 +32,13 @@ describe('invented samples', () => {
 
   it.each(allDay.unread)('hours missing: $name', ({ line, names, items, unread }) => {
     expect(unreadThings(line, names, items)).toEqual(unread);
+  });
+
+  it.each(allDay.night)('hours all night: $name', ({ line, names, items, kept, guessed }) => {
+    const said = allDayHours(line, names, items);
+    const refused = nightGuesses(line, names, said);
+    expect(refused.map(item => item.thing_name)).toEqual(guessed);
+    expect(said.filter(item => !refused.includes(item))).toEqual(kept);
   });
 
   it.each(bills.cases)('bill: $name', ({ text, answer, expect: want }) => {

@@ -18,41 +18,64 @@ export function matchHours(items: readonly HoursItem[], names: readonly string[]
   return { matched, pick, refused };
 }
 
-// Words that say a thing never stops. "All night" is not one: it names no number of hours, so the person says.
+// Words that say a thing never stops.
 const ALL_DAY = /\b(?:all day(?: long)?|all the time|always on|always plugged in|a?round the clock|day and night|non[- ]?stop)\b|\b24\s*\/\s*7(?![\d/])/giu;
-// The same words about some days or some times only, or turned round, say nothing about every day.
+// Words that say a thing runs through the night. They name no number of hours, so the person says.
+const ALL_NIGHT = /\b(?:all night(?: long)?|over ?night|through the night)\b/giu;
+// The all day words about some days or some times only, or turned round, say nothing about every day.
 const NOT_DAILY = /\b(?:not|never|no|sometimes|some days|when|while|weekends?|weekdays?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b|n['’]t\b/iu;
 
 const called = (name: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?(?![\\p{L}\\p{N}])`, 'giu');
+
+/** The things (lower case) named in a part of the line that [wanted] takes. A part that states a number is not asked. */
+function thingsSaid(line: string, names: readonly string[], items: readonly HoursItem[], wanted: (part: string) => boolean) {
+  // Longest first, so "Bedroom TV" is not also read as "TV".
+  const candidates = [...new Set([...names, ...items.map(item => item.thing_name)])]
+    .filter(name => name.trim()).sort((a, b) => b.length - a.length);
+  const stated = (part: string) =>
+    /\d/.test(candidates.reduce((rest, name) => rest.replace(called(name), ' '), part.replace(ALL_DAY, ' ')));
+  const found = new Set<string>();
+  for (const clause of line.split(/[,;\n]|\.(?!\d)|\bbut\b/iu)) {
+    // A clause with a number, or with both day and night words, is read piece by piece.
+    const mixed = stated(clause) || clause.match(ALL_DAY) && clause.match(ALL_NIGHT);
+    for (let part of mixed ? clause.split(/\band\b(?!\s+night\b)/iu) : [clause]) {
+      if (stated(part) || !wanted(part)) continue;
+      for (const name of candidates) {
+        if (!part.match(called(name))) continue;
+        found.add(name.toLowerCase());
+        part = part.replace(called(name), ' ');
+      }
+    }
+  }
+  return found;
+}
+
+const saidAllDay = (line: string, names: readonly string[], items: readonly HoursItem[]) =>
+  thingsSaid(line, names, items, part => !!part.match(ALL_DAY) && !NOT_DAILY.test(part));
 
 /**
  * A thing the line says runs all day is 24 hours, whatever the model read for it. Only the part of the line that says
  * so counts, and a part that states a number keeps the model's reading.
  */
 export function allDayHours(line: string, names: readonly string[], items: readonly HoursItem[]): HoursItem[] {
-  // Longest first, so "Bedroom TV" is not also read as "TV".
-  const candidates = [...new Set([...names, ...items.map(item => item.thing_name)])]
-    .filter(name => name.trim()).sort((a, b) => b.length - a.length);
-  const stated = (part: string) =>
-    /\d/.test(candidates.reduce((rest, name) => rest.replace(called(name), ' '), part.replace(ALL_DAY, ' ')));
-  const allDay = new Set<string>();
-  for (const clause of line.split(/[,;\n]|\.(?!\d)|\bbut\b/iu)) {
-    for (let part of stated(clause) ? clause.split(/\band\b(?!\s+night\b)/iu) : [clause]) {
-      if (!part.match(ALL_DAY) || NOT_DAILY.test(part) || stated(part)) continue;
-      for (const name of candidates) {
-        if (!part.match(called(name))) continue;
-        allDay.add(name.toLowerCase());
-        part = part.replace(called(name), ' ');
-      }
-    }
-  }
+  const allDay = saidAllDay(line, names, items);
   const out = items.map(item => allDay.has(item.thing_name.toLowerCase()) ? { ...item, hours_per_day: 24 } : { ...item });
   const read = new Set(out.map(item => item.thing_name.toLowerCase()));
   for (const name of names) {
     if (allDay.has(name.toLowerCase()) && !read.has(name.toLowerCase())) out.push({ thing_name: name, hours_per_day: 24 });
   }
   return out;
+}
+
+/**
+ * The items whose hours the model can only have guessed: the line says the thing runs all night and gives no number.
+ * A thing also said to run all day keeps its 24 hours.
+ */
+export function nightGuesses(line: string, names: readonly string[], items: readonly HoursItem[]): HoursItem[] {
+  const night = thingsSaid(line, names, items, part => !!part.match(ALL_NIGHT) && !part.match(ALL_DAY));
+  const allDay = saidAllDay(line, names, items);
+  return items.filter(item => night.has(item.thing_name.toLowerCase()) && !allDay.has(item.thing_name.toLowerCase()));
 }
 
 /** The listed things the line names that got no hours, so the screen can ask for them. */

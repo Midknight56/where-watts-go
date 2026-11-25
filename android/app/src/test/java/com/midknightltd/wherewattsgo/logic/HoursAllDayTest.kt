@@ -16,6 +16,22 @@ class HoursAllDayTest {
         assertEquals(emptyList(), faults)
     }
 
+    @Test fun allNightTakesNoGuess() {
+        val cases = TestShared.cases(TestShared.fixture("logic/hours_all_day.json"), "night")
+        assertEquals(12, cases.size)
+        val faults = cases.mapNotNull { case ->
+            val line = case.str("line")
+            val names = case.getValue("names").jsonArray.map { it.jsonPrimitive.content }
+            val said = allDayHours(line, names, case.getValue("items").jsonArray)
+            val refused = nightGuesses(line, names, said)
+            fun plain(items: List<JsonElement>) = items.map { it.jsonObject.str("thing_name") to it.jsonObject.num("hours_per_day") }
+            val got = refused.map { it.jsonObject.str("thing_name") } to plain(said.filterNot { it in refused })
+            val want = case.getValue("guessed").jsonArray.map { it.jsonPrimitive.content } to plain(case.getValue("kept").jsonArray)
+            if (got == want) null else "${case.str("name")}: $got"
+        }
+        assertEquals(emptyList(), faults)
+    }
+
     @Test fun allDayLines() {
         val cases = rows("logic/hours_all_day.json")
         assertEquals(13, cases.size)
