@@ -5,8 +5,9 @@ Where Watts Go shows where your power bill goes and what you could save.
 ## Open it
 
 - Web. Open `https://where-watts-go.web.app` in Chrome on a computer or phone.
-- Android. Use Android 8 or newer. See **Install on Android** below. **OWED** The APK link.
-- iPhone. Use iOS 26 or newer. **OWED** The TestFlight link.
+- Android. The app file (an APK) is uploaded with the entry. It needs Android 8 or newer. See **Install on Android** below.
+- iPhone. There is no TestFlight link. Build the app from this repo on a Mac with Xcode, as **iPhone** in `README.md`
+  says. It needs iOS 26 or newer. Model answers need your own Firebase config file in the build.
 
 ## Logins
 
@@ -14,7 +15,7 @@ You can take the tour, type your data, and see the split without signing in or p
 
 ## Install on Android
 
-1. Download the app file when the APK link is ready. Open it from the download notice or from **Files**, then **Downloads**.
+1. Download the app file from the entry on the phone. Open it from the download notice or from **Files**, then **Downloads**.
 2. If Android asks, press **Settings** and turn on **Allow from this source**. Go back and open the file again.
 3. Press **Install**, then **Open**.
 4. The first card reads “See where your power goes”.
@@ -75,4 +76,5 @@ Source: https://developer.chrome.com/docs/ai/prompt-api (last updated October 21
 ## Android and iPhone
 
 - Android. Follow the web steps on the phone. Open **More**, then **On device model** to check the phone’s model. Press **Get the model** if offered. If the phone has no model, it says “This phone has no on device model.”
-- iPhone. **OWED** The TestFlight link. Open **More**, then **On device model** to check whether the phone can use its own model.
+- iPhone. Build it from this repo (**iPhone** in `README.md`). Open **More**, then **On device model** to check whether
+  the phone can use its own model.
