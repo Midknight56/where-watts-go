@@ -3,6 +3,9 @@ package com.midknightltd.wherewattsgo.ui
 // The frame shared by every app (redesign of 24 Nov 2026): icons, the status chips, the two-row header (Back or the
 // app name with the chips, then the screen's large title), the tab bar with icons, the pinned bar of a task screen,
 // and list rows. Words come from strings; nothing here changes what a screen does, only where things sit.
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,7 +133,8 @@ fun BackButton(onClick: () -> Unit, close: Boolean = false, modifier: Modifier =
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         AppIcon(if (close) "close" else "arrow_back", tint = Tokens.p.text)
-        Text(S(if (close) "common.close" else "common.back"), style = Type.bodyBold, color = Tokens.p.text)
+        val words = S(if (close) "common.close" else "common.back")
+        Text(shown(words), style = Type.bodyBold, color = Tokens.p.text, modifier = Modifier.asWritten(words))
     }
 }
 
@@ -246,6 +250,7 @@ fun ScreenFrame(
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
     bottom: (@Composable () -> Unit)? = null,
+    task: Boolean = bottom != null,
     content: @Composable () -> Unit
 ) {
     ScreenFrame(
@@ -256,6 +261,7 @@ fun ScreenFrame(
         actionText = actionText,
         onAction = onAction,
         bottom = bottom,
+        task = task,
         content = content,
     )
 }
@@ -263,7 +269,7 @@ fun ScreenFrame(
 /**
  * A screen: its large title first, then the content, which scrolls. Back (or Close, when closeLabel is the Close word)
  * goes to header row 1 in place of the app name. [bottom] is the next step of a task screen, pinned to the bottom;
- * the tab bar hides while it shows.
+ * the tab bar hides while it shows. [task] hides the tab bar also when a task screen has no one next step to pin.
  */
 @Composable
 fun ScreenFrame(
@@ -274,6 +280,7 @@ fun ScreenFrame(
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
     bottom: (@Composable () -> Unit)? = null,
+    task: Boolean = bottom != null,
     content: @Composable () -> Unit
 ) {
     val head = LocalHead.current
@@ -281,7 +288,8 @@ fun ScreenFrame(
     val latest by rememberUpdatedState(onClose)
     val isClose = closeLabel == S("common.close")
     val hasBack = onClose != null
-    val hasBottom = bottom != null
+    // A task screen (form, review, sign) has no tab bar, with or without a pinned step.
+    val hasBottom = task || bottom != null
     SideEffect {
         head.owner = me
         head.back = if (hasBack) ({ latest?.invoke() }) else null
@@ -310,12 +318,50 @@ fun ScreenFrame(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = title, style = titleStyle, color = Tokens.p.text, modifier = Modifier.semantics { heading() })
+                FitTitle(title)
                 if (actionText != null && onAction != null) QuietButton(text = actionText, onClick = onAction)
             }
             content()
         }
         if (bottom != null) BottomAction(content = bottom)
+    }
+}
+
+/**
+ * The screen title. It never breaks inside a word: when its longest word is wider than the screen (a long word at
+ * 320 dp with the largest text), the title gets smaller until that word fits. Two words may still wrap between them.
+ */
+@Composable
+private fun FitTitle(title: String) {
+    val style = titleStyle
+    val drawn = shown(title)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val room = constraints.maxWidth
+        // Measure every word as drawn (capitals included) and shrink again until the widest fits: a phone's font scale
+        // is not linear, so one step is not always enough.
+        val start = remember(drawn, room, style) {
+            val words = drawn.split(' ').filter { it.isNotEmpty() }
+            var fit = style
+            for (i in 0 until 6) {
+                val wide = words.maxOfOrNull { measurer.measure(it, fit, softWrap = false, maxLines = 1).size.width } ?: 0
+                if (wide <= room || wide == 0) break
+                val scale = room.toFloat() / wide * 0.98f
+                fit = fit.copy(fontSize = fit.fontSize * scale, lineHeight = fit.lineHeight * scale)
+            }
+            fit
+        }
+        // A font that lays out a little wider than it measures: step down until no line ends inside a word.
+        var step by remember(drawn, room, style) { mutableFloatStateOf(1f) }
+        val fitted = if (step < 1f) start.copy(fontSize = start.fontSize * step, lineHeight = start.lineHeight * step) else start
+        Text(text = drawn, style = fitted, color = Tokens.p.text, modifier = Modifier.asWritten(title, asHeading = true), onTextLayout = { layout ->
+            val text = layout.layoutInput.text.text
+            val broken = (0 until layout.lineCount - 1).any { line ->
+                val end = layout.getLineEnd(line, visibleEnd = false)
+                end in 1 until text.length && !text[end - 1].isWhitespace() && !text[end].isWhitespace()
+            }
+            if (broken && step > 0.3f) step *= 0.95f
+        })
     }
 }
 

@@ -78,7 +78,7 @@ internal fun ComposeContentTestRule.startJudgeWorkspace() {
     judgeTap("Next")
     onNodeWithText("You choose what syncs").assertIsDisplayed()
     judgeTap("Start")
-    onNodeWithText("MONEY").performScrollTo().assertIsDisplayed()
+    onNodeWithText("Money").performScrollTo().assertIsDisplayed()
     onNodeWithText("USD").performScrollTo().assertIsDisplayed()
     judgeFill("Workspace name", "Home")
     judgeTap("Start my workspace", scroll = true)

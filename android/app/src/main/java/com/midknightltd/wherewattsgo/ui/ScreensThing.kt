@@ -176,7 +176,7 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         WattsField(D("amps"), amps, { amps = it; clearFact("amps") }, numeric = true)
         WattsField(D("yearly_kwh"), yearly, { yearly = it; clearFact("kwh_per_year") }, numeric = true)
         WattsField(D("hours_per_day"), hours, { hours = it }, numeric = true)
-        WattsField(D("duty_percent"), duty, { duty = it }, hint = wattsNumber(dutyDefault(name)), numeric = true)
+        WattsField(D("duty_percent"), duty, { duty = it }, hint = D("percent_value", "percent" to wattsNumber(dutyDefault(name))), numeric = true)
         quotes.values.forEach { WattsText(it) }
         noticeKey?.let { ErrorLine(D(it)) }
     }
