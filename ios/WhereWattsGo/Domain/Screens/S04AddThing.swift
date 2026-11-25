@@ -93,9 +93,16 @@ struct WattsAddThing: View {
               if let value = table.pickTypical(row.id) { pick(value) }
             } label: {
               VStack(alignment: .leading, spacing: T.space.none) {
-                HStack(alignment: .firstTextBaseline, spacing: T.space.tight) {
-                  Text(card.name).font(T.bodyBold)
-                  Text(card.watts).font(T.small)
+                // The watts sit beside a name that fits on one line, else under it ("Barbecue 1350 W", then "grill").
+                ViewThatFits(in: .horizontal) {
+                  HStack(alignment: .firstTextBaseline, spacing: T.space.tight) {
+                    Text(card.name).font(T.bodyBold).fixedSize()
+                    Text(card.watts).font(T.small).fixedSize()
+                  }
+                  VStack(alignment: .leading, spacing: T.space.none) {
+                    Text(card.name).font(T.bodyBold)
+                    Text(card.watts).font(T.small)
+                  }
                 }
                 if let hours = card.hours { Text(hours).font(T.small) }
               }

@@ -309,6 +309,30 @@ final class WattsScreensTests: WattsWalk {
     picture("S06-confirmed-hours")
   }
 
+  /// At the largest text the watts sat inside a two line name ("Barbecue 1350 W", then "grill"): a name that wraps puts
+  /// its watts under it, so no read line holds the first name word and the watts without the last.
+  func testATypicalNameThatWrapsKeepsItsWattsUnderIt() throws {
+    let app = launch("S04", "-modelMissing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
+    press(app, "S04.typical")
+    let grill = app.buttons["S04.typical.barbecue_grill"]
+    XCTAssertTrue(grill.waitForExistence(timeout: 4))
+    for _ in 0..<6 where !grill.isHittable { app.swipeUp() }
+    let shot = XCUIScreen.main.screenshot()
+    let image = try XCTUnwrap(shot.image.cgImage)
+    let scale = CGFloat(image.width) / app.frame.width
+    let frame = grill.frame
+    let crop = try XCTUnwrap(image.cropping(to: CGRect(x: frame.minX * scale, y: frame.minY * scale,
+                                                       width: frame.width * scale, height: frame.height * scale).integral))
+    let request = VNRecognizeTextRequest()
+    request.usesLanguageCorrection = false
+    try VNImageRequestHandler(cgImage: crop).perform([request])
+    let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    XCTAssertTrue(lines.contains { $0.contains("1350") }, "\(lines)")
+    for line in lines where line.contains("1350") {
+      XCTAssertFalse(line.contains("Barbecue") && !line.contains("grill"), "the watts sit inside the name: \(lines)")
+    }
+  }
+
   private func checkChip(_ word: String, in screenshot: XCUIScreenshot, frame: CGRect, screenWidth: CGFloat) throws {
     let image = try XCTUnwrap(screenshot.image.cgImage)
     let scale = CGFloat(image.width) / screenWidth
