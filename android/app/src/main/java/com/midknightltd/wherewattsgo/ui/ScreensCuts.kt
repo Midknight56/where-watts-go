@@ -41,6 +41,7 @@ internal fun CutsScreen(core: Core, nav: NavState) {
                 BoardCard(padding = PaddingValues(Tokens.gap)) {
                     Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
                         CardHead(cut.name, "content_cut")
+                        cut.side?.let { SourceChip(it) }
                         Text(cut.text, style = Type.body, color = Tokens.p.text)
                         PillButton(D(if (done) "cut_undone" else "mark_done"), primary = !done, icon = if (done) null else "check",
                             onClick = { core.setCutDone(cut, !done) })

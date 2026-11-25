@@ -21,7 +21,7 @@ data class CardRecord(
     }
 }
 
-internal fun Core.saveRateCards(checked: JsonArray, source: String, workspaceId: String): Boolean {
+internal fun Core.saveRateCards(checked: JsonArray, source: String, workspaceId: String, side: String? = null): Boolean {
     val rows = checked.map {
         val card = it.jsonObject
         val topic = card.getValue("topic").jsonPrimitive.content
@@ -32,6 +32,7 @@ internal fun Core.saveRateCards(checked: JsonArray, source: String, workspaceId:
     if (rows.isEmpty()) return true
     return save({ workspace ->
         if (workspace.record?.id != workspaceId) null
-        else workspace.copy(cards = workspace.cards + rows)
+        else workspace.copy(cards = workspace.cards + rows,
+            cardSides = if (side == null) workspace.cardSides else workspace.cardSides + rows.keys.associateWith { side })
     }, *rows.keys.map { "cards/$it" }.toTypedArray())
 }

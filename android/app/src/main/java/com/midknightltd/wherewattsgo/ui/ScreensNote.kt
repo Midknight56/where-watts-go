@@ -62,6 +62,7 @@ internal fun NoteScreen(core: Core, nav: NavState, id: String, kind: String) {
         if (subject != null && body != null) {
             SectionTitle(D("note_subject_label"))
             WattsText(subject)
+            template.side?.let { SourceChip(it) }
             SectionTitle(D("note_body_label"))
             WattsText(body)
         } else WattsText(D("note_fill_missing"))

@@ -38,7 +38,7 @@ suspend fun Core.queueRates(schedule: String, source: String): RateRequestState 
 private fun Core.saveRateAnswer(request: RateRequest, result: WattsAnswer): Int? {
     val cards = result.answer?.get("cards") as? JsonArray ?: return null
     val checked = checkRateCards(request.schedule, cards)
-    if (!saveRateCards(checked, request.source, request.workspaceId)) return null
+    if (!saveRateCards(checked, request.source, request.workspaceId, result.side?.name?.lowercase())) return null
     telemetry.log("rates_read", mapOf("count" to checked.size, "outcome" to if (checked.isEmpty()) "empty" else "cards"))
     return checked.size
 }

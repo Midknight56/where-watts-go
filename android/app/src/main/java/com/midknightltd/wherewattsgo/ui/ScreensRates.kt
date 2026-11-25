@@ -94,6 +94,7 @@ internal fun RatesScreen(core: Core, nav: NavState) {
             CardBox {
                 androidx.compose.foundation.layout.Column {
                     WattsText(D(rateTopicWords.getValue(card.topic)), bold = true)
+                    ws.cardSides[card.id]?.let { SourceChip(it) }
                     WattsText(card.quote)
                     WattsText(card.sourceName)
                 }

@@ -5,7 +5,8 @@ import com.midknightltd.wherewattsgo.logic.*
 import com.midknightltd.wherewattsgo.ui.S
 import kotlinx.serialization.json.*
 
-data class WattsCut(val id: String, val name: String, val text: String, val kind: String)
+/** [side]: which side worded the line, "device" or "cloud"; null for a line the app worded. */
+data class WattsCut(val id: String, val name: String, val text: String, val kind: String, val side: String? = null)
 
 suspend fun Core.writeCuts(): List<WattsCut> {
     val ws = workspace.value
@@ -29,7 +30,7 @@ suspend fun Core.writeCuts(): List<WattsCut> {
         val modelText = proposed?.let { fillCut(name, it, names, saving, ws.currency).word("text") }
         if (modelText != null) usedModel = true
         val text = modelText ?: fillCut(name, S("cut_builtin"), names, saving, ws.currency).word("text")
-        text?.let { WattsCut(thing.id, name, it, "one_hour_less") }
+        text?.let { WattsCut(thing.id, name, it, "one_hour_less", result.side?.name?.lowercase().takeIf { modelText != null }) }
     }
     telemetry.log("cut_write", mapOf("count" to cuts.size, "source" to when {
         !usedModel -> "builtin"

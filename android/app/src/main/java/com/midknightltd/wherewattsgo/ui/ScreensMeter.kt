@@ -16,18 +16,22 @@ internal fun MeterScreen(core: Core, nav: NavState) {
     var status by remember { mutableStateOf<String?>(null) }
     var photo by remember { mutableStateOf<WattsPhoto?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var side by remember { mutableStateOf<String?>(null) }
     var approvedFlag by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val take = rememberWattsCamera { captured ->
         form = true
         if (captured == null) status = "meter_type" else scope.launch {
             busy = true
+            side = null
             try {
-                val checked = core.readMeter(captured.bitmap, captured.jpeg, date).answer
+                val answer = core.readMeter(captured.bitmap, captured.jpeg, date)
+                val checked = answer.answer
                 val reading = checked?.get("reading") as? JsonObject
                 if (reading != null) {
                     value = reading.atom("value")?.content.orEmpty()
                     photo = captured
+                    side = answer.side?.name?.lowercase()
                     status = "verify_photo"
                 } else status = if (checked?.word("reason") == "lower") "meter_lower" else "meter_type"
                 approvedFlag = false
@@ -65,15 +69,16 @@ internal fun MeterScreen(core: Core, nav: NavState) {
             PillButton(D(if (approvedFlag) "confirm" else "save"), primary = true, onClick = { saveReading() })
         }) else null) {
         PillButton(D("meter_snap"), primary = false, enabled = !busy, onClick = take)
-        PillButton(D("meter_type"), primary = false, enabled = !busy, onClick = { form = true })
+        PillButton(D("meter_type"), primary = false, enabled = !busy, onClick = { form = true; side = null })
         if (busy) WattsText(S("common.reading"))
         if (ws.readings.isEmpty()) WattsText(D("meter_first"))
         if (form && !busy) {
             photo?.let { WattsPhotoPreview(it, D("meter_snap")) }
             WattsField(D("meter_date"), date, { date = it; approvedFlag = false }, D("date_hint"))
-            WattsField(D("meter_value"), value, { value = it; photo = null; approvedFlag = false }, numeric = true)
+            WattsField(D("meter_value"), value, { value = it; photo = null; approvedFlag = false; side = null }, numeric = true)
             status?.let { WattsText(D(it)) }
         }
+        side?.let { SourceChip(it) }
         val rows = ws.readings.values.sortedByDescending { it.at }
         if (rows.size > 1) {
             val usage = meterUse(rows[0].reading, rows[1].reading)

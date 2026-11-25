@@ -63,16 +63,20 @@ private fun BillEditor(core: Core, nav: NavState) {
     var noticeKey by remember { mutableStateOf<String?>(null) }
     var extracted by remember { mutableStateOf<BillRecord?>(null) }
     var photo by remember { mutableStateOf<WattsPhoto?>(null) }
+    var side by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     fun read(text: String, image: WattsPhoto?) {
         scope.launch {
             busy = true
             try {
-                val checked = core.readBill(text, image?.bitmap, image?.jpeg?.size ?: 0).answer
+                side = null
+                val answer = core.readBill(text, image?.bitmap, image?.jpeg?.size ?: 0)
+                val checked = answer.answer
                 val row = (checked?.get("bill") as? JsonObject)?.let(BillRecord::from)
                 photo = image
                 extracted = row
+                side = answer.side?.name?.lowercase().takeIf { row != null }
                 form = true
                 if (row != null) {
                     periodStart = row.start
@@ -136,6 +140,7 @@ private fun BillEditor(core: Core, nav: NavState) {
         }
         if (busy) WattsText(S("common.reading"))
         noticeKey?.let { ErrorLine(D(it)) }
+        side?.let { SourceChip(it) }
         if (form && !busy) {
             photo?.let { WattsPhotoPreview(it, D("label_photo")) }
             val dateHint = D("date_hint")

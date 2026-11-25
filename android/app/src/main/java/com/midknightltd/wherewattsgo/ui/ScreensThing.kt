@@ -61,6 +61,8 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
     var noticeKey by remember { mutableStateOf<String?>(null) }
     var source by rememberSaveable { mutableStateOf(old?.source ?: "typed") }
     var side by rememberSaveable { mutableStateOf(old?.side ?: "none") }
+    /** Which side answered the last read here (web S4): shown under the read button. */
+    var readSide by rememberSaveable { mutableStateOf<String?>(null) }
     var quotes by remember { mutableStateOf(old?.quotes.orEmpty()) }
     var proposed by remember { mutableStateOf<JsonObject?>(null) }
     var photo by remember { mutableStateOf<WattsPhoto?>(null) }
@@ -70,10 +72,12 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
     val take = rememberWattsCamera { captured ->
         if (captured == null) noticeKey = "label_no_model" else scope.launch {
             busy = true
+            readSide = null
             try {
                 val answer = core.readLabelPhoto(captured.bitmap, captured.jpeg)
                 proposed = answer.answer?.takeIf { it.word("text")?.isNotBlank() == true }
                 photo = if (proposed != null) captured else null
+                readSide = answer.side?.name?.lowercase().takeIf { proposed != null }
                 if (proposed == null) noticeKey = "label_no_model"
             } finally { busy = false }
         }
@@ -108,8 +112,8 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         bottom = { PillButton(D("save"), primary = true, enabled = !busy, onClick = { save() }) }) {
         if (old == null) {
             PillButton(D("label_photo"), primary = false, enabled = !busy, onClick = take)
-            PillButton(D("label_type"), primary = false, enabled = !busy, onClick = { method = "text" })
-            PillButton(D("label_typical"), primary = false, enabled = !busy, onClick = { method = "typical" })
+            PillButton(D("label_type"), primary = false, enabled = !busy, onClick = { method = "text"; readSide = null })
+            PillButton(D("label_typical"), primary = false, enabled = !busy, onClick = { method = "typical"; readSide = null })
         }
         proposed?.let { extracted ->
             WattsText(D("label_text_confirm"))
@@ -141,6 +145,7 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
                             }.toMap()
                             source = if (quotes.isEmpty()) "typed" else "label"
                             side = result.side?.name?.lowercase().takeIf { quotes.isNotEmpty() } ?: "none"
+                            readSide = result.side?.name?.lowercase().takeIf { quotes.isNotEmpty() }
                             noticeKey = when {
                                 result.answer.word("flag") != null -> "check_label"
                                 (result.answer["refused"] as? JsonArray).orEmpty().isNotEmpty() -> "label_value_refused"
@@ -173,6 +178,7 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         // What the read said goes here, by the read button, as on the web: under the whole form it was off the screen.
         val readNotice = noticeKey?.takeIf { it != "required_fields" }
         readNotice?.let { ErrorLine(D(it)) }
+        readSide?.let { SourceChip(it) }
         WattsField(D("thing_name"), name, { name = it })
         WattsField(D("watts"), watts, { watts = it; clearFact("watts") }, numeric = true)
         WattsField(D("volts"), volts, { volts = it; clearFact("volts") }, numeric = true)

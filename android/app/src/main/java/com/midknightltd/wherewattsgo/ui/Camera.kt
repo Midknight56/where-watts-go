@@ -1,9 +1,11 @@
 package com.midknightltd.wherewattsgo.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,9 +31,15 @@ internal fun WattsPhotoPreview(photo: WattsPhoto, description: String) {
     Image(photo.bitmap.asImageBitmap(), description, modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp))
 }
 
+/** The address the camera writes its picture to. Tests give their own: the test phone can not make this one on Windows. */
+internal val LocalCameraAddress = staticCompositionLocalOf<(Context, File) -> Uri> {
+    { context, file -> FileProvider.getUriForFile(context, "${context.packageName}.copies", file) }
+}
+
 @Composable
 internal fun rememberWattsCamera(onResult: (WattsPhoto?) -> Unit): () -> Unit {
     val context = LocalContext.current
+    val address = LocalCameraAddress.current
     val result by rememberUpdatedState(onResult)
     val scope = rememberCoroutineScope()
     var path by rememberSaveable { mutableStateOf<String?>(null) }
@@ -56,7 +64,7 @@ internal fun rememberWattsCamera(onResult: (WattsPhoto?) -> Unit): () -> Unit {
             if (file == null) result(null) else {
                 path = file.path
                 val launched = runCatching {
-                    camera.launch(FileProvider.getUriForFile(context, "${context.packageName}.copies", file))
+                    camera.launch(address(context, file))
                 }.isSuccess
                 if (!launched) {
                     file.delete()

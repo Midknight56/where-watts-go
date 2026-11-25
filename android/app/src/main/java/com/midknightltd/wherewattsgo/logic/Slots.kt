@@ -49,6 +49,7 @@ fun fillNote(subject: String, body: String, values: Map<String, String>): JsonOb
     }
 }
 
-data class NoteWords(val subject: String, val body: String)
+/** [side]: which side worded it, "device" or "cloud"; null for the app's own note. */
+data class NoteWords(val subject: String, val body: String, val side: String? = null)
 fun builtinNote(kind: String) = NoteWords(S("note_subject"),
     if (kind == "estimated") S("note_body_estimated") else S("note_body_readings_differ"))

@@ -169,9 +169,10 @@ suspend fun Core.readMeter(image: Bitmap, bytes: ByteArray, date: String): Watts
 
 suspend fun Core.writeNote(kind: String): NoteWords {
     val safeKind = if (kind == "estimated") kind else "readings_differ"
-    val answer = preferCloud(F8_NOTE, wattsPrompt(F8_NOTE, mapOf("kind" to safeKind))).answer
+    val result = preferCloud(F8_NOTE, wattsPrompt(F8_NOTE, mapOf("kind" to safeKind)))
+    val answer = result.answer
     return if (answer == null) builtinNote(safeKind)
-    else NoteWords(plainName(answer.word("subject").orEmpty()), plainText(answer.word("body").orEmpty()))
+    else NoteWords(plainName(answer.word("subject").orEmpty()), plainText(answer.word("body").orEmpty()), result.side?.name?.lowercase())
 }
 
 const val MODEL_TEST = "model_test"

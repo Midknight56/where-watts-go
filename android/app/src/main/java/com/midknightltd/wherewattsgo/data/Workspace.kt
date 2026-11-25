@@ -62,6 +62,8 @@ data class Workspace(
     val readings: Map<String, ReadingRecord> = emptyMap(),
     val cards: Map<String, CardRecord> = emptyMap(),
     val doneCuts: Set<String> = emptySet(),
+    /** On this device only: which side read each rate card read here ("device" or "cloud"). */
+    val cardSides: Map<String, String> = emptyMap(),
 )
 
 val StoreJson = Json {

@@ -16,6 +16,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
     var line by rememberSaveable { mutableStateOf("") }
     var matches by remember { mutableStateOf<JsonObject?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var side by remember { mutableStateOf<String?>(null) }
     var fallback by remember { mutableStateOf(false) }
     var dropped by remember { mutableStateOf(emptySet<Int>()) }
     val scope = rememberCoroutineScope()
@@ -28,12 +29,17 @@ internal fun HoursScreen(core: Core, nav: NavState) {
         })) {
         if (things.isEmpty()) WattsText(D("no_things"))
         else {
-            WattsField(D("hours_title"), line, { line = it; matches = null }, D("hours_example"))
+            WattsField(D("hours_title"), line, { line = it; matches = null; side = null }, D("hours_example"))
             PillButton(D("read_hours"), primary = true, enabled = !busy && line.isNotBlank(), onClick = {
                 scope.launch {
                     busy = true
                     try {
-                        matches = core.readHours(line, things.map { it.use.name }).answer
+                        val answer = core.readHours(line, things.map { it.use.name })
+                        matches = answer.answer
+                        // The chip only when the answer named something to take (web S6).
+                        side = answer.side?.name?.lowercase().takeIf {
+                            listOf("matched", "pick").any { key -> (matches?.get(key) as? JsonArray).orEmpty().isNotEmpty() }
+                        }
                         dropped = emptySet()
                         fallback = matches == null
                         matches?.let { answer -> core.telemetry.log("hours_match", listOf("matched", "pick", "refused")
@@ -43,6 +49,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
             })
             if (busy) WattsText(S("common.reading"))
             if (fallback) WattsText(D("hours_typed_fallback"))
+            side?.let { SourceChip(it) }
             matches?.let { checked ->
                 val matched = (checked["matched"] as? JsonArray).orEmpty()
                 val pick = (checked["pick"] as? JsonArray).orEmpty()
