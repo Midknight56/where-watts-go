@@ -27,11 +27,13 @@ internal class DeviceExample(answerJson: String, private val input: String? = nu
     }
 }
 
+// An example shows every field with the shape it takes. On a Pixel (25 Nov 2026) an example with only watts led the
+// model to write the other numbers as words in quotes; with watts, volts and amps shown it wrote numbers.
 internal val deviceExamples = mapOf(
     F1_LABEL_TEXT to DeviceExample("""{"text":"Kestrel QX-73 137 W"}"""),
     F2_LABEL to DeviceExample(
-        """{"watts":{"value":137,"quote":"Kestrel QX-73 rated 137 W"},"volts":null,"amps":null,"kwh_per_year":null}""",
-        input = "Label: Kestrel QX-73 rated 137 W",
+        """{"watts":{"value":137,"quote":"137 W"},"volts":{"value":119,"quote":"119 V"},"amps":{"value":1.15,"quote":"1.15 A"},"kwh_per_year":null}""",
+        input = "Label: Kestrel QX-73 137 W 119 V 1.15 A",
         fields = "Use watts, volts, amps and kwh_per_year. For each field give a number in value and the exact words in quote, or use null if missing.",
     ),
     F3_HOURS to DeviceExample(
@@ -39,8 +41,8 @@ internal val deviceExamples = mapOf(
         input = "Line: I use the jade kiln 1.75 hours a day. Thing names: [\"Jade kiln\"]",
     ),
     F4_BILL to DeviceExample(
-        """{"period_start":{"value":"2025-02-03","quote":"From 2025-02-03"},"period_end":{"value":"2025-03-05","quote":"To 2025-03-05"},"kwh_billed":{"value":289,"quote":"Energy used 289 kWh"},"total_amount":{"value":83.42,"quote":"Total 83.42"},"fixed_charges":null,"reading_kind":null,"prev_reading":null,"curr_reading":null}""",
-        input = "Bill: From 2025-02-03 To 2025-03-05 Energy used 289 kWh Total 83.42",
+        """{"period_start":{"value":"2025-02-03","quote":"From 2025-02-03"},"period_end":{"value":"2025-03-05","quote":"To 2025-03-05"},"kwh_billed":{"value":289,"quote":"Energy used 289 kWh"},"total_amount":{"value":83.42,"quote":"Total 83.42"},"fixed_charges":{"value":12.6,"quote":"Fixed charge 12.60"},"reading_kind":{"value":"estimated","quote":"Estimated"},"prev_reading":{"value":41730,"quote":"Previous reading 41730"},"curr_reading":{"value":42019,"quote":"Present reading 42019"}}""",
+        input = "Bill: From 2025-02-03 To 2025-03-05 Previous reading 41730 Present reading 42019 Estimated Energy used 289 kWh Fixed charge 12.60 Total 83.42",
         fields = "Use null for a missing field.",
     ),
     F5_METER to DeviceExample("""{"digits":"0739581"}"""),

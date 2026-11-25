@@ -132,4 +132,139 @@ class DevicePromptTest {
         }
         assertEquals(emptyList(), faults)
     }
+
+    /**
+     * What the phone's model answered on a Pixel (25 Nov 2026), per label: after an example that showed only watts it
+     * wrote the numbers as words in quotes, which the shape refuses; after an example with watts, volts and amps it
+     * wrote numbers.
+     */
+    private class PixelLabel(val label: String, val values: List<String?>, val oneValue: String, val threeValues: String)
+
+    private val pixelLabels = listOf(
+        PixelLabel("Kettle 1500 W 230 V", listOf("1500", "230", null),
+            oneValue = """```json
+{
+"watts": {
+"value": "1500",
+"quote": "1500 W"
+},
+"volts": {
+"value": "230",
+"quote": "230 V"
+},
+"amps": null,
+"kwh_per_year": null
+}
+```""",
+            threeValues = """```json
+{
+"watts": {
+"value": 1500,
+"quote": "1500 W"
+},
+"volts": {
+"value": 230,
+"quote": "230 V"
+},
+"amps": null,
+"kwh_per_year": null
+}
+```"""),
+        PixelLabel("Space heater Model HX2 1500W 120V 12.5A", listOf("1500", "120", "12.5"),
+            oneValue = """```json
+{
+"watts": {
+"value": "1500",
+"quote": "1500W"
+},
+"volts": {
+"value": "120",
+"quote": "120V"
+},
+"amps": {
+"value": "12.5",
+"quote": "12.5A"
+},
+"kwh_per_year": null
+}
+```""",
+            threeValues = """```json
+{
+  "watts": {
+    "value": 1500,
+    "quote": "1500W"
+  },
+  "volts": {
+    "value": 120,
+    "quote": "120V"
+  },
+  "amps": {
+    "value": 12.5,
+    "quote": "12.5A"
+  },
+  "kwh_per_year": null
+}
+```"""),
+        PixelLabel("Lamp rated 7.5 W", listOf("7.5", null, null),
+            oneValue = """```json
+{
+"watts": {
+"value":7.5,
+"quote": "Lamp rated 7.5 W"
+},
+"volts": null,
+"amps": null,
+"kwh_per_year": null
+}
+```""",
+            threeValues = """```json
+{
+"watts": {
+"value": 7.5,
+"quote": "7.5 W"
+},
+"volts": null,
+"amps": null,
+"kwh_per_year": null
+}
+```"""),
+    )
+
+    @Test fun theLabelsThePhoneReadWronglyAreRead() = runTest {
+        val read = pixelLabels.map { case ->
+            val w = world(
+                FakeAnswer(F2_LABEL, match = "\"volts\":{\"value\"", side = "ON_DEVICE", text = case.threeValues),
+                FakeAnswer(F2_LABEL, side = "ON_DEVICE", text = case.oneValue),
+            )
+            val facts = w.core.readLabel(case.label).answer?.get("facts") as? JsonObject
+            listOf("watts", "volts", "amps").map { (facts?.get(it) as? JsonObject)?.get("value")?.jsonPrimitive?.content }
+        }
+        assertEquals(pixelLabels.map { it.values }, read)
+    }
+
+    /** A field an example leaves empty, or shows as a bare value, teaches the phone's model a wrong shape for it. */
+    @Test fun everyPhoneExampleShowsEveryFieldItsShapeHolds() = runTest {
+        // The three value label example is the one proven on the phone; it leaves the yearly figure empty.
+        val provenEmpty = setOf("$F2_LABEL.kwh_per_year")
+        val faults = mutableListOf<String>()
+        for (case in cases) {
+            val w = echoing(case)
+            case.read(w)
+            val prompt = w.engine.calls.first { it.spec.feature == case.feature }.prompt
+            val example = Json.parseToJsonElement(assertNotNull(exampleAnswer(prompt), case.feature)).jsonObject
+            val shape = Json.parseToJsonElement(Shared.text("schemas/" + schemaPath(case.feature))).jsonObject
+            for ((field, rule) in shape.getValue("properties").jsonObject) {
+                val shown = example[field]
+                val holdsObject = (rule.jsonObject["anyOf"] as? JsonArray).orEmpty()
+                    .any { (it.jsonObject["type"] as? JsonPrimitive)?.content == "object" }
+                when {
+                    "${case.feature}.$field" in provenEmpty -> {}
+                    shown == null || shown is JsonNull -> faults += "${case.feature}.$field: empty"
+                    holdsObject && shown !is JsonObject -> faults += "${case.feature}.$field: a bare value"
+                    shown is JsonArray && shown.isEmpty() -> faults += "${case.feature}.$field: no item"
+                }
+            }
+        }
+        assertEquals(emptyList(), faults)
+    }
 }
