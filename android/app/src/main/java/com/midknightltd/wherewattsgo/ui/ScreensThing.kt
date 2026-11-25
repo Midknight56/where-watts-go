@@ -50,12 +50,12 @@ internal fun ThingScreen(core: Core, nav: NavState, route: Screen.Thing) {
 @Composable
 private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
     var name by rememberSaveable(old?.id) { mutableStateOf(old?.use?.name.orEmpty()) }
-    var watts by rememberSaveable(old?.id) { mutableStateOf(old?.use?.watts?.toString().orEmpty()) }
-    var volts by rememberSaveable(old?.id) { mutableStateOf(old?.use?.volts?.toString().orEmpty()) }
-    var amps by rememberSaveable(old?.id) { mutableStateOf(old?.use?.amps?.toString().orEmpty()) }
-    var yearly by rememberSaveable(old?.id) { mutableStateOf(old?.use?.yearly?.toString().orEmpty()) }
-    var hours by rememberSaveable(old?.id) { mutableStateOf(old?.use?.hours?.toString().orEmpty()) }
-    var duty by rememberSaveable(old?.id) { mutableStateOf(old?.use?.duty?.toString().orEmpty()) }
+    var watts by rememberSaveable(old?.id) { mutableStateOf(old?.use?.watts?.let(::fieldNumber).orEmpty()) }
+    var volts by rememberSaveable(old?.id) { mutableStateOf(old?.use?.volts?.let(::fieldNumber).orEmpty()) }
+    var amps by rememberSaveable(old?.id) { mutableStateOf(old?.use?.amps?.let(::fieldNumber).orEmpty()) }
+    var yearly by rememberSaveable(old?.id) { mutableStateOf(old?.use?.yearly?.let(::fieldNumber).orEmpty()) }
+    var hours by rememberSaveable(old?.id) { mutableStateOf(old?.use?.hours?.let(::fieldNumber).orEmpty()) }
+    var duty by rememberSaveable(old?.id) { mutableStateOf(old?.use?.duty?.let(::fieldNumber).orEmpty()) }
     var text by rememberSaveable { mutableStateOf("") }
     var method by rememberSaveable { mutableStateOf("") }
     var noticeKey by remember { mutableStateOf<String?>(null) }
@@ -136,10 +136,10 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
                         val facts = result.answer?.get("facts") as? JsonObject
                         if (facts == null) noticeKey = "no_model_label" else {
                             fun fact(key: String) = facts[key] as? JsonObject
-                            watts = fact("watts")?.atom("value")?.content.orEmpty()
-                            volts = fact("volts")?.atom("value")?.content.orEmpty()
-                            amps = fact("amps")?.atom("value")?.content.orEmpty()
-                            yearly = fact("kwh_per_year")?.atom("value")?.content.orEmpty()
+                            watts = fact("watts")?.number("value")?.let(::fieldNumber).orEmpty()
+                            volts = fact("volts")?.number("value")?.let(::fieldNumber).orEmpty()
+                            amps = fact("amps")?.number("value")?.let(::fieldNumber).orEmpty()
+                            yearly = fact("kwh_per_year")?.number("value")?.let(::fieldNumber).orEmpty()
                             quotes = facts.mapNotNull { (key, value) ->
                                 (value as? JsonObject)?.word("quote")?.let { key to it }
                             }.toMap()
@@ -168,7 +168,7 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
             amps = ""
             yearly = ""
             hours = row.atom("hours_per_day")?.content.orEmpty()
-            duty = dutyDefault(name).toString()
+            duty = fieldNumber(dutyDefault(name))
             source = "typical"
             side = "none"
             quotes = mapOf("watts" to row.word("quote").orEmpty())

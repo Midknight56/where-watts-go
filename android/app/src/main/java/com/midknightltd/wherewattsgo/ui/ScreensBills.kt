@@ -81,11 +81,11 @@ private fun BillEditor(core: Core, nav: NavState) {
                 if (row != null) {
                     periodStart = row.start
                     periodEnd = row.end
-                    energy = row.kwh.toString()
+                    energy = fieldNumber(row.kwh)
                     total = BigDecimal.valueOf(row.cents, 2).toPlainString()
                     fixed = row.fixed?.let { BigDecimal.valueOf(it, 2).toPlainString() }.orEmpty()
-                    previous = row.previous?.toString().orEmpty()
-                    current = row.current?.toString().orEmpty()
+                    previous = row.previous?.let(::fieldNumber).orEmpty()
+                    current = row.current?.let(::fieldNumber).orEmpty()
                     kind = row.kind
                 }
                 noticeKey = when {

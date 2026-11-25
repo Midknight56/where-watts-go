@@ -87,6 +87,9 @@ fun formatBillShare(cost: BillCost, currency: String, locale: Locale = Locale.US
     S("bill_share", "share" to formatWholeCost(cost, currency, locale),
         "total" to formatWholeCost(cost.copy(share = cost.kwh), currency, locale))
 
+/** A number as it stands in an edit field: no grouping, no rounding, and "600" rather than "600.0". */
+fun fieldNumber(value: Double): String = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+
 fun wattsNumber(value: Double, locale: Locale = Locale.US): String = NumberFormat.getNumberInstance(locale).apply {
     maximumFractionDigits = 2
     roundingMode = RoundingMode.HALF_UP
