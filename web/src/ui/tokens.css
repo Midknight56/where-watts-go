@@ -49,7 +49,7 @@ button, summary, [role='button'], .chip, h1, h2, h3, h4, h5, h6, [role='heading'
 .content { flex: 1; padding: var(--edge); padding-bottom: calc(var(--tab-h-space, var(--tab-h)) + var(--edge) * 2); display: flex; flex-direction: column; gap: var(--gap); max-width: 720px; width: 100%; margin: 0 auto; }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(auto-fit, minmax(4.6em, 1fr)); gap: 4px var(--gap);
   padding: 6px var(--edge) calc(16px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--hair); font-size: var(--fs-tab); }
-.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; min-width: 0; padding: 4px; border: 0; border-radius: var(--radius);
+.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; min-width: 0; padding: 8px 4px; border: 0; border-radius: var(--radius);
   background: transparent; color: var(--text2); font-size: var(--fs-tab); font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer; }
 .tab[aria-current='page'] { background: var(--raised); color: var(--text); font-weight: 800; }
 @media (min-width: 900px) {
@@ -102,6 +102,8 @@ button.chip { cursor: pointer; min-height: 44px; padding: 8px 12px; }
 .input, select.input, textarea.input { width: 100%; min-height: 52px; padding: 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--text); }
 textarea.input { min-height: 96px; resize: vertical; }
 .input[aria-invalid='true'] { border-color: var(--error); }
+/* A hint reads as a hint, not typed text: second text 15% toward the field (5.1 to 1 light, 7.3 dark; the browser grey was 4.2 and 3.8). */
+.input::placeholder { color: color-mix(in srgb, var(--text2) 85%, var(--bg)); opacity: 1; }
 .check { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; cursor: pointer; }
 .check input { width: 24px; height: 24px; flex: 0 0 auto; }
 .seg { display: flex; flex-wrap: wrap; gap: var(--gap); }
@@ -192,8 +194,14 @@ input[type='file'] { display: none; }
 .bottom-action > * { flex: 1 1 calc(110px * var(--ts, 1)); }
 .content:has(> [data-bottom-action], > * [data-bottom-action]) { padding-bottom: calc(var(--act-h-space, var(--act-h, 80px)) + var(--edge) * 2); }
 @media (max-width: 899.98px) { body:has(.content [data-bottom-action]) .tabbar { display: none; } }
+/* A task screen (form, review, sign) has no tab bar, also when it has no one next step to pin. */
+@media (max-width: 899.98px) { body:has(.content [data-task]) .tabbar { display: none; } }
+/* A long word (a name, a code, a file name) wraps only when it is wider than its box, never while it fits. */
+.long-word { display: inline-block; width: max-content; max-width: 100%; overflow-wrap: anywhere; }
 @media (min-width: 900px) { .main .bottom-action { left: 200px; } }
 .sheet .bottom-action { position: sticky; bottom: calc(-1 * var(--edge)); margin: 0 calc(-1 * var(--edge)) calc(-1 * var(--edge)); }
+/* A short screen (the keyboard open): the pinned step scrolls with the sheet, so it never covers the field being typed in. */
+@media (max-height: 480px) { .sheet .bottom-action { position: static; } }
 .app-icon { width: var(--mark); height: var(--mark); flex: 0 0 auto; }
 .content.full-content { padding-bottom: var(--edge); }
 .tour .card { padding-block: calc(var(--edge) * 2); }

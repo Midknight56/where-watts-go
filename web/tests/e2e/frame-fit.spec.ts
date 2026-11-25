@@ -36,3 +36,31 @@ test('chips that wrap under the app name start at the content edge', async ({ pa
   expect(first.y).toBeGreaterThanOrEqual(mark.y + mark.height - 1);
   expect(first.x).toBeCloseTo(mark.x, 0);
 });
+
+test('a screen title never breaks inside a word: it gets smaller until its longest word fits', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await bigText(page);
+  const title = page.locator('[data-head-title]');
+  await title.evaluate((el) => { el.textContent = 'Reimbursements'; });
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  const lines = await title.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+  expect(lines).toBe(1);
+});
+
+test('a title drawn in capitals with letter spacing is measured as drawn, so its longest word stays whole', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await bigText(page);
+  const title = page.locator('[data-head-title]');
+  await title.evaluate((el) => { el.style.textTransform = 'uppercase'; el.style.letterSpacing = '0.04em'; el.textContent = 'Reimbursements'; });
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  const lines = await title.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+  expect(lines).toBe(1);
+});

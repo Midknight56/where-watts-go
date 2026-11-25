@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 data class Palette(
@@ -91,6 +92,10 @@ object Tokens {
     val hairline = 1.dp
     /** True when the app's boards draw its status chips with no fill of their own and a line edge. */
     val plainChipEdged = false
+    /** True when the app's boards set titles, buttons and Back in capitals (only the drawn letters change). */
+    val capitals = false
+    /** False when the app's boards draw buttons flat, with no raised bottom edge. */
+    val raisedButtons = true
 }
 
 object AppTheme {
@@ -104,3 +109,24 @@ typealias AppType = Type
 
 val Palette.success: Color get() = deviceChip
 val Palette.warning: Color get() = waiting
+
+/**
+ * A field hint's ink: the second text colour moved toward the field colour as far as it can go while it still reads
+ * at 4.6 to 1, so a hint never looks like typed text (about 15 to 1). The boards draw no hint, so this is the app's.
+ */
+val Palette.hint: Color
+    get() {
+        fun ratio(a: Color, b: Color): Float {
+            val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+            return (hi + 0.05f) / (lo + 0.05f)
+        }
+        var best = secondText
+        var k = 0.05f
+        while (k <= 0.6f) {
+            val next = androidx.compose.ui.graphics.lerp(secondText, surface, k)
+            if (ratio(next, surface) < 4.6f) break
+            best = next
+            k += 0.05f
+        }
+        return best
+    }
