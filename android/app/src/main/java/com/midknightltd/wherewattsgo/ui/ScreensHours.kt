@@ -74,6 +74,13 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                         PillButton(D("hours_pick_none"), primary = false, onClick = { dropped = dropped + index })
                     }
                 }
+                // A thing the line names with no hours is shown and asked for, until its slider is moved.
+                (checked["unread"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+                    .filterNot { name -> things.any { it.use.name == name && it.id in manual } }
+                    .forEach { name ->
+                        WattsText(name, bold = true)
+                        WattsText(D("hours_missing"))
+                    }
                 if (refused.isNotEmpty()) WattsText(D("hours_typed_fallback"))
             }
             for (thing in things) {

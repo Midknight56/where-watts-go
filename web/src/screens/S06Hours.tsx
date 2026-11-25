@@ -12,6 +12,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
   const [line, setLine] = useState('');
   const [changes, setChanges] = useState<Record<string, number>>({});
   const [picks, setPicks] = useState<HoursItem[]>([]);
+  const [unread, setUnread] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<Array<{ id: string; item: HoursItem }>>([]);
   const [side, setSide] = useState<AnswerSide | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,8 +32,9 @@ export function Hours({ duty = false }: { duty?: boolean }) {
         return rows.length === 1 ? [{ id: rows[0]!.id, item }] : [];
       }));
       setPicks([...result.pick, ...result.matched.filter(item => names.indexOf(item.thing_name) !== names.lastIndexOf(item.thing_name))]);
+      setUnread(result.unread);
       app.telemetry.log('hours_match', { matched: result.matched.length, pick: result.pick.length, refused: result.refused.length });
-    } catch { setSide(null); setSuggestions([]); setPicks([]); }
+    } catch { setSide(null); setSuggestions([]); setPicks([]); setUnread([]); }
     finally { setBusy(false); }
   }
 
@@ -78,6 +80,13 @@ export function Hours({ duty = false }: { duty?: boolean }) {
             </article>
           );
         })}
+        {/* A thing the line names with no hours is shown and asked for, until its slider is moved. */}
+        {unread.filter(name => !snap.things.some(row => row.name === name && changes[row.id] !== undefined)).map(name => (
+          <article key={name} class="stack card" data-unread>
+            <h2 class="pick-head">{name}</h2>
+            <p>{t('hours_missing')}</p>
+          </article>
+        ))}
       </>}
       {!duty && snap.things.length > 0 && <p>{t('hours_typed_fallback')}</p>}
       {snap.things.map(row => (

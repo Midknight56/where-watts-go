@@ -160,7 +160,10 @@ suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = pre
     F3_HOURS, wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString())),
 ).let {
     it.copy(answer = (it.answer?.get("items") as? JsonArray)?.let { items ->
-        matchHours(items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) }, names)
+        val checked = matchHours(allDayHours(line, names, items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) }), names)
+        val got = JsonArray(listOf("matched", "pick").flatMap { key -> checked.getValue(key).jsonArray })
+        // The named things that got no hours are asked for on the screen.
+        JsonObject(checked + ("unread" to JsonArray(unreadThings(line, names, got).map(::JsonPrimitive))))
     })
 }
 

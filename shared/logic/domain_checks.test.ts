@@ -6,10 +6,11 @@ import meters from '../fixtures/ai/f5_meter.json';
 import rates from '../fixtures/ai/f6_rates.json';
 import cuts from '../fixtures/ai/f7_cuts.json';
 import notes from '../fixtures/ai/f8_note.json';
+import allDay from '../fixtures/logic/hours_all_day.json';
 import savingsFixture from '../fixtures/logic/savings.json';
 import strings from '../tables/strings.domain.en.json';
 import { billSyncRecord, checkBill, type BillAnswer } from './billCheck';
-import { cloudHoursBody, matchHours } from './hoursMatch';
+import { allDayHours, cloudHoursBody, matchHours, unreadThings } from './hoursMatch';
 import { checkLabel, checkLabelText, cloudLabelPhotoBody, cloudLabelTextBody } from './labelCheck';
 import { checkMeter, cloudMeterBody } from './meterCheck';
 import { checkRateCards, cloudRateBody } from './rateCheck';
@@ -23,6 +24,14 @@ describe('invented samples', () => {
 
   it.each(lines.cases)('hours: $name', ({ names, answer, expect: want }) => {
     expect(matchHours(answer.items, names)).toEqual(want);
+  });
+
+  it.each(allDay.cases)('hours all day: $name', ({ line, names, items, expect: want }) => {
+    expect(allDayHours(line, names, items)).toEqual(want);
+  });
+
+  it.each(allDay.unread)('hours missing: $name', ({ line, names, items, unread }) => {
+    expect(unreadThings(line, names, items)).toEqual(unread);
   });
 
   it.each(bills.cases)('bill: $name', ({ text, answer, expect: want }) => {

@@ -1,0 +1,381 @@
+{
+  "cases": [
+    {
+      "name": "the phone's answer for all day",
+      "line": "fridge runs all day",
+      "names": [
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 1
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        }
+      ]
+    },
+    {
+      "name": "24/7",
+      "line": "router is on 24/7",
+      "names": [
+        "Router"
+      ],
+      "items": [
+        {
+          "thing_name": "Router",
+          "hours_per_day": 1
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "Router",
+          "hours_per_day": 24
+        }
+      ]
+    },
+    {
+      "name": "always on, nothing read",
+      "line": "the freezer is always on",
+      "names": [
+        "Freezer"
+      ],
+      "items": [],
+      "expect": [
+        {
+          "thing_name": "Freezer",
+          "hours_per_day": 24
+        }
+      ]
+    },
+    {
+      "name": "two things share it",
+      "line": "fridge and freezer run all day",
+      "names": [
+        "Fridge",
+        "Freezer"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 1
+        },
+        {
+          "thing_name": "Freezer",
+          "hours_per_day": 1
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        },
+        {
+          "thing_name": "Freezer",
+          "hours_per_day": 24
+        }
+      ]
+    },
+    {
+      "name": "day and night",
+      "line": "aquarium pump runs day and night",
+      "names": [
+        "Aquarium pump"
+      ],
+      "items": [
+        {
+          "thing_name": "Aquarium pump",
+          "hours_per_day": 12
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "Aquarium pump",
+          "hours_per_day": 24
+        }
+      ]
+    },
+    {
+      "name": "next to a stated number",
+      "line": "TV about 4 hours and the fridge all day",
+      "names": [
+        "TV",
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        },
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 1
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        },
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        }
+      ]
+    },
+    {
+      "name": "a thing not on the list",
+      "line": "dehumidifier round the clock",
+      "names": [
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "dehumidifier",
+          "hours_per_day": 1
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "dehumidifier",
+          "hours_per_day": 24
+        }
+      ]
+    },
+    {
+      "name": "all night is not all day",
+      "line": "fan all night, TV about 4 hours",
+      "names": [
+        "Fan",
+        "TV"
+      ],
+      "items": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ]
+    },
+    {
+      "name": "not all day",
+      "line": "heater is not on all day",
+      "names": [
+        "Heater"
+      ],
+      "items": [
+        {
+          "thing_name": "Heater",
+          "hours_per_day": 2
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "Heater",
+          "hours_per_day": 2
+        }
+      ]
+    },
+    {
+      "name": "some days only",
+      "line": "TV is on all day on weekends",
+      "names": [
+        "TV"
+      ],
+      "items": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 3
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 3
+        }
+      ]
+    },
+    {
+      "name": "a stated number wins",
+      "line": "fridge 10 hours a day",
+      "names": [
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 10
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 10
+        }
+      ]
+    },
+    {
+      "name": "a name inside another word",
+      "line": "fanlight on all day",
+      "names": [
+        "Fan"
+      ],
+      "items": [],
+      "expect": []
+    },
+    {
+      "name": "the longer name only",
+      "line": "bedroom TV is on 24/7",
+      "names": [
+        "TV",
+        "Bedroom TV"
+      ],
+      "items": [
+        {
+          "thing_name": "Bedroom TV",
+          "hours_per_day": 2
+        }
+      ],
+      "expect": [
+        {
+          "thing_name": "Bedroom TV",
+          "hours_per_day": 24
+        }
+      ]
+    }
+  ],
+  "unread": [
+    {
+      "name": "the hint line",
+      "line": "Fan all night, TV about 4 hours",
+      "names": [
+        "Fan",
+        "TV"
+      ],
+      "items": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ],
+      "unread": [
+        "Fan"
+      ]
+    },
+    {
+      "name": "all read",
+      "line": "fridge runs all day",
+      "names": [
+        "Fridge"
+      ],
+      "items": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 24
+        }
+      ],
+      "unread": []
+    },
+    {
+      "name": "a thing the line does not name",
+      "line": "TV about 4 hours",
+      "names": [
+        "Fan",
+        "TV"
+      ],
+      "items": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 4
+        }
+      ],
+      "unread": []
+    },
+    {
+      "name": "read under a longer typed name",
+      "line": "ceiling fan all night",
+      "names": [
+        "Fan"
+      ],
+      "items": [
+        {
+          "thing_name": "ceiling fan",
+          "hours_per_day": 8
+        }
+      ],
+      "unread": []
+    },
+    {
+      "name": "two with nothing",
+      "line": "fan and kettle sometimes",
+      "names": [
+        "Fan",
+        "Kettle"
+      ],
+      "items": [],
+      "unread": [
+        "Fan",
+        "Kettle"
+      ]
+    },
+    {
+      "name": "the longer name only",
+      "line": "bedroom TV in the evening",
+      "names": [
+        "TV",
+        "Bedroom TV"
+      ],
+      "items": [],
+      "unread": [
+        "Bedroom TV"
+      ]
+    },
+    {
+      "name": "both named, one read",
+      "line": "bedroom TV 2 hours, TV later",
+      "names": [
+        "TV",
+        "Bedroom TV"
+      ],
+      "items": [
+        {
+          "thing_name": "Bedroom TV",
+          "hours_per_day": 2
+        }
+      ],
+      "unread": [
+        "TV"
+      ]
+    },
+    {
+      "name": "a name inside another word",
+      "line": "fanlight in the hall",
+      "names": [
+        "Fan"
+      ],
+      "items": [],
+      "unread": []
+    },
+    {
+      "name": "the same name twice",
+      "line": "fan all night",
+      "names": [
+        "Fan",
+        "Fan"
+      ],
+      "items": [],
+      "unread": [
+        "Fan"
+      ]
+    }
+  ]
+}

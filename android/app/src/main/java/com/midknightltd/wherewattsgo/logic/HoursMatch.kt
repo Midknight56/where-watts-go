@@ -22,3 +22,61 @@ fun matchHours(items: JsonArray, names: List<String>): JsonObject {
         put("refused", JsonArray(refused))
     }
 }
+
+// Words that say a thing never stops. "All night" is not one: it names no number of hours, so the person says.
+private val allDayWords = Regex("""\b(?:all day(?: long)?|all the time|always on|always plugged in|a?round the clock|day and night|non[- ]?stop)\b|\b24\s*/\s*7(?![\d/])""", RegexOption.IGNORE_CASE)
+// The same words about some days or some times only, or turned round, say nothing about every day.
+private val notDaily = Regex("""\b(?:not|never|no|sometimes|some days|when|while|weekends?|weekdays?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b|n['’]t\b""", RegexOption.IGNORE_CASE)
+private val clauseEnds = Regex("""[,;\n]|\.(?!\d)|\bbut\b""", RegexOption.IGNORE_CASE)
+private val andWord = Regex("""\band\b(?!\s+night\b)""", RegexOption.IGNORE_CASE)
+
+private fun called(name: String) =
+    Regex("""(?<![\p{L}\p{N}])${Regex.escape(name)}s?(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE)
+
+/**
+ * A thing the line says runs all day is 24 hours, whatever the model read for it. Only the part of the line that says
+ * so counts, and a part that states a number keeps the model's reading (web allDayHours).
+ */
+fun allDayHours(line: String, names: List<String>, items: JsonArray): JsonArray {
+    fun JsonElement.thing() = (this as? JsonObject)?.word("thing_name")?.lowercase()
+    // Longest first, so "Bedroom TV" is not also read as "TV".
+    val candidates = (names + items.mapNotNull { (it as? JsonObject)?.word("thing_name") })
+        .filter { it.isNotBlank() }.distinct().sortedByDescending { it.length }
+    fun stated(part: String) =
+        candidates.fold(allDayWords.replace(part, " ")) { rest, name -> called(name).replace(rest, " ") }.any { it.isDigit() }
+    val allDay = mutableSetOf<String>()
+    for (clause in line.split(clauseEnds)) {
+        for (piece in if (stated(clause)) clause.split(andWord) else listOf(clause)) {
+            if (!allDayWords.containsMatchIn(piece) || notDaily.containsMatchIn(piece) || stated(piece)) continue
+            var part = piece
+            for (name in candidates) {
+                if (!called(name).containsMatchIn(part)) continue
+                allDay += name.lowercase()
+                part = called(name).replace(part, " ")
+            }
+        }
+    }
+    val out = items.map { item ->
+        if (item.thing() in allDay) JsonObject((item as JsonObject) + ("hours_per_day" to JsonPrimitive(24))) else item
+    }
+    val read = out.mapNotNull { it.thing() }.toSet()
+    val added = names.filter { it.lowercase() in allDay && it.lowercase() !in read }
+        .map { JsonObject(mapOf("thing_name" to JsonPrimitive(it), "hours_per_day" to JsonPrimitive(24))) }
+    return JsonArray(out + added)
+}
+
+/** The listed things the line names that got no hours, so the screen can ask for them (web unreadThings). */
+fun unreadThings(line: String, names: List<String>, items: JsonArray): List<String> {
+    val listed = names.map { it.lowercase() }.toSet()
+    val read = items.mapNotNull { (it as? JsonObject)?.word("thing_name")?.lowercase() }
+    var rest = line
+    // Longest first, so "Bedroom TV" is not also taken for "TV".
+    val unread = names.filter { it.isNotBlank() }.distinct().sortedByDescending { it.length }.filter { name ->
+        val said = called(name)
+        if (!said.containsMatchIn(rest)) return@filter false
+        rest = said.replace(rest, " ")
+        // Read under its own name, or under a longer typed name that is none of the things ("ceiling fan").
+        read.none { it == name.lowercase() || it !in listed && said.containsMatchIn(it) }
+    }.toSet()
+    return names.distinct().filter { it in unread }
+}

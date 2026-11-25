@@ -257,6 +257,12 @@ class DevicePromptTest {
         assertEquals(listOf("350", "120"), listOf("kwh_per_year", "volts").map { (facts?.get(it) as? JsonObject)?.get("value")?.jsonPrimitive?.content })
     }
 
+    @Test fun aThingThatRunsAllDayIsReadAsTwentyFourHours() = runTest {
+        val w = world(FakeAnswer(F3_HOURS, side = "ON_DEVICE", text = """{"items":[{"thing_name":"Fridge","hours_per_day":1}]}"""))
+        val matched = w.core.readHours("fridge runs all day", listOf("Fridge")).answer?.get("matched") as? JsonArray
+        assertEquals(listOf("24"), matched.orEmpty().map { it.jsonObject.getValue("hours_per_day").jsonPrimitive.content })
+    }
+
     /** A field an example leaves empty, or shows as a bare value, teaches the phone's model a wrong shape for it. */
     @Test fun everyPhoneExampleShowsEveryFieldItsShapeHolds() = runTest {
         val faults = mutableListOf<String>()

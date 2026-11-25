@@ -4,7 +4,7 @@ import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
 import { checkMeter } from '@shared/logic/meterCheck';
-import { cloudHoursBody, matchHours, type HoursItem } from '@shared/logic/hoursMatch';
+import { allDayHours, cloudHoursBody, matchHours, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
 import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
 import { checkCutText, checkNoteText, cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
 import { personalHit } from '@shared/logic/personalScan';
@@ -127,7 +127,10 @@ export async function readHours(router: Router, line: string, names: string[], o
     prompt: fill(f3, { line: body.line, thing_names: JSON.stringify(body.thing_names) }),
   }, { opts });
   const items = (answer.ok ? answer.value?.items ?? [] : []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
-  return { ...matchHours(items, names), side: answer.ok ? sourceSide(answer) : null };
+  const checked = matchHours(answer.ok ? allDayHours(line, names, items) : items, names);
+  // The named things that got no hours are asked for on the screen.
+  const unread = answer.ok ? unreadThings(line, names, [...checked.matched, ...checked.pick]) : [];
+  return { ...checked, unread, side: answer.ok ? sourceSide(answer) : null };
 }
 
 export async function readBill(router: Router, text: string, photo?: Attachment) {
