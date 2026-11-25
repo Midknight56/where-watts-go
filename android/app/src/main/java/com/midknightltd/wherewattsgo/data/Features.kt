@@ -1,5 +1,6 @@
 package com.midknightltd.wherewattsgo.data
 
+import com.midknightltd.hybridkit.ai.flatSchemaText
 import com.midknightltd.hybridkit.ai.Feature
 import com.midknightltd.hybridkit.ai.KitPrompt
 import com.midknightltd.hybridkit.ai.RunResult
@@ -55,7 +56,16 @@ internal fun Core.registerWattsFeatures() {
 private val promptFiles = mapOf(F1_LABEL_TEXT to "f1_label_photo")
 
 internal val wattsFeatureIds get() = featureSchemas.keys
-private fun answerSchema(feature: String) = Shared.text("schemas/${featureSchemas.getValue(feature)}")
+/**
+ * The feature's answer shape. A file that points into another file (a $ref) is flattened, so the cloud gets the whole
+ * shape and the phone's prompt holds it too; a file with no pointer goes as written. A pointer with no target must not
+ * stop the app from starting: the file then goes as written (CloudConfigTest fails on the app's real files).
+ */
+private fun answerSchema(feature: String): String {
+    val path = featureSchemas.getValue(feature)
+    val text = Shared.text("schemas/$path")
+    return if ("\"\$ref\"" in text) runCatching { flatSchemaText(path) { Shared.text("schemas/$it") } }.getOrDefault(text) else text
+}
 
 data class WattsAnswer(val answer: JsonObject? = null, val side: Side? = null, val failure: FailureKind? = null)
 
