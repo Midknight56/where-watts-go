@@ -317,35 +317,44 @@ internal fun PillButton(
 /** The tab bar: icon over label; the active tab has the copper line on top and its icon filled, with no tile. */
 @Composable
 internal fun WattsBottomBar(current: MainTab, onSelect: (MainTab) -> Unit, modifier: Modifier = Modifier) {
-    // A label grows with the phone's font size up to 1.1 times, so a long bold label still fits a 320 dp phone.
+    // Above 1.3 times text the labels draw at full size and the four tabs sit in two rows of two (kit 51d88c6). Up to
+    // there they share one row, and a label grows no more than 1.1 times.
     val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-    val label = Type.smallBold.let { it.copy(fontSize = it.fontSize * (minOf(scale, 1.1f) / scale)) }
+    val largeText = scale > 1.3f
+    val tabsPerRow = if (largeText) 2 else MainTab.entries.size
+    val label = Type.smallBold.let { if (largeText) it else it.copy(fontSize = it.fontSize * (minOf(scale, 1.1f) / scale)) }
     val accent = Tokens.p.accent
     Column(modifier = modifier.fillMaxWidth().background(Tokens.p.surface)) {
         Box(Modifier.fillMaxWidth().height(Tokens.hairline).background(Tokens.p.hair))
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = Tokens.edge),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.gap),
+            verticalArrangement = Arrangement.spacedBy(Tokens.gap),
         ) {
-            MainTab.entries.forEach { tab ->
-                val on = current == tab
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 64.dp)
-                        .drawBehind { if (on) drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx())) }
-                        .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = on }
-                        .clickable { onSelect(tab) }
-                        .padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    AppIcon(tab.icon, tint = if (on) Tokens.p.text else Tokens.p.secondText, fill = on)
-                    Text(
-                        text = tab.title,
-                        style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
-                        color = if (on) Tokens.p.text else Tokens.p.secondText,
-                    )
+            MainTab.entries.chunked(tabsPerRow).forEach { row ->
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                    row.forEach { tab ->
+                        val on = current == tab
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 64.dp)
+                                .drawBehind { if (on) drawRect(accent, size = androidx.compose.ui.geometry.Size(size.width, 3.dp.toPx())) }
+                                .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Tab; selected = on }
+                                .clickable { onSelect(tab) }
+                                .padding(horizontal = Tokens.inner, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            AppIcon(tab.icon, tint = if (on) Tokens.p.text else Tokens.p.secondText, fill = on)
+                            Text(
+                                text = tab.title,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                style = label.copy(fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
+                                color = if (on) Tokens.p.text else Tokens.p.secondText,
+                            )
+                        }
+                    }
                 }
             }
         }

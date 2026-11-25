@@ -109,7 +109,7 @@ internal suspend fun Core.approveWatts(feature: String, prompt: KitPrompt, label
     val payload = Payload(feature, prompt.text, attachments)
     if (prompt.image != null) previewImages[payload] = prompt.image!!
     return try {
-        val skip = prompt.image == null && feature in consent.textFeatures
+        val skip = prompt.image == null && whatGoesUp.canRemember(feature) && feature in consent.textFeatures
         val decision = if (skip) Decision.SEND.also { whatGoesUp.recordSent(payload) }
             else whatGoesUp.ask(payload, alwaysAsk = true)
         decision == Decision.SEND && canSendWatts(feature, prompt)

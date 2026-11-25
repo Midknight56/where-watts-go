@@ -210,6 +210,8 @@ class Core(val env: Env) {
     )
 
     init {
+        // No standing yes for any feature: the app's design has no "Do not ask again", so each send shows the sheet.
+        whatGoesUp.canRememberFor = { false }
         AppFeatures.forEach(router::register)
         registerWattsFeatures()
         registerRates()
