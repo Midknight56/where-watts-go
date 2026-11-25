@@ -6,7 +6,8 @@ body { font-variant-numeric: tabular-nums; }
 /* Buttons are pills with no heavy bottom edge. Off buttons stay dashed (the kit rule). */
 .btn { border-radius: 999px; border-bottom-width: 2px; background: var(--surface); }
 .btn.main { border-color: transparent; background: var(--main); }
-.btn:is([disabled], [aria-disabled='true']) { border-bottom-width: 2px; }
+/* Off: dashed edge on the raised fill, also for the main button (the app's .btn.main rule above would paint over it). */
+.btn:is([disabled], [aria-disabled='true']) { border-bottom-width: 2px; border-color: var(--line); background: var(--raised); }
 .btn .icon { width: 1.2em; height: 1.2em; }
 /* The base width grows with the text (em), so at 200% each button takes its own line, as on the board's 320 frame. */
 .row-btns > .btn { flex: 1 1 8em; }
