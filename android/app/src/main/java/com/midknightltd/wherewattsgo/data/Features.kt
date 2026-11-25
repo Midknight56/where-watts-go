@@ -88,7 +88,8 @@ internal fun Core.decodeWatts(feature: String, result: RunResult<String>): Watts
     return when (result) {
         is RunResult.Failed -> WattsAnswer(failure = result.failure.kind)
         is RunResult.Ok -> {
-            val answer = runCatching { Json.parseToJsonElement(result.reply.text.trim()) as? JsonObject }.getOrNull()
+            // A fence anywhere and a bare list for a one list shape are read (SchemaGuard.shape); the check still runs.
+            val answer = guard.shape(schema, result.reply.text) as? JsonObject
             if (answer != null && guard.check(schema, answer).ok) WattsAnswer(answer, result.reply.side)
             else WattsAnswer(failure = FailureKind.BAD_OUTPUT)
         }
