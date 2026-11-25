@@ -42,14 +42,23 @@ private val featureSchemas = mapOf(
 internal fun Core.registerWattsFeatures() {
     val models = { config.models("cloud_models_light") }
     val noCloud = { emptyList<String>() }
-    router.register(Feature(F1_LABEL_TEXT, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F1_LABEL_TEXT)))
-    router.register(Feature(F2_LABEL, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F2_LABEL)))
-    router.register(Feature(F3_HOURS, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F3_HOURS)))
-    router.register(Feature(F4_BILL, Mode.ONLY_ON_DEVICE, noCloud, answerSchema = answerSchema(F4_BILL)))
-    router.register(Feature(F5_METER, Mode.PREFER_ON_DEVICE, models, answerSchema = answerSchema(F5_METER)))
+    // Each phone answer is capped. Temperature stays at its default wherever a cloud model can run (Google's Gemini 3
+    // guide); only the phone only bill read is set to 0.
+    router.register(Feature(F1_LABEL_TEXT, Mode.PREFER_ON_DEVICE, models,
+        deviceAnswerTokens = 200, answerSchema = answerSchema(F1_LABEL_TEXT)))
+    router.register(Feature(F2_LABEL, Mode.PREFER_ON_DEVICE, models,
+        deviceAnswerTokens = 250, answerSchema = answerSchema(F2_LABEL)))
+    router.register(Feature(F3_HOURS, Mode.PREFER_ON_DEVICE, models,
+        deviceAnswerTokens = 400, answerSchema = answerSchema(F3_HOURS)))
+    router.register(Feature(F4_BILL, Mode.ONLY_ON_DEVICE, noCloud,
+        temperature = 0f, deviceAnswerTokens = 500, answerSchema = answerSchema(F4_BILL)))
+    router.register(Feature(F5_METER, Mode.PREFER_ON_DEVICE, models,
+        deviceAnswerTokens = 100, answerSchema = answerSchema(F5_METER)))
     router.register(Feature(F6_RATES, Mode.ONLY_IN_CLOUD, models, answerSchema = answerSchema(F6_RATES)))
-    router.register(Feature(F7_CUTS, Mode.PREFER_IN_CLOUD, models, answerSchema = answerSchema(F7_CUTS)))
-    router.register(Feature(F8_NOTE, Mode.PREFER_IN_CLOUD, models, answerSchema = answerSchema(F8_NOTE)))
+    router.register(Feature(F7_CUTS, Mode.PREFER_IN_CLOUD, models,
+        deviceAnswerTokens = 500, answerSchema = answerSchema(F7_CUTS)))
+    router.register(Feature(F8_NOTE, Mode.PREFER_IN_CLOUD, models,
+        deviceAnswerTokens = 500, answerSchema = answerSchema(F8_NOTE)))
 }
 
 /** The prompt file of F1 keeps its first name; every other prompt file is named by its feature id. */
@@ -58,7 +67,7 @@ private val promptFiles = mapOf(F1_LABEL_TEXT to "f1_label_photo")
 internal val wattsFeatureIds get() = featureSchemas.keys
 /**
  * The feature's answer shape. A file that points into another file (a $ref) is flattened, so the cloud gets the whole
- * shape and the phone's prompt holds it too; a file with no pointer goes as written. A pointer with no target must not
+ * shape. A file with no pointer goes as written. A pointer with no target must not
  * stop the app from starting: the file then goes as written (CloudConfigTest fails on the app's real files).
  */
 private fun answerSchema(feature: String): String {
@@ -69,28 +78,34 @@ private fun answerSchema(feature: String): String {
 
 data class WattsAnswer(val answer: JsonObject? = null, val side: Side? = null, val failure: FailureKind? = null)
 
+private fun wattsTemplate(feature: String): String = Shared.text("prompts/${promptFiles[feature] ?: feature}.txt")
+
 internal fun wattsPrompt(feature: String, inputs: Map<String, String> = emptyMap(), image: Bitmap? = null, bytes: Int = 0): KitPrompt {
-    val template = Shared.text("prompts/${promptFiles[feature] ?: feature}.txt")
+    val template = wattsTemplate(feature)
     val prompt = Regex("""(?<!\{)\{([a-z_]+)\}(?!\})""").replace(template) { inputs[it.groupValues[1]].orEmpty() }
     return KitPrompt(prompt.trim(), image, bytes)
 }
 
-private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt): WattsAnswer =
-    decodeWatts(feature, router.text(feature, prompt.plus(answerSchema(feature)), Side.DEVICE))
+private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt): WattsAnswer {
+    val example = deviceExamples.getValue(feature)
+    val devicePrompt = example.prompt(wattsTemplate(feature), prompt)
+    return decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), example.answer)
+}
 
 internal suspend fun Core.readWattsInCloud(feature: String, prompt: KitPrompt): WattsAnswer {
     if (!canSendWatts(feature, prompt) || !online) return WattsAnswer()
     return decodeWatts(feature, router.text(feature, prompt, Side.CLOUD))
 }
 
-internal fun Core.decodeWatts(feature: String, result: RunResult<String>): WattsAnswer {
+internal fun Core.decodeWatts(feature: String, result: RunResult<String>, exampleAnswer: JsonObject? = null): WattsAnswer {
     val schema = featureSchemas.getValue(feature)
     return when (result) {
         is RunResult.Failed -> WattsAnswer(failure = result.failure.kind)
         is RunResult.Ok -> {
             // A fence anywhere and a bare list for a one list shape are read (SchemaGuard.shape); the check still runs.
             val answer = guard.shape(schema, result.reply.text) as? JsonObject
-            if (answer != null && guard.check(schema, answer).ok) WattsAnswer(answer, result.reply.side)
+            val copiedExample = exampleAnswer != null && result.reply.side == Side.DEVICE && answer == exampleAnswer
+            if (answer != null && !copiedExample && guard.check(schema, answer).ok) WattsAnswer(answer, result.reply.side)
             else WattsAnswer(failure = FailureKind.BAD_OUTPUT)
         }
     }

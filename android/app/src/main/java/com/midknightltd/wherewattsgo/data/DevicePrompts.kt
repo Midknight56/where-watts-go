@@ -1,0 +1,55 @@
+package com.midknightltd.wherewattsgo.data
+
+import com.midknightltd.hybridkit.ai.KitPrompt
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+
+// Find the first input label in the shared template, before any person's text is substituted.
+private val inputLabel = Regex("""\s+([A-Z][a-z ]*:) \{[a-z_]+\}""")
+
+internal class DeviceExample(answerJson: String, private val input: String? = null, private val fields: String? = null) {
+    val answer = Json.parseToJsonElement(answerJson).jsonObject
+
+    fun prompt(template: String, original: KitPrompt): KitPrompt {
+        val label = inputLabel.find(template.trimStart())
+        val inputStart = label?.range?.first ?: original.text.length
+        val actualInput = original.text.substring(inputStart).trimStart()
+        val text = buildString {
+            appendLine(original.text.substring(0, inputStart))
+            fields?.let { appendLine(it) }
+            appendLine("Answer with one JSON object and nothing else.")
+            input?.let { appendLine("Example input: $it") }
+            appendLine("Example answer: $answer")
+            if (original.image != null) appendLine("Read the attached picture. Your answer must come from that picture.")
+            if (original.image == null || actualInput != label?.groupValues?.get(1)) append(actualInput)
+        }.trimEnd()
+        return KitPrompt(text, original.image, original.imageBytes, original.pdf)
+    }
+}
+
+internal val deviceExamples = mapOf(
+    F1_LABEL_TEXT to DeviceExample("""{"text":"Kestrel QX-73 137 W"}"""),
+    F2_LABEL to DeviceExample(
+        """{"watts":{"value":137,"quote":"Kestrel QX-73 rated 137 W"},"volts":null,"amps":null,"kwh_per_year":null}""",
+        input = "Label: Kestrel QX-73 rated 137 W",
+        fields = "Use watts, volts, amps and kwh_per_year. For each field give a number in value and the exact words in quote, or use null if missing.",
+    ),
+    F3_HOURS to DeviceExample(
+        """{"items":[{"thing_name":"Jade kiln","hours_per_day":1.75}]}""",
+        input = "Line: I use the jade kiln 1.75 hours a day. Thing names: [\"Jade kiln\"]",
+    ),
+    F4_BILL to DeviceExample(
+        """{"period_start":{"value":"2025-02-03","quote":"From 2025-02-03"},"period_end":{"value":"2025-03-05","quote":"To 2025-03-05"},"kwh_billed":{"value":289,"quote":"Energy used 289 kWh"},"total_amount":{"value":83.42,"quote":"Total 83.42"},"fixed_charges":null,"reading_kind":null,"prev_reading":null,"curr_reading":null}""",
+        input = "Bill: From 2025-02-03 To 2025-03-05 Energy used 289 kWh Total 83.42",
+        fields = "Use null for a missing field.",
+    ),
+    F5_METER to DeviceExample("""{"digits":"0739581"}"""),
+    F7_CUTS to DeviceExample(
+        """{"cuts":[{"thing_name":"Jade kiln","text":"Run the jade kiln for {{HOURS}} hours instead of {{HOURS_NOW}} each day to save {{SAVE_KWH}} and {{SAVE_MONEY}}."}]}""",
+        input = "Thing names: [\"Jade kiln\"]",
+    ),
+    F8_NOTE to DeviceExample(
+        """{"subject":"Could you review this meter reading?","body":"Hello, I am {{NAME}} and my account is {{ACCOUNT}}. Could you compare {{READINGS_TABLE}} with the reading on my bill dated {{BILL_DATE}}? Thank you."}""",
+        input = "Kind of case: readings_differ",
+    ),
+)
