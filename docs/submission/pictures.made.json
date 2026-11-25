@@ -1,0 +1,40 @@
+{
+  "base": "https://where-watts-go.web.app",
+  "colors": {
+    "bg": "rgb(247, 245, 240)",
+    "text": "rgb(30, 36, 34)",
+    "accent": "#9A4A1C"
+  },
+  "thumbnail": [
+    "step-5.png",
+    "step-7.png",
+    "step-8.png"
+  ],
+  "gallery": [
+    {
+      "file": "gallery-01.png",
+      "from": "step-5.png",
+      "title": "Read the label"
+    },
+    {
+      "file": "gallery-02.png",
+      "from": "step-7.png",
+      "title": "The A/C is $61 of your $150"
+    },
+    {
+      "file": "gallery-03.png",
+      "from": "step-8.png",
+      "title": "Cuts you can make"
+    },
+    {
+      "file": "gallery-04.png",
+      "from": "step-9.png",
+      "title": "A note to your provider"
+    },
+    {
+      "file": "gallery-05.png",
+      "from": "step-10a.png",
+      "title": "See what goes up"
+    }
+  ]
+}

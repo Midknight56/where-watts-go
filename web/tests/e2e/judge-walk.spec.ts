@@ -37,7 +37,10 @@ const controls = (page: Page) => ({
 const judgeStep = (page: Page, testInfo: TestInfo) =>
   (number: number, title: string, action: (picture: (extra?: string) => Promise<Buffer>) => Promise<void>) =>
     test.step(`${number}. ${title}`, () => action((extra = '') => page.screenshot({
-      path: resolve('..', 'docs', 'judge-walk', testInfo.project.name, `step-${number}${extra}.png`),
+      // UPDATE_JUDGE_SHOTS=1 (the submission picture tool) saves the phone walk where that tool reads it.
+      path: process.env.UPDATE_JUDGE_SHOTS === '1' && testInfo.project.name === 'phone'
+        ? resolve('..', 'docs', 'screens', 'judge', `step-${number}${extra}.png`)
+        : resolve('..', 'docs', 'judge-walk', testInfo.project.name, `step-${number}${extra}.png`),
       fullPage: false,
     })));
 

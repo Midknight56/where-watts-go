@@ -1,0 +1,46 @@
+{
+  "app": "Where Watts Go",
+  "base": "https://where-watts-go.web.app",
+  "walk": [
+    "tests/e2e/judge-walk.spec.ts"
+  ],
+  "thumbnail": {
+    "answer": "The A/C is $61 of your $150.",
+    "sub": "See what each thing in your home costs on your power bill.",
+    "screens": [
+      "step-5.png",
+      "step-7.png",
+      "step-8.png"
+    ]
+  },
+  "gallery": [
+    {
+      "screen": "step-5.png",
+      "title": "Read the label",
+      "detail": "Watts are read from the label text, then you check them."
+    },
+    {
+      "screen": "step-7.png",
+      "title": "The A/C is $61 of your $150",
+      "detail": "Your list explains 318 of 400 kWh. The rest shows as Unexplained."
+    },
+    {
+      "screen": "step-8.png",
+      "title": "Cuts you can make",
+      "detail": "At 7 hours a day instead of 8, the A/C saves about 20.25 kWh and $8 a month."
+    },
+    {
+      "screen": "step-9.png",
+      "title": "A note to your provider",
+      "detail": "The bill says it was estimated, so ask for it to be checked."
+    },
+    {
+      "screen": "step-10a.png",
+      "title": "See what goes up",
+      "detail": "The model, the size and the exact words, before anything is sent."
+    }
+  ],
+  "colors": {
+    "accent": "#9A4A1C"
+  }
+}
