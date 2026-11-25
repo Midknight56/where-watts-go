@@ -1,5 +1,7 @@
 package com.midknightltd.wherewattsgo.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.clickable
@@ -169,7 +171,17 @@ private fun WireContent(name: String, sub: String?, value: String?, onClick: (()
         ) {
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(name, style = Type.bodyBold.copy(fontSize = 18.sp), color = Tokens.p.text)
+                    // A name whose longest word is wider than the row ("conditioner" at 320 dp, 200%) steps down until
+                    // no line ends inside a word, as the kit's list row does.
+                    var step by androidx.compose.runtime.remember(name) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+                    Text(name, style = Type.bodyBold.copy(fontSize = 18.sp * step), color = Tokens.p.text, onTextLayout = { layout ->
+                        val text = layout.layoutInput.text.text
+                        val broken = (0 until layout.lineCount - 1).any { line ->
+                            val end = layout.getLineEnd(line, visibleEnd = false)
+                            end in 1 until text.length && !text[end - 1].isWhitespace() && !text[end].isWhitespace()
+                        }
+                        if (broken && step > 0.5f) step *= 0.95f
+                    })
                     if (sub != null) Text(sub, style = Type.small, color = Tokens.p.secondText)
                 }
                 if (value != null) Text(value, style = Type.body, color = Tokens.p.secondText)

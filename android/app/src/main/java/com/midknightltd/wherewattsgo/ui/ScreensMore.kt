@@ -119,224 +119,222 @@ fun ScreensMore(
         if (core.openOlderWorkspace(name)) { ready = null; picked = null; open = null; olderTick++; onOpenHome() }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .testTag("more-screen"),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(text = S("tab.more"), style = AppType.title, color = AppTheme.pal.text)
+    PageScroll(Modifier.fillMaxWidth().testTag("more-screen")) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(text = S("tab.more"), style = AppType.title, color = AppTheme.pal.text)
 
-        MoreLink(
-            title = S("more.model"),
-            subtitle = if (core.gate.isReady) S("more.model_ready") else S("more.model_not_ready"),
-            onClick = onOpenGate,
-        )
+            MoreLink(
+                title = S("more.model"),
+                subtitle = if (core.gate.isReady) S("more.model_ready") else S("more.model_not_ready"),
+                onClick = onOpenGate,
+            )
 
-        CardBox {
-            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PalSwitch(
-                    title = S("more.cloud"),
-                    line = if (consent?.cloudHelpOn == true) core.closedReason()?.let { S("up.blocked", "why" to reasonWords(it)) } else S("more.cloud_line_off"),
-                    on = consent?.cloudHelpOn ?: false,
-                    // As web: the switch only turns cloud help on or off; the questions wait behind the Continue below.
-                    onToggle = { core.setCloudHelp(!(consent?.cloudHelpOn ?: false)) },
-                )
-                val why = if (consent?.cloudHelpOn == true) core.closedReason() else null
-                if (why == "questions" || why == "age") {
-                    PillButton(text = S("up.continue"), primary = true, modifier = Modifier.testTag("more-cloud-continue"), onClick = { onOpenWhatGoesUp(true) })
-                }
-                Text(text = S("more.models", "list" to core.config.models("cloud_models_light").joinToString(", ")), style = AppType.small, color = AppTheme.pal.secondText)
-                Text(text = S("more.cloud_off"), style = AppType.small, color = AppTheme.pal.secondText)
-                if (consent?.textFeatures?.isNotEmpty() == true) {
-                    PillButton(text = S("more.ask_again"), primary = false, modifier = Modifier.testTag("more-ask-again"), onClick = { core.askAgain() })
-                }
-                PillButton(text = S("up.title"), primary = false, onClick = { onOpenWhatGoesUp(false) })
-            }
-        }
-
-        CardBox {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PalSwitch(
-                    title = S("more.sync"),
-                    line = S("more.sync_line"),
-                    on = consent?.syncOn ?: false,
-                    modifier = Modifier.testTag("more-sync"),
-                    onToggle = { if (consent?.syncOn == true) core.setSync(false) else syncAsk = true },
-                )
-                if (syncAsk) {
-                    Text(text = S("more.sync_on_title"), style = AppType.bodyBold, color = AppTheme.pal.text)
-                    Text(text = S("more.sync_on_line"), style = AppType.small, color = AppTheme.pal.secondText)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                        PillButton(text = S("more.enable_sync"), primary = true, modifier = Modifier.weight(1f).testTag("more-sync-yes"), onClick = { syncAsk = false; core.setSync(true) })
-                        PillButton(text = S("more.keep_local"), primary = false, modifier = Modifier.weight(1f), onClick = { syncAsk = false })
-                    }
-                }
-            }
-        }
-
-        MoreLink(title = S("more.ledger"), subtitle = S("more.ledger_line"), onClick = onOpenLedger)
-
-        if (ws.record != null) {
-            MoreLink(title = S("more.workspace"), subtitle = "", tag = "more-workspace", onClick = { toggle("workspace") })
-            if (open == "workspace") WorkspaceCard(core) { open = null }
-        }
-
-        MoreLink(
-            title = S("more.account"),
-            subtitle = syncChipWords(consent?.syncOn == true, account is com.midknightltd.hybridkit.base.SignInState.SignedIn, ws.unsynced.size),
-            tag = "more-account",
-            onClick = { toggle("account") },
-        )
-        if (open == "account") {
-            var outAsk by remember { mutableStateOf(false) }
-            val link by core.link.collectAsState()
-            val linkBusy by core.linkBusy.collectAsState()
-            val kind = remember(account) { core.accountKind() }
-            CardBox(modifier = Modifier.testTag("more-account-card")) {
-                Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    Text(
-                        text = when (kind) { "google" -> S("more.google"); "anonymous" -> S("more.anonymous"); else -> S("more.not_signed") },
-                        style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-account-kind"),
+            CardBox {
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PalSwitch(
+                        title = S("more.cloud"),
+                        line = if (consent?.cloudHelpOn == true) core.closedReason()?.let { S("up.blocked", "why" to reasonWords(it)) } else S("more.cloud_line_off"),
+                        on = consent?.cloudHelpOn ?: false,
+                        // As web: the switch only turns cloud help on or off; the questions wait behind the Continue below.
+                        onToggle = { core.setCloudHelp(!(consent?.cloudHelpOn ?: false)) },
                     )
-                    if (kind != "google") {
-                        PillButton(
-                            text = S("more.link_google"), primary = true, enabled = !linkBusy && core.online,
-                            modifier = Modifier.fillMaxWidth().testTag("more-link-google"),
-                            onClick = { core.startLink { (tokenHook ?: ::realGoogleToken)(context) } },
-                        )
+                    val why = if (consent?.cloudHelpOn == true) core.closedReason() else null
+                    if (why == "questions" || why == "age") {
+                        PillButton(text = S("up.continue"), primary = true, modifier = Modifier.testTag("more-cloud-continue"), onClick = { onOpenWhatGoesUp(true) })
                     }
-                    when (val l = link) {
-                        is LinkView.Clash -> Column(modifier = Modifier.testTag("more-collision"), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                            Text(text = S("more.collision"), style = AppType.body, color = AppTheme.pal.text)
-                            Text(text = S("more.this_device"), style = AppType.bodyBold, color = AppTheme.pal.text)
-                            ws.record?.let { Text(text = it.name, style = AppType.body, color = AppTheme.pal.text) }
-                            Text(text = sideText(if (ws.record == null) 0 else 1, ws.record?.updatedAt), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-side-device"))
-                            Text(text = S("more.your_account"), style = AppType.bodyBold, color = AppTheme.pal.text)
-                            l.other.name?.let { Text(text = it, style = AppType.body, color = AppTheme.pal.text) }
-                            Text(text = sideText(l.other.count, l.other.savedAt), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-side-account"))
-                            PillButton(text = S("more.use_account"), primary = false, modifier = Modifier.fillMaxWidth().testTag("more-use-account"), onClick = {
-                                scope.launch {
-                                    if (core.useAccountWorkspace(l.handle)) {
-                                        core.link.value = null
-                                        onOpenHome()
-                                    } else core.link.value = LinkView.Failed
-                                }
-                            })
-                            Text(text = S("more.use_account_note"), style = AppType.small, color = AppTheme.pal.secondText)
-                            PillButton(text = S("more.keep_this"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-keep-this"), onClick = {
-                                core.keepThisWorkspace(); core.link.value = null
-                            })
-                            Text(text = S("more.keep_this_note"), style = AppType.small, color = AppTheme.pal.secondText)
+                    Text(text = S("more.models", "list" to core.config.models("cloud_models_light").joinToString(", ")), style = AppType.small, color = AppTheme.pal.secondText)
+                    Text(text = S("more.cloud_off"), style = AppType.small, color = AppTheme.pal.secondText)
+                    if (consent?.textFeatures?.isNotEmpty() == true) {
+                        PillButton(text = S("more.ask_again"), primary = false, modifier = Modifier.testTag("more-ask-again"), onClick = { core.askAgain() })
+                    }
+                    PillButton(text = S("up.title"), primary = false, onClick = { onOpenWhatGoesUp(false) })
+                }
+            }
+
+            CardBox {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PalSwitch(
+                        title = S("more.sync"),
+                        line = S("more.sync_line"),
+                        on = consent?.syncOn ?: false,
+                        modifier = Modifier.testTag("more-sync"),
+                        onToggle = { if (consent?.syncOn == true) core.setSync(false) else syncAsk = true },
+                    )
+                    if (syncAsk) {
+                        Text(text = S("more.sync_on_title"), style = AppType.bodyBold, color = AppTheme.pal.text)
+                        Text(text = S("more.sync_on_line"), style = AppType.small, color = AppTheme.pal.secondText)
+                        ButtonPair {
+                            PillButton(text = S("more.enable_sync"), primary = true, modifier = Modifier.testTag("more-sync-yes"), onClick = { syncAsk = false; core.setSync(true) })
+                            PillButton(text = S("more.keep_local"), primary = false, onClick = { syncAsk = false })
                         }
-                        LinkView.Cancelled -> Text(text = S("more.link_cancelled"), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-link-cancelled"))
-                        LinkView.Blocked -> Text(text = S("more.link_blocked"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-link-blocked"))
-                        LinkView.Failed -> Text(text = S("more.link_failed"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-link-failed"))
-                        else -> {}
                     }
-                    if (kind != "none") {
-                        if (!outAsk) {
-                            PillButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-sign-out"), onClick = { outAsk = true })
-                        } else {
-                            val pending = core.pendingChanges()
-                            if (pending > 0) Text(text = S("more.sign_out_warn", "n" to pending), style = AppType.small, color = AppTheme.pal.secondText)
-                            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                                PillButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-sign-out-yes"), onClick = { scope.launch { core.signOutAccount(); outAsk = false } })
-                                PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { outAsk = false })
+                }
+            }
+
+            MoreLink(title = S("more.ledger"), subtitle = S("more.ledger_line"), onClick = onOpenLedger)
+
+            if (ws.record != null) {
+                MoreLink(title = S("more.workspace"), subtitle = "", tag = "more-workspace", onClick = { toggle("workspace") })
+                if (open == "workspace") WorkspaceCard(core) { open = null }
+            }
+
+            MoreLink(
+                title = S("more.account"),
+                subtitle = syncChipWords(consent?.syncOn == true, account is com.midknightltd.hybridkit.base.SignInState.SignedIn, ws.unsynced.size),
+                tag = "more-account",
+                onClick = { toggle("account") },
+            )
+            if (open == "account") {
+                var outAsk by remember { mutableStateOf(false) }
+                val link by core.link.collectAsState()
+                val linkBusy by core.linkBusy.collectAsState()
+                val kind = remember(account) { core.accountKind() }
+                CardBox(modifier = Modifier.testTag("more-account-card")) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                        Text(
+                            text = when (kind) { "google" -> S("more.google"); "anonymous" -> S("more.anonymous"); else -> S("more.not_signed") },
+                            style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-account-kind"),
+                        )
+                        if (kind != "google") {
+                            PillButton(
+                                text = S("more.link_google"), primary = true, enabled = !linkBusy && core.online,
+                                modifier = Modifier.fillMaxWidth().testTag("more-link-google"),
+                                onClick = { core.startLink { (tokenHook ?: ::realGoogleToken)(context) } },
+                            )
+                        }
+                        when (val l = link) {
+                            is LinkView.Clash -> Column(modifier = Modifier.testTag("more-collision"), verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                                Text(text = S("more.collision"), style = AppType.body, color = AppTheme.pal.text)
+                                Text(text = S("more.this_device"), style = AppType.bodyBold, color = AppTheme.pal.text)
+                                ws.record?.let { Text(text = it.name, style = AppType.body, color = AppTheme.pal.text) }
+                                Text(text = sideText(if (ws.record == null) 0 else 1, ws.record?.updatedAt), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-side-device"))
+                                Text(text = S("more.your_account"), style = AppType.bodyBold, color = AppTheme.pal.text)
+                                l.other.name?.let { Text(text = it, style = AppType.body, color = AppTheme.pal.text) }
+                                Text(text = sideText(l.other.count, l.other.savedAt), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-side-account"))
+                                PillButton(text = S("more.use_account"), primary = false, modifier = Modifier.fillMaxWidth().testTag("more-use-account"), onClick = {
+                                    scope.launch {
+                                        if (core.useAccountWorkspace(l.handle)) {
+                                            core.link.value = null
+                                            onOpenHome()
+                                        } else core.link.value = LinkView.Failed
+                                    }
+                                })
+                                Text(text = S("more.use_account_note"), style = AppType.small, color = AppTheme.pal.secondText)
+                                PillButton(text = S("more.keep_this"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-keep-this"), onClick = {
+                                    core.keepThisWorkspace(); core.link.value = null
+                                })
+                                Text(text = S("more.keep_this_note"), style = AppType.small, color = AppTheme.pal.secondText)
+                            }
+                            LinkView.Cancelled -> Text(text = S("more.link_cancelled"), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-link-cancelled"))
+                            LinkView.Blocked -> Text(text = S("more.link_blocked"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-link-blocked"))
+                            LinkView.Failed -> Text(text = S("more.link_failed"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-link-failed"))
+                            else -> {}
+                        }
+                        if (kind != "none") {
+                            if (!outAsk) {
+                                PillButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-sign-out"), onClick = { outAsk = true })
+                            } else {
+                                val pending = core.pendingChanges()
+                                if (pending > 0) Text(text = S("more.sign_out_warn", "n" to pending), style = AppType.small, color = AppTheme.pal.secondText)
+                                ButtonPair {
+                                    PillButton(text = S("more.sign_out"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-sign-out-yes"), onClick = { scope.launch { core.signOutAccount(); outAsk = false } })
+                                    PillButton(text = S("common.cancel"), primary = false, onClick = { outAsk = false })
+                                }
                             }
                         }
                     }
                 }
             }
-        }
 
-        MoreLink(title = S("more.copy"), subtitle = S("more.copy_line"), tag = "more-copy", onClick = { toggle("copy") })
-        if (open == "copy") {
-            CardBox {
-                PillButton(text = S("more.copy"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-copy-make"), onClick = {
-                    val out = File(File(context.cacheDir, "export"), core.copyName())
-                    out.parentFile?.mkdirs()
-                    out.writeBytes(core.copyArchive())
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.copies", out)
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "application/json"
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    open = null
-                })
-            }
-        }
-
-        MoreLink(title = S("more.restore"), subtitle = "", tag = "more-restore", onClick = { toggle("restore"); ready = null; restoreMsg = null })
-        if (open == "restore") {
-            CardBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    restoreMsg?.let { Text(text = it, style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-restore-error")) }
-                    val r = ready
-                    if (r != null) {
-                        Text(text = S("restore.ready", "date" to Format.date(r.madeOn), "n" to r.count), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-restore-ready"))
-                        Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
-                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                            PillButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-restore-open"), onClick = { openWorkspace(r.name) })
-                            PillButton(text = S("restore.keep"), primary = false, modifier = Modifier.weight(1f).testTag("more-restore-keep"), onClick = { ready = null; open = null })
+            MoreLink(title = S("more.copy"), subtitle = S("more.copy_line"), tag = "more-copy", onClick = { toggle("copy") })
+            if (open == "copy") {
+                CardBox {
+                    PillButton(text = S("more.copy"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-copy-make"), onClick = {
+                        val out = File(File(context.cacheDir, "export"), core.copyName())
+                        out.parentFile?.mkdirs()
+                        out.writeBytes(core.copyArchive())
+                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.copies", out)
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                    } else {
-                        PillButton(text = S("more.restore"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-restore-pick"), onClick = {
-                            picker.launch(arrayOf("application/json", "*/*"))
-                        })
-                    }
+                        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        open = null
+                    })
                 }
             }
-        }
 
-        MoreLink(title = S("more.older"), subtitle = "", tag = "more-older", onClick = { toggle("older"); picked = null })
-        if (open == "older") {
-            CardBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    val rows = remember(olderTick, ws) { core.olderWorkspaces() }
-                    val p = picked
-                    if (p != null) {
-                        Text(text = p.name, style = AppType.bodyBold, color = AppTheme.pal.text)
-                        Text(text = S("more.older_row", "date" to Format.date(p.date), "n" to p.count), style = AppType.body, color = AppTheme.pal.text)
-                        Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
-                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                            PillButton(text = S("restore.open"), primary = true, modifier = Modifier.weight(1f).testTag("more-older-open"), onClick = { openWorkspace(p.key) })
-                            PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = { picked = null })
-                        }
-                    } else {
-                        if (rows.isEmpty()) Text(text = S("more.copy_none"), style = AppType.small, color = AppTheme.pal.secondText)
-                        rows.forEach { row ->
-                            PillButton(text = S("more.older_named", "name" to row.name, "date" to Format.date(row.date), "n" to row.count), primary = false,
-                                modifier = Modifier.fillMaxWidth().testTag("more-older-${row.key}"), onClick = { picked = row })
+            MoreLink(title = S("more.restore"), subtitle = "", tag = "more-restore", onClick = { toggle("restore"); ready = null; restoreMsg = null })
+            if (open == "restore") {
+                CardBox {
+                    Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                        restoreMsg?.let { Text(text = it, style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-restore-error")) }
+                        val r = ready
+                        if (r != null) {
+                            Text(text = S("restore.ready", "date" to Format.date(r.madeOn), "n" to r.count), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-restore-ready"))
+                            Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
+                            ButtonPair {
+                                PillButton(text = S("restore.open"), primary = true, modifier = Modifier.testTag("more-restore-open"), onClick = { openWorkspace(r.name) })
+                                PillButton(text = S("restore.keep"), primary = false, modifier = Modifier.testTag("more-restore-keep"), onClick = { ready = null; open = null })
+                            }
+                        } else {
+                            PillButton(text = S("more.restore"), primary = true, modifier = Modifier.fillMaxWidth().testTag("more-restore-pick"), onClick = {
+                                picker.launch(arrayOf("application/json", "*/*"))
+                            })
                         }
                     }
                 }
             }
+
+            MoreLink(title = S("more.older"), subtitle = "", tag = "more-older", onClick = { toggle("older"); picked = null })
+            if (open == "older") {
+                CardBox {
+                    Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                        val rows = remember(olderTick, ws) { core.olderWorkspaces() }
+                        val p = picked
+                        if (p != null) {
+                            Text(text = p.name, style = AppType.bodyBold, color = AppTheme.pal.text)
+                            Text(text = S("more.older_row", "date" to Format.date(p.date), "n" to p.count), style = AppType.body, color = AppTheme.pal.text)
+                            Text(text = S("restore.kept"), style = AppType.small, color = AppTheme.pal.secondText)
+                            ButtonPair {
+                                PillButton(text = S("restore.open"), primary = true, modifier = Modifier.testTag("more-older-open"), onClick = { openWorkspace(p.key) })
+                                PillButton(text = S("common.cancel"), primary = false, onClick = { picked = null })
+                            }
+                        } else {
+                            if (rows.isEmpty()) Text(text = S("more.copy_none"), style = AppType.small, color = AppTheme.pal.secondText)
+                            rows.forEach { row ->
+                                PillButton(text = S("more.older_named", "name" to row.name, "date" to Format.date(row.date), "n" to row.count), primary = false,
+                                    modifier = Modifier.fillMaxWidth().testTag("more-older-${row.key}"), onClick = { picked = row })
+                            }
+                        }
+                    }
+                }
+            }
+
+            MoreLink(title = S("more.delete"), subtitle = "", tag = "more-delete", onClick = { toggle("delete") })
+            if (open == "delete") DeleteCard(core, onOpenCopy = { open = "copy" }) { open = null }
+
+            // The policy page the web build makes from PRIVACY.md, opened in the browser (shared/tables/app.json privacy_url).
+            val uri = LocalUriHandler.current
+            MoreLink(
+                title = S("more.privacy"),
+                subtitle = "",
+                tag = "more-privacy",
+                onClick = { uri.openUri(Shared.json("tables/app.json")["privacy_url"]?.jsonPrimitive?.content.orEmpty()) },
+            )
+
+            MoreLink(
+                title = S("more.about"),
+                subtitle = S("about.version", "v" to Shared.json("tables/app.json")["version"]?.jsonPrimitive?.content.orEmpty()),
+                onClick = onOpenAbout,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
-
-        MoreLink(title = S("more.delete"), subtitle = "", tag = "more-delete", onClick = { toggle("delete") })
-        if (open == "delete") DeleteCard(core, onOpenCopy = { open = "copy" }) { open = null }
-
-        // The policy page the web build makes from PRIVACY.md, opened in the browser (shared/tables/app.json privacy_url).
-        val uri = LocalUriHandler.current
-        MoreLink(
-            title = S("more.privacy"),
-            subtitle = "",
-            tag = "more-privacy",
-            onClick = { uri.openUri(Shared.json("tables/app.json")["privacy_url"]?.jsonPrimitive?.content.orEmpty()) },
-        )
-
-        MoreLink(
-            title = S("more.about"),
-            subtitle = S("about.version", "v" to Shared.json("tables/app.json")["version"]?.jsonPrimitive?.content.orEmpty()),
-            onClick = onOpenAbout,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -371,9 +369,9 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
             Text(text = S("delete.step1"), style = AppType.bodyBold, color = AppTheme.pal.text)
             if (phase == "failed") {
                 Text(text = S("delete.failed"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-failed"))
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    PillButton(text = S("common.retry"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-retry"), onClick = { go(cloud) })
-                    PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
+                ButtonPair {
+                    PillButton(text = S("common.retry"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-delete-retry"), onClick = { go(cloud) })
+                    PillButton(text = S("common.cancel"), primary = false, onClick = onDone)
                 }
             } else if (phase == "working") {
                 Text(text = S("delete.working"), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-delete-working"))
@@ -382,21 +380,21 @@ private fun DeleteCard(core: Core, onOpenCopy: () -> Unit, onDone: () -> Unit) {
                 if (cloud) Text(text = S("delete.scope_cloud"), style = AppType.body, color = AppTheme.pal.text)
                 val archives = remember { core.env.store.archiveCount() }
                 if (archives > 0) Text(text = S("delete.scope_archives", "n" to archives), style = AppType.body, color = AppTheme.pal.text, modifier = Modifier.testTag("more-delete-archives"))
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-                    PillButton(text = S("delete.export_first"), primary = false, modifier = Modifier.weight(1f), onClick = onOpenCopy)
-                    PillButton(text = S("common.next"), kind = ActionKind.Danger, modifier = Modifier.weight(1f).testTag("more-delete-next"), onClick = { step = 2 })
+                ButtonPair {
+                    PillButton(text = S("delete.export_first"), primary = false, onClick = onOpenCopy)
+                    PillButton(text = S("common.next"), kind = ActionKind.Danger, modifier = Modifier.testTag("more-delete-next"), onClick = { step = 2 })
                 }
             } else {
                 HintField(label = S("delete.type"), value = typed, onValueChange = { typed = it }, placeholder = "", modifier = Modifier.testTag("more-delete-type"))
                 val noSignal = cloud && !core.online
                 if (noSignal) Text(text = S("delete.needs_signal"), style = AppType.body, color = AppTheme.pal.error, modifier = Modifier.testTag("more-delete-needs-signal"))
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.gap)) {
+                ButtonPair {
                     PillButton(
                         text = if (noSignal) S("delete.local_only") else S("delete.go"), kind = ActionKind.Danger, enabled = typed.trim() == S("delete.phrase"),
-                        modifier = Modifier.weight(1f).testTag("more-delete-go"),
+                        modifier = Modifier.testTag("more-delete-go"),
                         onClick = { go(cloud && !noSignal) },
                     )
-                    PillButton(text = S("common.cancel"), primary = false, modifier = Modifier.weight(1f), onClick = onDone)
+                    PillButton(text = S("common.cancel"), primary = false, onClick = onDone)
                 }
             }
         }

@@ -49,7 +49,7 @@ class WordWalkStatesTest {
 
     @Before fun setUp() {
         TestShared.install()
-        RuntimeEnvironment.setQualifiers("w320dp-h640dp-xxhdpi")
+        RuntimeEnvironment.setQualifiers("w320dp-h568dp-xxhdpi")
         RuntimeEnvironment.setFontScale(2f)
         LinearFont.on(2f)
     }
