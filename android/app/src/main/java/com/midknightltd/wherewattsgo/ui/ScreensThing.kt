@@ -170,6 +170,9 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
             method = ""
         }
         if (busy) WattsText(S("common.reading"))
+        // What the read said goes here, by the read button, as on the web: under the whole form it was off the screen.
+        val readNotice = noticeKey?.takeIf { it != "required_fields" }
+        readNotice?.let { ErrorLine(D(it)) }
         WattsField(D("thing_name"), name, { name = it })
         WattsField(D("watts"), watts, { watts = it; clearFact("watts") }, numeric = true)
         WattsField(D("volts"), volts, { volts = it; clearFact("volts") }, numeric = true)
@@ -178,7 +181,8 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         WattsField(D("hours_per_day"), hours, { hours = it }, numeric = true)
         WattsField(D("duty_percent"), duty, { duty = it }, hint = D("percent_value", "percent" to wattsNumber(dutyDefault(name))), numeric = true)
         quotes.values.forEach { WattsText(it) }
-        noticeKey?.let { ErrorLine(D(it)) }
+        // A save that was refused says so at the end of the form, by the Save button.
+        noticeKey?.takeIf { it == "required_fields" }?.let { ErrorLine(D(it)) }
     }
 }
 
