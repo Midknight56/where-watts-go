@@ -135,12 +135,15 @@ struct MainTabs: View {
       if let route = watts.path.last {
         WattsDestination(route: route).id(route)
       } else {
-        switch nav.tab {
-        case .home: HomeScreen(workspace: workspace)
-        case .bills: WattsBills()
-        case .meter: WattsMeter()
-        case .more: MoreScreen()
+        Group {
+          switch nav.tab {
+          case .home: HomeScreen(workspace: workspace)
+          case .bills: WattsBills()
+          case .meter: WattsMeter()
+          case .more: MoreScreen()
+          }
         }
+        .padding(.top, T.gap)
       }
       if !keyboardUp && watts.path.isEmpty {
         BottomBar(tab: Binding(get: { nav.tab }, set: { tab in
