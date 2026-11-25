@@ -38,6 +38,12 @@ nonisolated enum WattsPhotoPurpose: Sendable {
 nonisolated struct WattsLabelPhotoAnswer: Decodable, Sendable { let text: String }
 nonisolated struct WattsMeterPhotoAnswer: Decodable, Sendable { let digits: String }
 nonisolated struct WattsHoursAnswer: Decodable, Sendable { let items: [HoursItem] }
+
+/// A read line: the hours checked against the things, and the things it names that got no hours.
+nonisolated struct WattsHoursRead: Sendable {
+  let match: HoursMatch
+  let unread: [String]
+}
 nonisolated struct WattsRatesAnswer: Decodable, Sendable { let cards: [RateCard] }
 nonisolated struct WattsCutsAnswer: Decodable, Sendable { let cuts: [CutText] }
 nonisolated struct WattsModelAnswer<Value: Sendable>: Sendable {
@@ -76,12 +82,18 @@ extension AppModel {
     return WattsModelAnswer(value: checkLabel(text: text, answer: answer.value, limits: domain.wattLimits), side: answer.side)
   }
 
-  func readWattsHours(_ line: String, things: [WattsThing]) async -> WattsModelAnswer<HoursMatch>? {
+  func readWattsHours(_ line: String, things: [WattsThing]) async -> WattsModelAnswer<WattsHoursRead>? {
     let names = things.map(\.name)
     let result = await wattsAnswer(Self.wattsSpec(.hours), WattsHoursAnswer.self,
                                    vars: ["line": line, "thing_names": WattsJSON.text(names) ?? "[]"])
     guard let answer = try? result.get() else { return nil }
-    return WattsModelAnswer(value: matchHours(answer.value.items, names: names), side: answer.side)
+    // "All day" is 24 hours whatever the model read; "all night" names no number, so its hours are not offered.
+    let said = allDayHours(line: line, names: names, items: answer.value.items)
+    let guessed = nightGuesses(line: line, names: names, items: said)
+    let checked = matchHours(said.filter { !guessed.contains($0) }, names: names)
+    // The named things that got no hours are asked for on the screen.
+    let unread = unreadThings(line: line, names: names, items: checked.matched + checked.pick)
+    return WattsModelAnswer(value: WattsHoursRead(match: checked, unread: unread), side: answer.side)
   }
 
   func readWattsBill(_ text: String) async -> WattsModelAnswer<BillCheck>? {

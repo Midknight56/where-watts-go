@@ -26,6 +26,11 @@ enum WattsDebug {
     default: break
     }
     // A typed name that is none of the things: the read asks which thing it is.
+    // A second thing the typed line names with no hours: the screen asks for it.
+    if state == "S06.missing" {
+      app.saveWattsThing(WattsThing(id: "thing-fan", name: "Fan", watts: 40, quotes: ["watts": "40 W"],
+                                    source: .typed, hoursPerDay: 2, dutyPercent: 100, side: .device))
+    }
     if state == "S06.pick" {
       app.saveWattsThing(WattsThing(id: "thing-fridge", name: "Fridge", watts: 150, quotes: ["watts": "150 W"],
                                     source: .typed, hoursPerDay: 24, dutyPercent: 40, side: .device))

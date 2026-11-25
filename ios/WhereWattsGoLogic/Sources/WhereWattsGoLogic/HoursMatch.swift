@@ -1,3 +1,5 @@
+import Foundation
+
 public struct HoursItem: Codable, Equatable, Sendable {
     public let thingName: String
     public let hoursPerDay: Double
@@ -48,4 +50,119 @@ public struct CloudHoursBody: Encodable, Sendable {
 
 public func cloudHoursBody(line: String, thingNames: [String]) -> CloudHoursBody {
     CloudHoursBody(line: line, thingNames: thingNames)
+}
+
+// Port of shared/logic/hoursMatch.ts; shared/fixtures/logic/hours_all_day.json holds the cases.
+// Words that say a thing never stops.
+private let allDayWords = hoursRegex(#"\b(?:all day(?: long)?|all the time|always on|always plugged in|a?round the clock|day and night|non[- ]?stop)\b|\b24\s*/\s*7(?![\d/])"#)
+// Words that say a thing runs through the night. They name no number of hours, so the person says.
+private let allNightWords = hoursRegex(#"\b(?:all night(?: long)?|over ?night|through the night)\b"#)
+// The all day words about some days or some times only, or turned round, say nothing about every day.
+private let notDaily = hoursRegex(#"\b(?:not|never|no|sometimes|some days|when|while|weekends?|weekdays?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b|n['’]t\b"#)
+private let aDigit = hoursRegex(#"\d"#)
+private let clauseBreak = hoursRegex(#"[,;\n]|\.(?!\d)|\bbut\b"#)
+private let andBreak = hoursRegex(#"\band\b(?!\s+night\b)"#)
+
+private func hoursRegex(_ pattern: String) -> NSRegularExpression {
+    // The patterns are fixed text, so they always compile.
+    try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+}
+
+private func called(_ name: String) -> NSRegularExpression {
+    hoursRegex(#"(?<![\p{L}\p{N}])"# + NSRegularExpression.escapedPattern(for: name) + #"s?(?![\p{L}\p{N}])"#)
+}
+
+private extension NSRegularExpression {
+    func found(in text: String) -> Bool {
+        firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
+    func blanked(_ text: String) -> String {
+        stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: " ")
+    }
+
+    func pieces(_ text: String) -> [String] {
+        let whole = text as NSString
+        var out: [String] = []
+        var from = 0
+        for match in matches(in: text, range: NSRange(location: 0, length: whole.length)) {
+            out.append(whole.substring(with: NSRange(location: from, length: match.range.location - from)))
+            from = match.range.location + match.range.length
+        }
+        out.append(whole.substring(from: from))
+        return out
+    }
+}
+
+/// Each name once, in first seen order, blanks left out, longest first (a stable sort, as in JavaScript), so
+/// "Bedroom TV" is not also read as "TV".
+private func longestFirst(_ names: [String]) -> [String] {
+    var seen = Set<String>()
+    let once = names.filter { seen.insert($0).inserted }
+    return once.enumerated()
+        .filter { !$0.element.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        .sorted { $0.element.utf16.count != $1.element.utf16.count ? $0.element.utf16.count > $1.element.utf16.count : $0.offset < $1.offset }
+        .map(\.element)
+}
+
+/// The things (lower case) named in a part of the line that `wanted` takes. A part that states a number is not asked.
+private func thingsSaid(_ line: String, names: [String], items: [HoursItem], wanted: (String) -> Bool) -> Set<String> {
+    let candidates = longestFirst(names + items.map(\.thingName))
+    func stated(_ part: String) -> Bool {
+        aDigit.found(in: candidates.reduce(allDayWords.blanked(part)) { rest, name in called(name).blanked(rest) })
+    }
+    var found = Set<String>()
+    for clause in clauseBreak.pieces(line) {
+        // A clause with a number, or with both day and night words, is read piece by piece.
+        let mixed = stated(clause) || allDayWords.found(in: clause) && allNightWords.found(in: clause)
+        for whole in mixed ? andBreak.pieces(clause) : [clause] {
+            var part = whole
+            if stated(part) || !wanted(part) { continue }
+            for name in candidates where called(name).found(in: part) {
+                found.insert(name.lowercased())
+                part = called(name).blanked(part)
+            }
+        }
+    }
+    return found
+}
+
+private func saidAllDay(_ line: String, names: [String], items: [HoursItem]) -> Set<String> {
+    thingsSaid(line, names: names, items: items) { allDayWords.found(in: $0) && !notDaily.found(in: $0) }
+}
+
+/// A thing the line says runs all day is 24 hours, whatever the model read for it. Only the part of the line that says
+/// so counts, and a part that states a number keeps the model's reading.
+public func allDayHours(line: String, names: [String], items: [HoursItem]) -> [HoursItem] {
+    let allDay = saidAllDay(line, names: names, items: items)
+    var out = items.map { allDay.contains($0.thingName.lowercased()) ? HoursItem(thingName: $0.thingName, hoursPerDay: 24) : $0 }
+    let read = Set(out.map { $0.thingName.lowercased() })
+    for name in names where allDay.contains(name.lowercased()) && !read.contains(name.lowercased()) {
+        out.append(HoursItem(thingName: name, hoursPerDay: 24))
+    }
+    return out
+}
+
+/// The items whose hours the model can only have guessed: the line says the thing runs all night and gives no number.
+/// A thing also said to run all day keeps its 24 hours.
+public func nightGuesses(line: String, names: [String], items: [HoursItem]) -> [HoursItem] {
+    let night = thingsSaid(line, names: names, items: items) { allNightWords.found(in: $0) && !allDayWords.found(in: $0) }
+    let allDay = saidAllDay(line, names: names, items: items)
+    return items.filter { night.contains($0.thingName.lowercased()) && !allDay.contains($0.thingName.lowercased()) }
+}
+
+/// The listed things the line names that got no hours, so the screen can ask for them.
+public func unreadThings(line: String, names: [String], items: [HoursItem]) -> [String] {
+    let listed = Set(names.map { $0.lowercased() })
+    let read = items.map { $0.thingName.lowercased() }
+    var unread = Set<String>()
+    var rest = line
+    for name in longestFirst(names) where called(name).found(in: rest) {
+        rest = called(name).blanked(rest)
+        // Read under its own name, or under a longer typed name that is none of the things ("ceiling fan").
+        let wasRead = read.contains { typed in typed == name.lowercased() || !listed.contains(typed) && called(name).found(in: typed) }
+        if !wasRead { unread.insert(name) }
+    }
+    var seen = Set<String>()
+    return names.filter { seen.insert($0).inserted && unread.contains($0) }
 }
