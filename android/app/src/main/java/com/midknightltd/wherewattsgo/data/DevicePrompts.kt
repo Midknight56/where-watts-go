@@ -47,7 +47,7 @@ internal val deviceExamples = mapOf(
     ),
     F5_METER to DeviceExample("""{"digits":"0739581"}"""),
     F7_CUTS to DeviceExample(
-        """{"cuts":[{"thing_name":"Jade kiln","text":"Run the jade kiln for {{HOURS}} hours instead of {{HOURS_NOW}} each day to save {{SAVE_KWH}} and {{SAVE_MONEY}}."}]}""",
+        """{"cuts":[{"thing_name":"Jade kiln","text":"Run the jade kiln for {{HOURS}} hours instead of {{HOURS_NOW}} each day to save {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."}]}""",
         input = "Thing names: [\"Jade kiln\"]",
     ),
     F8_NOTE to DeviceExample(

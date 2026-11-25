@@ -5,6 +5,8 @@ const cutSlots = ['SAVE_MONEY', 'SAVE_KWH', 'HOURS', 'HOURS_NOW'] as const;
 const noteSlots = ['NAME', 'ACCOUNT', 'READINGS_TABLE', 'BILL_DATE'] as const;
 const slotPattern = /\{\{([A-Z][A-Z_]*)\}\}/g;
 const digits = /\p{Nd}/u;
+// The energy slot holds a bare number: a line that gives it no unit gets one.
+const bareEnergy = /\{\{SAVE_KWH\}\}(?!\s*(?:kWh|kilowatt))/gi;
 
 export interface CutText { thing_name: string; text: string }
 export interface NoteText { subject: string; body: string }
@@ -43,7 +45,7 @@ export function fillCut(cut: CutText, names: readonly string[], saving: Savings,
   const check = checkCutText(cut, names);
   if (!check.ok) return check;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-  const filled = fillSlots([cut.text], cutSlots, {
+  const filled = fillSlots([cut.text.replace(bareEnergy, '{{SAVE_KWH}} kWh')], cutSlots, {
     SAVE_MONEY: saving.cost ? formatWholeCost(saving.cost, currency, locale) : undefined,
     SAVE_KWH: number.format(saving.kwh),
     HOURS: number.format(saving.hours),

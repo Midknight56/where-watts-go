@@ -89,5 +89,9 @@ internal fun MeterScreen(core: Core, nav: NavState) {
             usage.number("per_day")?.let { WattsText(D("day_kwh", "kwh" to wattsNumber(it))) }
         }
         for (row in rows) WattsText(D("meter_compare", "date" to shownDate(row.at), "reading" to wattsNumber(row.value)))
+        // As on web: the latest bill can be checked from the log.
+        ws.bills.values.sortedWith(compareByDescending<BillRecord> { it.end }.thenByDescending { it.id }).firstOrNull()?.let { bill ->
+            PillButton(D("bill_check_title"), primary = false, onClick = { nav.to(Screen.BillCheck(bill.id)) })
+        }
     }
 }

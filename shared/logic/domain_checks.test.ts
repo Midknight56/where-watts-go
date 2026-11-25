@@ -57,6 +57,18 @@ describe('invented samples', () => {
     expect(answer.cuts.map(cut => fillCut(cut, names, saving, 'USD'))).toEqual([want]);
   });
 
+  it.each([
+    ['save {{SAVE_KWH}} and {{SAVE_MONEY}}', 'save 1.49 kWh and '],
+    ['save {{SAVE_KWH}} kWh and {{SAVE_MONEY}}', 'save 1.49 kWh and '],
+    ['save {{SAVE_KWH}}kWh and {{SAVE_MONEY}}', 'save 1.49kWh and '],
+    ['save {{SAVE_KWH}} kilowatt hours and {{SAVE_MONEY}}', 'save 1.49 kilowatt hours and '],
+  ])('a cut line names the energy unit: %s', (template, said) => {
+    const saving = { kwh: 1.49, cost: { amount: 0.55, currency: 'USD' }, hours: 7, hours_now: 8 } as never;
+    const out = fillCut({ thing_name: 'Fridge', text: `At {{HOURS}} hours not {{HOURS_NOW}}, ${template}.` }, ['Fridge'], saving, 'USD');
+    expect(out.ok && out.text).toContain(said);
+    expect(out.ok && out.text.match(/kwh|kilowatt/gi)).toHaveLength(1);
+  });
+
   it.each(notes.cases)('note: $name', ({ answer, values, expect: want }) => {
     expect(fillNote(answer, values)).toEqual(want);
   });

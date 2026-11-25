@@ -118,6 +118,15 @@ class DevicePromptTest {
         assertEquals(emptyList(), faults)
     }
 
+    /** The phone copies the example's wording: a line without the unit read "save 1.49 and $1" on a Pixel. */
+    @Test fun theCutExampleNamesTheEnergyUnit() = runTest {
+        val case = cases.single { it.feature == F7_CUTS }
+        val w = echoing(case)
+        case.read(w)
+        val prompt = w.engine.calls.first { it.spec.feature == F7_CUTS }.prompt
+        assertTrue("{{SAVE_KWH}} kWh" in assertNotNull(exampleAnswer(prompt)))
+    }
+
     @Test fun theCloudPromptHasNoExample() = runTest {
         for (case in cases) assertFalse("Example answer: " in wattsPrompt(case.feature).text, case.feature)
     }

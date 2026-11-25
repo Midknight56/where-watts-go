@@ -6,6 +6,8 @@ import kotlinx.serialization.json.*
 internal val cutSlots = listOf("SAVE_MONEY", "SAVE_KWH", "HOURS", "HOURS_NOW")
 private val noteSlots = listOf("NAME", "ACCOUNT", "READINGS_TABLE", "BILL_DATE")
 private val slotPattern = Regex("""\{\{([A-Z][A-Z_]*)\}\}""")
+// The energy slot holds a bare number: a line that gives it no unit gets one.
+private val bareEnergy = Regex("""\{\{SAVE_KWH\}\}(?!\s*(?:kWh|kilowatt))""", RegexOption.IGNORE_CASE)
 private val digits = Regex("""\p{Nd}""")
 
 private fun fillSlots(parts: List<String>, required: List<String>, values: Map<String, String?>): List<String>? {
@@ -32,7 +34,7 @@ fun fillCut(name: String, text: String, names: List<String>, saving: Savings, cu
         "HOURS" to wattsNumber(saving.hours),
         "HOURS_NOW" to wattsNumber(saving.hoursNow),
     )
-    val filled = fillSlots(listOf(text), cutSlots, values) ?: return failure("slots")
+    val filled = fillSlots(listOf(bareEnergy.replace(text) { "{{SAVE_KWH}} kWh" }), cutSlots, values) ?: return failure("slots")
     return buildJsonObject {
         put("ok", true)
         put("text", filled.single())

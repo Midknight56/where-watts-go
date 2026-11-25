@@ -103,12 +103,41 @@ internal fun Core.decodeWatts(feature: String, result: RunResult<String>, exampl
         is RunResult.Failed -> WattsAnswer(failure = result.failure.kind)
         is RunResult.Ok -> {
             // A fence anywhere and a bare list for a one list shape are read (SchemaGuard.shape); the check still runs.
-            val answer = guard.shape(schema, result.reply.text) as? JsonObject
+            val shaped = guard.shape(schema, result.reply.text) as? JsonObject
+            val answer = if (result.reply.side == Side.DEVICE) shaped?.let { numbersFromWords(feature, it) } else shaped
             val copiedExample = exampleAnswer != null && result.reply.side == Side.DEVICE && answer == exampleAnswer
             if (answer != null && !copiedExample && guard.check(schema, answer).ok) WattsAnswer(answer, result.reply.side)
             else WattsAnswer(failure = FailureKind.BAD_OUTPUT)
         }
     }
+}
+
+/** The fields each phone read holds as numbers: in a fact's value, or in each hours item. */
+private val factNumbers = mapOf(
+    F2_LABEL to labelFields,
+    F4_BILL to listOf("kwh_billed", "total_amount", "fixed_charges", "prev_reading", "curr_reading"),
+)
+
+// One number and nothing else: a money sign before it and commas between thousands are all that may go with it.
+private val numberInWords = Regex("""\s*[$€£]?\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*""")
+
+/**
+ * A phone's model may write a number as words in quotes ("150.00") where the shape wants a number; on a Pixel
+ * (25 Nov 2026) that refused a whole bill. Such a value is read as its number. The shape check and every check of the
+ * number against the person's own words still run after.
+ */
+private fun numbersFromWords(feature: String, answer: JsonObject): JsonObject {
+    fun JsonObject.reading(key: String): JsonObject {
+        val words = (get(key) as? JsonPrimitive)?.takeIf { it.isString } ?: return this
+        val number = numberInWords.matchEntire(words.content)?.groupValues?.get(1)?.replace(",", "") ?: return this
+        return JsonObject(this + (key to JsonPrimitive(number.toLongOrNull() ?: number.toDouble())))
+    }
+    if (feature == F3_HOURS) {
+        val items = answer["items"] as? JsonArray ?: return answer
+        return JsonObject(answer + ("items" to JsonArray(items.map { (it as? JsonObject)?.reading("hours_per_day") ?: it })))
+    }
+    val fields = factNumbers[feature] ?: return answer
+    return JsonObject(answer.mapValues { (key, fact) -> if (key in fields && fact is JsonObject) fact.reading("value") else fact })
 }
 
 internal fun Core.canSendWatts(feature: String, prompt: KitPrompt): Boolean {
