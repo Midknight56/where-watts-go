@@ -1,71 +1,89 @@
 {
   "f2_label": {
-    "input": "Label: Heater rated 1,500 W 120 V",
+    "input": "Label: Kestrel QX-73 137 W 119 V 1.15 A 263 kWh per year",
     "answer": {
       "watts": {
-        "value": 1500,
-        "quote": "1,500 W"
+        "value": 137,
+        "quote": "137 W"
       },
       "volts": {
-        "value": 120,
-        "quote": "120 V"
+        "value": 119,
+        "quote": "119 V"
       },
-      "amps": null,
-      "kwh_per_year": null
+      "amps": {
+        "value": 1.15,
+        "quote": "1.15 A"
+      },
+      "kwh_per_year": {
+        "value": 263,
+        "quote": "263 kWh per year"
+      }
     }
   },
   "f3_hours": {
-    "input": "Line: Fan for 8 hours\nThing names: [\"Fan\"]",
+    "input": "Line: I use the jade kiln 1.75 hours a day.\nThing names: [\"Jade kiln\"]",
     "answer": {
       "items": [
         {
-          "thing_name": "Fan",
-          "hours_per_day": 8
+          "thing_name": "Jade kiln",
+          "hours_per_day": 1.75
         }
       ]
     }
   },
   "f4_bill": {
-    "input": "Bill: From 2026-10-01 To 2026-10-31 Use 400 kWh Total $150.00",
+    "input": "Bill: From 2025-02-03 To 2025-03-05 Previous reading 41730 Present reading 42019 Estimated Energy used 289 kWh Fixed charge 12.60 Total 83.42",
     "answer": {
       "period_start": {
-        "value": "2026-10-01",
-        "quote": "From 2026-10-01"
+        "value": "2025-02-03",
+        "quote": "From 2025-02-03"
       },
       "period_end": {
-        "value": "2026-10-31",
-        "quote": "To 2026-10-31"
+        "value": "2025-03-05",
+        "quote": "To 2025-03-05"
       },
       "kwh_billed": {
-        "value": 400,
-        "quote": "Use 400 kWh"
+        "value": 289,
+        "quote": "Energy used 289 kWh"
       },
       "total_amount": {
-        "value": 150,
-        "quote": "Total $150.00"
+        "value": 83.42,
+        "quote": "Total 83.42"
       },
-      "fixed_charges": null,
-      "reading_kind": null,
-      "prev_reading": null,
-      "curr_reading": null
+      "fixed_charges": {
+        "value": 12.6,
+        "quote": "Fixed charge 12.60"
+      },
+      "reading_kind": {
+        "value": "estimated",
+        "quote": "Estimated"
+      },
+      "prev_reading": {
+        "value": 41730,
+        "quote": "Previous reading 41730"
+      },
+      "curr_reading": {
+        "value": 42019,
+        "quote": "Present reading 42019"
+      }
     }
   },
   "f7_cuts": {
-    "input": "Thing names: [\"Fan\"]",
+    "input": "Thing names: [\"Jade kiln\"]",
     "answer": {
       "cuts": [
         {
-          "thing_name": "Fan",
-          "text": "At {{HOURS}} hours a day instead of {{HOURS_NOW}}, save about {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."
+          "thing_name": "Jade kiln",
+          "text": "Run the jade kiln for {{HOURS}} hours instead of {{HOURS_NOW}} each day to save {{SAVE_KWH}} and {{SAVE_MONEY}}."
         }
       ]
     }
   },
   "f8_note": {
-    "input": "Kind of case: estimated",
+    "input": "Kind of case: readings_differ",
     "answer": {
-      "subject": "Please check my bill dated {{BILL_DATE}}",
-      "body": "Hello, my account is {{ACCOUNT}}. My readings:\n{{READINGS_TABLE}}\nThanks, {{NAME}}"
+      "subject": "Could you review this meter reading?",
+      "body": "Hello, I am {{NAME}} and my account is {{ACCOUNT}}. Could you compare {{READINGS_TABLE}} with the reading on my bill dated {{BILL_DATE}}? Thank you."
     }
   }
 }
