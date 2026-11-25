@@ -102,6 +102,7 @@ targets:
     platform: iOS
     sources:
       - path: WhereWattsGoUITests
+      - path: Kit/UITestSupport/WindowScreenshot.swift
     dependencies:
       - target: WhereWattsGo
       - package: HybridKit
