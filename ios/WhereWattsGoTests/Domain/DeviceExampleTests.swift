@@ -10,9 +10,9 @@ struct DeviceExampleTests {
     defer { fixture.cleanUp() }
     let app = fixture.makeApp()
     for feature in WattsFeature.allCases where feature.mode != .onlyInCloud {
-      let example = try #require(feature.deviceExample, "\(feature) has no device example")
+      let example = try #require(app.deviceExample(feature), "\(feature) has no device example")
       let guardFor = try #require(app.guards[feature.schema])
-      let json = try JSONValue(data: Data(example.answer.utf8))
+      let json = try JSONValue(data: Data(example.example.utf8))
       #expect(guardFor.validate(json).isEmpty, "\(feature) example answer does not fit \(feature.schema)")
     }
   }

@@ -28,30 +28,6 @@ nonisolated enum WattsFeature: String, CaseIterable, Sendable {
     case .cuts, .note: .preferInCloud
     }
   }
-
-  /// What the device model gets in place of the schema: one example input and its answer. A small on device model
-  /// given the raw schema text can echo the schema back instead of answering (Pixel probe, 25 Nov). Cloud only
-  /// features have none. Each answer fits the feature's schema (DeviceExampleTests).
-  var deviceExample: (input: String, answer: String)? {
-    switch self {
-    case .labelPhoto, .meter, .rates: nil
-    case .label:
-      ("Label: Heater rated 1,500 W 120 V",
-       #"{"watts":{"value":1500,"quote":"1,500 W"},"volts":{"value":120,"quote":"120 V"},"amps":null,"kwh_per_year":null}"#)
-    case .hours:
-      ("Line: Fan for 8 hours\nThing names: [\"Fan\"]",
-       #"{"items":[{"thing_name":"Fan","hours_per_day":8}]}"#)
-    case .bill:
-      ("Bill: From 2026-10-01 To 2026-10-31 Use 400 kWh Total $150.00",
-       #"{"period_start":{"value":"2026-10-01","quote":"From 2026-10-01"},"period_end":{"value":"2026-10-31","quote":"To 2026-10-31"},"kwh_billed":{"value":400,"quote":"Use 400 kWh"},"total_amount":{"value":150,"quote":"Total $150.00"},"fixed_charges":null,"reading_kind":null,"prev_reading":null,"curr_reading":null}"#)
-    case .cuts:
-      (#"Thing names: ["Fan"]"#,
-       #"{"cuts":[{"thing_name":"Fan","text":"At {{HOURS}} hours a day instead of {{HOURS_NOW}}, save about {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."}]}"#)
-    case .note:
-      ("Kind of case: estimated",
-       #"{"subject":"Please check my bill dated {{BILL_DATE}}","body":"Hello, my account is {{ACCOUNT}}. My readings:\n{{READINGS_TABLE}}\nThanks, {{NAME}}"}"#)
-    }
-  }
 }
 
 nonisolated enum WattsPhotoPurpose: Sendable {
@@ -126,6 +102,16 @@ extension AppModel {
     return try? result.get()
   }
 
+  /// What the device model gets in place of the schema: one example input and its answer
+  /// (shared/prompts/device_examples.json). A small on device model given the raw schema text can echo the schema
+  /// back instead of answering (Pixel probe, 25 Nov). Cloud only features have none.
+  func deviceExample(_ feature: WattsFeature) -> (input: String, example: String)? {
+    guard let data = try? Data(contentsOf: shared.appending(path: "prompts/device_examples.json")),
+          let all = try? JSONValue(data: data), let entry = all[feature.rawValue],
+          let input = entry["input"]?.stringValue, let answer = entry["answer"] else { return nil }
+    return (input, answer.serialized())
+  }
+
   /// The exact text a feature sends: its prompt filled with the values, then its answer schema for the cloud, or one
   /// example and its answer for the device (no schema text, see `deviceExample`).
   func wattsPrompt(_ feature: WattsFeature, vars: [String: String], onDevice: Bool = false) -> String? {
@@ -134,9 +120,9 @@ extension AppModel {
       return nil
     }
     let filled = Sentences.fill(template, vars)
-    if onDevice, let example = feature.deviceExample {
+    if onDevice, let example = deviceExample(feature) {
       return filled + "\n\nAnswer with JSON only, in the same shape as this example. Take no values from it.\n"  // words-ok: model instruction, never on screen
-        + "Example input: \(example.input)\nExample answer: \(example.answer)"
+        + "Example input: \(example.input)\nExample answer: \(example.example)"
     }
     return filled + "\n\n" + schema.schema.serialized()
   }
