@@ -25,6 +25,11 @@ enum WattsDebug {
     case "S03", "S05", "S06", "S08", "S09": app.saveWattsThing(thing)
     default: break
     }
+    // A typed name that is none of the things: the read asks which thing it is.
+    if state == "S06.pick" {
+      app.saveWattsThing(WattsThing(id: "thing-fridge", name: "Fridge", watts: 150, quotes: ["watts": "150 W"],
+                                    source: .typed, hoursPerDay: 24, dutyPercent: 40, side: .device))
+    }
     if state == "S03.bill" || ["S08", "S09", "S11", "S12"].contains(screen) {
       let use = BillUse(periodStart: "2026-10-01", periodEnd: "2026-10-31", kwhBilled: suffix == "over" ? 100 : 400,
                         totalAmount: 15000)
@@ -87,7 +92,12 @@ enum WattsDebug {
       } else {
         #"{"watts":{"value":1350,"quote":"1,350 W"},"volts":null,"amps":null,"kwh_per_year":null}"#
       }
-    case .hours: #"{"items":[{"thing_name":"A/C","hours_per_day":8}]}"#
+    case .hours:
+      if Launch.value("-watts") == "S06.pick" {
+        #"{"items":[{"thing_name":"desk fan","hours_per_day":10}]}"#
+      } else {
+        #"{"items":[{"thing_name":"A/C","hours_per_day":8}]}"#
+      }
     case .bill:
       #"{"period_start":{"value":"2026-10-01","quote":"2026-10-01"},"period_end":{"value":"2026-10-31","quote":"2026-10-31"},"kwh_billed":{"value":400,"quote":"400 kWh"},"total_amount":{"value":150,"quote":"150.00"},"fixed_charges":null,"reading_kind":null,"prev_reading":null,"curr_reading":null}"#
     case .meter: #"{"digits":"1000"}"#

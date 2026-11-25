@@ -309,6 +309,50 @@ final class WattsScreensTests: WattsWalk {
     picture("S06-confirmed-hours")
   }
 
+  /// A typed name that is none of the things showed one button "Fridge 10 h", as if the app had chosen Fridge. The row
+  /// now names what was typed, asks which thing it is, offers each thing by name and "None of these", which drops it.
+  func testS06AnUnknownNameAsksWhichThingItIs() throws {
+    let largest = ProcessInfo.processInfo.environment["LARGEST_TEXT"] == "1"
+    for choice in ["thing-fridge", "none"] {
+      let app = launch("S06.pick")
+      see(app, "S06.title")
+      enter(app, "S06.line", "desk fan for 10 hours")
+      press(app, "S06.read")
+      sendOnSheet(app)
+      let head = app.staticTexts["S06.pick.0.head"]
+      XCTAssertTrue(head.waitForExistence(timeout: 4))
+      XCTAssertEqual(head.label, "desk fan, 10 h")
+      XCTAssertEqual(app.staticTexts["S06.pick.0.ask"].label, "Which of your things is it?")
+      let buttons = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "S06.pick.0."))
+      XCTAssertEqual(buttons.allElementsBoundByIndex.map(\.label), ["A/C", "Fridge", "None of these"])
+      if largest, choice == "none" {
+        // Small drags until the row's header shows under the page header.
+        let area = app.scrollViews.firstMatch
+        for _ in 0..<12 where head.frame.minY < area.frame.minY || head.frame.minY > area.frame.midY {
+          let down = head.frame.minY < area.frame.minY
+          let start = area.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: down ? 0.3 : 0.6))
+          start.press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: down ? 0.5 : 0.4)))
+        }
+        picture("S06-pick-largest-top")
+      }
+      for _ in 0..<6 where !app.buttons["S06.pick.0.none"].isHittable { app.swipeUp() }
+      if choice == "none" {
+        picture(largest ? "S06-pick-largest" : "S06-pick")
+        app.buttons["S06.pick.0.none"].tap()
+        XCTAssertTrue(head.waitForNonExistence(timeout: 4), "None of these drops the row")
+      } else {
+        app.buttons["S06.pick.0.\(choice)"].tap()
+        let done = app.buttons["S06.confirm.0"]
+        XCTAssertTrue(done.waitForExistence(timeout: 4))
+        XCTAssertEqual(done.label, "Done")
+        XCTAssertFalse(done.isEnabled)
+        XCTAssertFalse(app.buttons["S06.pick.0.none"].exists, "the choice is made")
+        picture(largest ? "S06-picked-largest" : "S06-picked")
+      }
+      app.terminate()
+    }
+  }
+
   /// At the largest text the watts sat inside a two line name ("Barbecue 1350 W", then "grill"): a name that wraps puts
   /// its watts under it, so no read line holds the first name word and the watts without the last.
   func testATypicalNameThatWrapsKeepsItsWattsUnderIt() throws {
