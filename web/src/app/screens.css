@@ -89,3 +89,8 @@ span.chip-hit { cursor: default; }
 .list-row { min-height: 44px; padding-top: 0; padding-bottom: 0; }
 .wire-list .list-row { min-height: 48px; }
 .bottom-action { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+/* Hours: the row for a typed name that is none of the things. */
+.pick-head { margin: 0; font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; }
+[data-pick] p { margin: 0; }
+[data-pick] .btn { overflow-wrap: anywhere; }

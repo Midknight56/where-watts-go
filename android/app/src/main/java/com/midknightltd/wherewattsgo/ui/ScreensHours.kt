@@ -17,6 +17,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
     var matches by remember { mutableStateOf<JsonObject?>(null) }
     var busy by remember { mutableStateOf(false) }
     var fallback by remember { mutableStateOf(false) }
+    var dropped by remember { mutableStateOf(emptySet<Int>()) }
     val scope = rememberCoroutineScope()
 
     fun changeHours(id: String, value: Double) { manual[id] = value }
@@ -33,6 +34,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                     busy = true
                     try {
                         matches = core.readHours(line, things.map { it.use.name }).answer
+                        dropped = emptySet()
                         fallback = matches == null
                         matches?.let { answer -> core.telemetry.log("hours_match", listOf("matched", "pick", "refused")
                             .associateWith { (answer[it] as? JsonArray).orEmpty().size }) }
@@ -45,17 +47,24 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                 val matched = (checked["matched"] as? JsonArray).orEmpty()
                 val pick = (checked["pick"] as? JsonArray).orEmpty()
                 val refused = (checked["refused"] as? JsonArray).orEmpty()
-                for (entry in matched + pick) {
+                (matched + pick).forEachIndexed { index, entry ->
                     val row = entry.jsonObject
-                    val name = row.word("thing_name")
-                    val hours = row.number("hours_per_day") ?: continue
-                    val exact = things.filter { it.use.name == name }.takeIf { it.size == 1 }
-                    WattsText(name.orEmpty(), bold = true)
-                    if (exact == null) WattsText(D("hours_pick"))
-                    for (item in exact ?: things) {
-                        val words = D("hour_value", "hours" to wattsNumber(hours))
-                        PillButton(item.use.name + " " + words, primary = false,
-                            onClick = { changeHours(item.id, hours) })
+                    val name = row.word("thing_name").orEmpty()
+                    val hours = row.number("hours_per_day")
+                    if (hours == null || index in dropped) return@forEachIndexed
+                    val exact = things.singleOrNull { it.use.name == name }
+                    if (exact != null) {
+                        WattsText(name, bold = true)
+                        PillButton(exact.use.name + " " + D("hour_value", "hours" to wattsNumber(hours)), primary = false,
+                            onClick = { changeHours(exact.id, hours) })
+                    } else {
+                        // A typed name that is none of the things (or fits two): the user says which one. A button never
+                        // carries the hours, so it cannot read as the app's own choice.
+                        WattsText(D("hours_pick_head", "thing" to name, "hours" to wattsNumber(hours)), bold = true)
+                        WattsText(D("hours_pick_ask"))
+                        for (item in things) PillButton(item.use.name, primary = false,
+                            onClick = { changeHours(item.id, hours); dropped = dropped + index })
+                        PillButton(D("hours_pick_none"), primary = false, onClick = { dropped = dropped + index })
                     }
                 }
                 if (refused.isNotEmpty()) WattsText(D("hours_typed_fallback"))

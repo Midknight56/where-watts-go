@@ -4,7 +4,7 @@ import bounds from '@shared/schemas/domain_enums.json';
 import { app, cloudOpen, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
 import { readHours, textOptions, type AnswerSide } from '../logic/requests';
-import { BottomAction, Button, Field, SourceChip, t, Select } from '../ui/parts';
+import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 
 export function Hours({ duty = false }: { duty?: boolean }) {
@@ -63,18 +63,21 @@ export function Hours({ duty = false }: { duty?: boolean }) {
             setSuggestions(suggestions.filter((_, i) => i !== index));
           }}>{t('hours_suggest_confirm', { thing: item.thing_name, hours: item.hours_per_day })}</Button>
         ))}
-        {picks.map((item, index) => (
-          <Field key={index} id={'pick-' + index} label={item.thing_name} hint={t('hour_value', { hours: item.hours_per_day })}>
-            <Select id={'pick-' + index} onChange={e => {
-              if (!e.currentTarget.value) return;
-              setChanges({ ...changes, [e.currentTarget.value]: item.hours_per_day });
-              setPicks(picks.filter((_, i) => i !== index));
-            }}>
-              <option value="">{t('hours_pick')}</option>
-              {snap.things.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-            </Select>
-          </Field>
-        ))}
+        {/* A typed name that is none of the things (or fits two): the user says which one. A button never carries the
+            hours, so it cannot read as the app's own choice. */}
+        {picks.map((item, index) => {
+          const drop = () => setPicks(picks.filter((_, i) => i !== index));
+          return (
+            <article key={index} class="stack card" data-pick>
+              <h2 class="pick-head">{t('hours_pick_head', { thing: item.thing_name, hours: item.hours_per_day })}</h2>
+              <p>{t('hours_pick_ask')}</p>
+              {snap.things.map(row => (
+                <Button key={row.id} onClick={() => { setChanges({ ...changes, [row.id]: item.hours_per_day }); drop(); }}>{row.name}</Button>
+              ))}
+              <Button onClick={drop}>{t('hours_pick_none')}</Button>
+            </article>
+          );
+        })}
       </>}
       {!duty && snap.things.length > 0 && <p>{t('hours_typed_fallback')}</p>}
       {snap.things.map(row => (
