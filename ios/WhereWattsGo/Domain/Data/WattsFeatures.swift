@@ -102,13 +102,29 @@ extension AppModel {
     return try? result.get()
   }
 
-  /// The exact text a feature sends: its prompt filled with the values, then its answer schema.
-  func wattsPrompt(_ feature: WattsFeature, vars: [String: String]) -> String? {
+  /// What the device model gets in place of the schema: one example input and its answer
+  /// (shared/prompts/device_examples.json). A small on device model given the raw schema text can echo the schema
+  /// back instead of answering (Pixel probe, 25 Nov). Cloud only features have none.
+  func deviceExample(_ feature: WattsFeature) -> (input: String, example: String)? {
+    guard let data = try? Data(contentsOf: shared.appending(path: "prompts/device_examples.json")),
+          let all = try? JSONValue(data: data), let entry = all[feature.rawValue],
+          let input = entry["input"]?.stringValue, let answer = entry["answer"] else { return nil }
+    return (input, answer.serialized())
+  }
+
+  /// The exact text a feature sends: its prompt filled with the values, then its answer schema for the cloud, or one
+  /// example and its answer for the device (no schema text, see `deviceExample`).
+  func wattsPrompt(_ feature: WattsFeature, vars: [String: String], onDevice: Bool = false) -> String? {
     guard let schema = guards[feature.schema],
           let template = try? String(contentsOf: shared.appending(path: "prompts/\(feature.prompt).txt"), encoding: .utf8) else {
       return nil
     }
-    return Sentences.fill(template, vars) + "\n\n" + schema.schema.serialized()
+    let filled = Sentences.fill(template, vars)
+    if onDevice, let example = deviceExample(feature) {
+      return filled + "\n\nAnswer with JSON only, in the same shape as this example. Take no values from it.\n"  // words-ok: model instruction, never on screen
+        + "Example input: \(example.input)\nExample answer: \(example.example)"
+    }
+    return filled + "\n\n" + schema.schema.serialized()
   }
 
   /// One feature's spec with no cloud models yet. Callers write `wattsSpec(.cuts)` so the wiring gate sees the feature.
@@ -148,7 +164,12 @@ extension AppModel {
       #endif
     }
 
-    let result = await ai.router.run(spec, prompt: prompt, files: files) { text in
+    // The plan after the cloud step: a device start gets the example prompt, a cloud start keeps the schema.
+    var sent = prompt
+    if case let .success(route) = ai.router.plan(spec), route.startsOnDevice, files.isEmpty {
+      sent = wattsPrompt(feature, vars: vars, onDevice: true) ?? prompt
+    }
+    let result = await ai.router.run(spec, prompt: sent, files: files) { text in
       guard let data = WattsJSON.answerData(text), let payload = try? JSONValue(data: data),
             schema.validate(payload).isEmpty, (try? JSONDecoder().decode(type, from: data)) != nil else {
         return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
