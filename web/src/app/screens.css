@@ -96,3 +96,9 @@ span.chip-hit { cursor: default; }
 .pick-head { margin: 0; font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; }
 [data-pick] p { margin: 0; }
 [data-pick] .btn { overflow-wrap: anywhere; }
+
+/* A short screen (the keyboard open): the pinned step scrolls with the page, so it never covers the field being typed in. */
+@media (max-height: 480px) {
+  .content .bottom-action { position: static; margin: 0 calc(-1 * var(--edge)); }
+  .content.content:has([data-bottom-action]) { padding-bottom: var(--edge); }
+}
