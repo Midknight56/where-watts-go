@@ -1,3 +1,4 @@
+import { plainName, plainText } from '../ai/modelWords';
 import { createCloudQueue, HybridError, type Attachment, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
 import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
@@ -115,7 +116,7 @@ export async function readLabelPhoto(router: Router, image: Attachment, iphone: 
   const opts = await photoRunOptions(router, 'f1_label_text', input, iphone ? 'ONLY_IN_CLOUD' : 'PREFER_ON_DEVICE', options);
   if (!opts) return null;
   const answer = await router.runChecked<{ text: string }>('f1_label_text', input, { opts });
-  const text = answer.ok && answer.value ? checkLabelText(answer.value, true) : null;
+  const text = answer.ok && answer.value ? checkLabelText({ ...answer.value, text: plainText(answer.value.text) }, true) : null;
   if (text && answer.ok) options.onSide?.(sourceSide(answer));
   return text;
 }
@@ -125,7 +126,8 @@ export async function readHours(router: Router, line: string, names: string[], o
   const answer = await router.runChecked<{ items: HoursItem[] }>('f3_hours', {
     prompt: fill(f3, { line: body.line, thing_names: JSON.stringify(body.thing_names) }),
   }, { opts });
-  return { ...matchHours(answer.ok ? answer.value?.items ?? [] : [], names), side: answer.ok ? sourceSide(answer) : null };
+  const items = (answer.ok ? answer.value?.items ?? [] : []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
+  return { ...matchHours(items, names), side: answer.ok ? sourceSide(answer) : null };
 }
 
 export async function readBill(router: Router, text: string, photo?: Attachment) {
@@ -134,8 +136,11 @@ export async function readBill(router: Router, text: string, photo?: Attachment)
   });
   if (!answer.ok || !answer.value) return null;
   // The photo stays visible for confirmation against the original. Pasted text is checked directly.
-  const quotes = Object.values(answer.value).flatMap(fact => fact ? [fact.quote] : []);
-  const result = checkBill(photo ? quotes.join('\n') : text, answer.value);
+  // A photo's quotes are the model's own words, shown for review; a pasted bill's quotes must match its text as sent.
+  const value = photo ? Object.fromEntries(Object.entries(answer.value).map(([key, fact]) =>
+    [key, fact ? { ...fact, quote: plainText(fact.quote) } : fact])) as unknown as BillAnswer : answer.value;
+  const quotes = Object.values(value).flatMap(fact => fact ? [fact.quote] : []);
+  const result = checkBill(photo ? quotes.join('\n') : text, value);
   return result.ok ? { ...result, side: sourceSide(answer) } : result;
 }
 
@@ -158,19 +163,23 @@ export async function readRates(router: Router, schedule: string, opts: RunOptio
   return answer.ok ? { cards: checkRateCards(schedule, answer.value?.cards ?? []), side: sourceSide(answer) } : { reason: answer.reason, failure: answer.failure };
 }
 
+const plainCut = (cut: CutText) => ({ ...cut, thing_name: plainName(cut.thing_name), text: plainText(cut.text) });
+const plainNote = (note: NoteText) => ({ ...note, subject: plainName(note.subject), body: plainText(note.body) });
+
 export async function writeCuts(router: Router, names: string[], opts: RunOptions, onSide?: OnSide) {
   const body = cloudCutsBody({ thing_names: names });
   const answer = await router.runChecked<{ cuts: CutText[] }>('f7_cuts', {
     prompt: fill(f7, { thing_names: JSON.stringify(body.thing_names) }),
-  }, { opts, check: value => value.cuts.every(cut => checkCutText(cut, names).ok) ? { ok: true } : { ok: false, reason: 'app_check' } });
+  }, { opts, check: value => value.cuts.every(cut => checkCutText(plainCut(cut), names).ok) ? { ok: true } : { ok: false, reason: 'app_check' } });
   if (answer.ok && answer.value?.cuts.length) onSide?.(sourceSide(answer));
-  return answer.ok ? answer.value?.cuts ?? [] : [];
+  return answer.ok ? (answer.value?.cuts ?? []).map(plainCut) : [];
 }
 
 export async function writeProviderNote(router: Router, kind: NoteCase, opts?: RunOptions, onSide?: OnSide) {
-  const answer = await router.runChecked<NoteText>('f8_note', { prompt: fill(f8, cloudNoteBody({ kind })) }, { opts, check: checkNoteText });
+  const answer = await router.runChecked<NoteText>('f8_note', { prompt: fill(f8, cloudNoteBody({ kind })) },
+    { opts, check: value => checkNoteText(plainNote(value)) });
   if (answer.ok && answer.value) onSide?.(sourceSide(answer));
-  return answer.ok ? answer.value ?? null : null;
+  return answer.ok && answer.value ? plainNote(answer.value) : null;
 }
 
 // The schedule queue keeps its jobs and payloads in the work table under their own prefix: apart from the shell's

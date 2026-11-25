@@ -21,6 +21,7 @@ suspend fun Core.writeCuts(): List<WattsCut> {
     val prompt = wattsPrompt(F7_CUTS, mapOf("thing_names" to JsonArray(names.map(::JsonPrimitive)).toString()))
     val result = preferCloud(F7_CUTS, prompt)
     val answer = (result.answer?.get("cuts") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+        .map { it.plainAt("thing_name", change = ::plainName).plainAt("text") }
     var usedModel = false
     val cuts = candidates.mapNotNull { (thing, saving) ->
         val name = thing.use.name

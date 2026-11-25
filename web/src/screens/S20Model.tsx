@@ -1,6 +1,7 @@
 // S20 On device model: the state in plain words and one action. "Try it" runs on the device only; "Try cloud" goes
 // through S21 first.
 import { useEffect, useState } from 'preact/hooks';
+import { plainAnswer } from '@kit';
 import { t, Button, Sheet, SourceChip, Reading } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 import { app, useApp, askUp, cloudOpen, runModelCheck } from '../app/core';
@@ -62,7 +63,7 @@ export function ModelScreen() {
       {busy && <Reading />}
       {out && ('error' in out ? <p class="err" role="alert">{t(out.error === 'no_answer' ? 'gate.no_answer' : 'err.cloud_refused')}</p> : (
         <div class="card" data-try>
-          <p class="pre-line">{out.text}</p>
+          <p class="pre-line">{plainAnswer(out.text)}</p>
           <div class="row-line"><SourceChip source={out.side} /><span class="small">{t('gate.took', { ms: `${(out.ms / 1000).toFixed(1)} s` })}</span></div>
         </div>
       ))}

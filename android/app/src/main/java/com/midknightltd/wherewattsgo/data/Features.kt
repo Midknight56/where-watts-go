@@ -133,6 +133,7 @@ internal suspend fun Core.preferCloud(feature: String, prompt: KitPrompt): Watts
 
 suspend fun Core.readLabelPhoto(image: Bitmap, bytes: ByteArray): WattsAnswer =
     preferDevice(F1_LABEL_TEXT, wattsPrompt(F1_LABEL_TEXT, image = image, bytes = bytes.size), S("label_photo"))
+        .let { it.copy(answer = it.answer?.plainAt("text")) }
 
 suspend fun Core.readLabel(text: String): WattsAnswer =
     preferDevice(F2_LABEL, wattsPrompt(F2_LABEL, mapOf("text" to text))).let {
@@ -142,13 +143,17 @@ suspend fun Core.readLabel(text: String): WattsAnswer =
 suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = preferDevice(
     F3_HOURS, wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString())),
 ).let {
-    it.copy(answer = (it.answer?.get("items") as? JsonArray)?.let { items -> matchHours(items, names) })
+    it.copy(answer = (it.answer?.get("items") as? JsonArray)?.let { items ->
+        matchHours(items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) }, names)
+    })
 }
 
 suspend fun Core.readBill(text: String, image: Bitmap? = null, bytes: Int = 0): WattsAnswer =
     readWattsOnDevice(F4_BILL, wattsPrompt(F4_BILL, mapOf("text" to text), image, bytes)).let {
         // Pasted bills have a source to compare against. A photo's quotes are reviewed on screen by the person.
-        it.copy(answer = it.answer?.let { answer ->
+        // A photo's quotes are the model's own words; a pasted bill's quotes must match its text as sent.
+        it.copy(answer = it.answer?.let { raw ->
+            val answer = if (image == null) raw else JsonObject(raw.mapValues { (_, fact) -> (fact as? JsonObject)?.plainAt("quote") ?: fact })
             val source = if (image == null) text else answer.values.filterIsInstance<JsonObject>()
                 .mapNotNull { fact -> fact.word("quote") }.joinToString("\n")
             checkBill(source, answer)
@@ -166,7 +171,7 @@ suspend fun Core.writeNote(kind: String): NoteWords {
     val safeKind = if (kind == "estimated") kind else "readings_differ"
     val answer = preferCloud(F8_NOTE, wattsPrompt(F8_NOTE, mapOf("kind" to safeKind))).answer
     return if (answer == null) builtinNote(safeKind)
-    else NoteWords(answer.word("subject").orEmpty(), answer.word("body").orEmpty())
+    else NoteWords(plainName(answer.word("subject").orEmpty()), plainText(answer.word("body").orEmpty()))
 }
 
 const val MODEL_TEST = "model_test"
@@ -192,7 +197,7 @@ sealed interface TryOut {
 }
 
 private fun RunResult<String>.toTryOut(): TryOut = when (this) {
-    is RunResult.Ok -> TryOut.Answer(reply.text, reply.side, reply.ms)
+    is RunResult.Ok -> TryOut.Answer(plainText(reply.text), reply.side, reply.ms)
     is RunResult.Failed -> TryOut.Error(failure.kind)
 }
 
