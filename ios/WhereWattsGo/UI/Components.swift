@@ -147,6 +147,8 @@ struct ChipView: View {
   var text: String
   var kind: ChipKind = .plain
   var icon: String?
+  /// A chip in the page (not a header) may wrap its words over lines instead of cutting them.
+  var wraps = false
   @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
@@ -162,7 +164,7 @@ struct ChipView: View {
     HStack(spacing: T.space.chipGap) {
       if let icon { SymbolIcon(icon, scale: T.iconSize.chip) }
       // One line at normal sizes; at the accessibility sizes a long value such as a model name wraps whole.
-      Text(text).font(T.chip).lineLimit(textSize.isAccessibilitySize ? nil : 1)
+      Text(text).font(T.chip).lineLimit(wraps || textSize.isAccessibilitySize ? nil : 1)
         .fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(fg)

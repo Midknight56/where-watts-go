@@ -13,7 +13,13 @@ final class BillCheckBarTests: WattsWalk {
       XCTAssertGreaterThanOrEqual(button.frame.minY, scroll.frame.maxY - 1, "\(id) sits in the pinned bar")
       XCTAssertTrue(button.isHittable, id)
     }
-    XCTAssertEqual(app.buttons["S11.split"].frame.midY, app.buttons["S11.edit"].frame.midY, accuracy: 1, "side by side")
+    // Side by side, or stacked at the largest text (side by side broke their words there).
+    let split = app.buttons["S11.split"].frame, edit = app.buttons["S11.edit"].frame
+    if ProcessInfo.processInfo.environment["LARGEST_TEXT"] == "1" {
+      XCTAssertGreaterThanOrEqual(edit.minY, split.maxY - 1, "stacked")
+    } else {
+      XCTAssertEqual(split.midY, edit.midY, accuracy: 1, "side by side")
+    }
     XCTAssertFalse(app.buttons["S11.note"].exists)
   }
 

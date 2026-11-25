@@ -316,7 +316,13 @@ final class WattsScreensTests: WattsWalk {
     press(app, "S04.typical")
     let grill = app.buttons["S04.typical.barbecue_grill"]
     XCTAssertTrue(grill.waitForExistence(timeout: 4))
-    for _ in 0..<6 where !grill.isHittable { app.swipeUp() }
+    // Small drags until the whole row shows: on a short phone a swipe left half of it under the screen's edge.
+    let area = app.scrollViews.firstMatch
+    for _ in 0..<12 where !grill.isHittable || grill.frame.maxY > area.frame.maxY || grill.frame.minY < area.frame.minY {
+      let up = grill.frame.maxY > area.frame.maxY
+      let start = area.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: up ? 0.6 : 0.3))
+      start.press(forDuration: 0.05, thenDragTo: area.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: up ? 0.4 : 0.5)))
+    }
     let shot = XCUIScreen.main.screenshot()
     let image = try XCTUnwrap(shot.image.cgImage)
     let scale = CGFloat(image.width) / app.frame.width
