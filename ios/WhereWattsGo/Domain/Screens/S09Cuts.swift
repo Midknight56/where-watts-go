@@ -11,7 +11,7 @@ struct WattsCuts: View {
 
   @Environment(AppModel.self) private var app
   @Environment(WattsNavigation.self) private var nav
-  @State private var model: [CutText] = []
+  @State private var model: WattsModelAnswer<WattsCutsAnswer>?
   @State private var busy = false
   @State private var replacements: [String: String] = [:]
   @State private var swap = false
@@ -29,10 +29,12 @@ struct WattsCuts: View {
         }
         if busy { ReadingMark(word: S.t("writing")) }
         let filled = choices.map {
-          WattsWording.cut(model, thing: $0.thing, saving: $0.saving, currency: app.wattsCurrency, strings: strings)
+          WattsWording.cut(model?.value.cuts ?? [], thing: $0.thing, saving: $0.saving,
+                           currency: app.wattsCurrency, strings: strings)
         }
         ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
-          cutCard(choice, words: filled[index].text, index: index)
+          let result = filled[index]
+          cutCard(choice, words: result.line.text, side: result.usedDraft ? model?.chip : nil, index: index)
         }
         DisclosureGroup(S.t("cut_lower_watts"), isExpanded: $swap) {
           ForEach(app.wattsThings.filter { energyPerDay($0.use).watts != nil }) { thing in
@@ -42,8 +44,10 @@ struct WattsCuts: View {
                        keyboard: .decimalPad)
           }
         }
-        if filled.allSatisfy(\.ok) {
-          let text = zip(choices, filled).compactMap { choice, line in line.text.map { "\(choice.thing.name)\n\($0)" } }
+        if filled.allSatisfy(\.line.ok) {
+          let text = zip(choices, filled).compactMap { choice, result in
+            result.line.text.map { "\(choice.thing.name)\n\($0)" }
+          }
           ShareLink(item: text.joined(separator: "\n\n")) { Text(S.t("export_cut")) }
             .buttonStyle(.sandbagSecond).accessibilityIdentifier("S09.export")
         } else {
@@ -55,7 +59,7 @@ struct WattsCuts: View {
     }
   }
 
-  private func cutCard(_ choice: Option, words: String?, index: Int) -> some View {
+  private func cutCard(_ choice: Option, words: String?, side: SourceChip.Side?, index: Int) -> some View {
     WattsCard {
       HStack(spacing: T.space.cozy) {
         SymbolIcon(T.icon.cut).foregroundStyle(T.p.accentText)
@@ -63,6 +67,7 @@ struct WattsCuts: View {
           .background(Circle().fill(T.p.raised))
         Text(choice.thing.name).font(T.statement)
       }
+      if let side { SourceChip(side: side) }
       Text(S.t(choice.key)).font(T.label)
       if let words { Text(words).font(T.body) }
       if let cost = choice.saving.cost {

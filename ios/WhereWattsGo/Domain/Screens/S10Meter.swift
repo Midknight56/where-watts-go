@@ -12,6 +12,7 @@ struct WattsMeter: View {
   @State private var pickPhoto = false
   @State private var busy = false
   @State private var warning: String?
+  @State private var side: SourceChip.Side?
   @State private var confirmDelete = false
   @State private var confirmedValue: Reading?
 
@@ -24,15 +25,17 @@ struct WattsMeter: View {
       if !editing {
         WattsButtonRow {
           if app.wattsCanUsePhoto {
-            WattsAction(key: "meter_snap", id: "S10.photo") { pickPhoto.toggle() }
+            WattsAction(key: "meter_snap", id: "S10.photo", held: busy, action: choosePhoto)
           }
           WattsAction(key: "meter_type", id: "S10.type", style: .main) { start() }
         }
       }
       if pickPhoto { WattsPhotoControls { data in takePhoto(data) } }
+      if editing { fields }
       if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
-      if editing { fields }
+      if let side { SourceChip(side: side) }
+      if editing { actions }
       ForEach(Array(zip(readings, lines)), id: \.0.id) { reading, line in
         WattsCard {
           WattsRow(title: line, action: { start(reading) })
@@ -55,11 +58,19 @@ struct WattsMeter: View {
   private var fields: some View {
     Group {
       WattsField(key: "meter_date", id: "S10.date", text: $date, hint: "date_hint", keyboard: .numbersAndPunctuation)
-      WattsField(key: "meter_value", id: "S10.value", text: $input, keyboard: .decimalPad)
+      WattsField(key: "meter_value", id: "S10.value", text: Binding(get: { input }, set: { value in
+        input = value
+        side = nil
+      }), keyboard: .decimalPad)
       if let existing, let bytes = app.wattsPhoto("reading", existing.id), let image = UIImage(data: bytes) {
         Image(uiImage: image).resizable().scaledToFit()
           .frame(maxHeight: T.size.photoPreview).accessibilityLabel(S.t("photo_added"))
       }
+    }
+  }
+
+  private var actions: some View {
+    Group {
       WattsAction(key: "common.save", id: "S10.save", style: .main, held: busy, action: save)
       WattsAction(key: "common.cancel", id: "S10.cancel", action: reset)
       if existing != nil {
@@ -78,11 +89,22 @@ struct WattsMeter: View {
 
   private func reset() {
     warning = nil
+    side = nil
     existing = nil
     photo = nil
     editing = false
     pickPhoto = false
     confirmedValue = nil
+  }
+
+  private func choosePhoto() {
+    #if DEBUG
+    if Launch.value("-watts") == "S10.photo", let bytes = WattsDebug.photo {
+      takePhoto(bytes)
+      return
+    }
+    #endif
+    pickPhoto.toggle()
   }
 
   /// The send sheet shows the photo and waits for the image tick. Not now leaves the field to type.
@@ -95,20 +117,23 @@ struct WattsMeter: View {
   private func readMeterPhoto(_ bytes: Data) async {
     busy = true
     defer { busy = false }
+    let startingInput = input
     let result = await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes)
+    guard photo == bytes, input == startingInput else { return }
     guard let answer = try? result.get() else {
       if case let .failure(error) = result, error.detail == WattsAsk.notNow { warning = nil } else { warning = "photo_error" }
       photo = nil
       return
     }
-    let checked = checkMeter(digits: answer.digits, at: date, last: app.wattsReadings.first?.reading)
+    let checked = checkMeter(digits: answer.value.digits, at: date, last: app.wattsReadings.first?.reading)
     guard checked.ok else {
       warning = checked.reason == .lower ? "meter_lower" : "check_reading"
       photo = nil
       return
     }
-    input = answer.digits
+    input = answer.value.digits
     warning = checked.flag == nil ? "verify_photo" : "check_reading"
+    side = answer.chip
   }
 
   private func save() {

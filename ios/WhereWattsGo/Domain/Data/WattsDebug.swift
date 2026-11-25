@@ -105,8 +105,18 @@ enum WattsDebug {
       if let quote = vars["schedule"], let encoded = WattsJSON.text(quote) {
         #"{"cards":[{"topic":"energy_rate","quote":"# + encoded + "}]}"
       } else { #"{"cards":[]}"# }
-    case .cuts: #"{"cuts":[{"thing_name":"A/C","text":"Save 900 dollars."}]}"#
-    case .note: #"{"subject":"Question 4","body":"Please check the bill."}"#
+    case .cuts:
+      if Launch.value("-watts") == "S09.chip" {
+        #"{"cuts":[{"thing_name":"A/C","text":"Try {{HOURS}} hours a day instead of {{HOURS_NOW}} to save {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."}]}"#
+      } else {
+        #"{"cuts":[{"thing_name":"A/C","text":"Save 900 dollars."}]}"#
+      }
+    case .note:
+      if Launch.value("-watts") == "S12.ready.chip" {
+        #"{"subject":"Please review this bill","body":"Please check the bill dated {{BILL_DATE}} for {{NAME}}, account {{ACCOUNT}}, using these readings:\n{{READINGS_TABLE}}."}"#
+      } else {
+        #"{"subject":"Question 4","body":"Please check the bill."}"#
+      }
     }
   }
 }

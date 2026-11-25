@@ -8,6 +8,7 @@ struct WattsHours: View {
   @State private var line = ""
   @State private var busy = false
   @State private var failed = false
+  @State private var side: SourceChip.Side?
   @State private var proposals: [HoursItem] = []
   @State private var picks: [HoursItem] = []
   @State private var confirmed: Set<Int> = []
@@ -25,6 +26,7 @@ struct WattsHours: View {
           Task { await read() }
         }
         if busy { ReadingMark(word: S.t("common.reading")) }
+        if let side { SourceChip(side: side) }
         suggestions
       }
       if !dutyOnly { WattsMessage(key: "hours_typed_fallback") }
@@ -122,9 +124,10 @@ struct WattsHours: View {
   private func read() async {
     busy = true
     defer { busy = false }
-    let match = await app.readWattsHours(line, things: app.wattsThings)
-    proposals = match?.matched ?? []
-    picks = match?.pick ?? []
+    let answer = await app.readWattsHours(line, things: app.wattsThings)
+    proposals = answer?.value.matched ?? []
+    picks = answer?.value.pick ?? []
+    side = proposals.isEmpty && picks.isEmpty ? nil : answer?.chip
     confirmed = []
     dropped = []
     pickedThing = [:]

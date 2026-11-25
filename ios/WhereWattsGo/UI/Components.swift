@@ -182,15 +182,29 @@ struct ChipView: View {
 
 /// "On this device" (sea glass) or "In the cloud" (sky). Typed and built in values show none.
 struct SourceChip: View {
-  enum Side { case device, cloud, unknown }
+  enum Side {
+    case device, cloud, unknown
+
+    init(_ side: WattsThing.Side) {
+      switch side {
+      case .device: self = .device
+      case .cloud: self = .cloud
+      case .none: self = .unknown
+      }
+    }
+  }
   var side: Side
 
   var body: some View {
-    switch side {
-    case .device: ChipView(text: S.t("chip.device"), kind: .device, icon: T.icon.device)
-    case .cloud: ChipView(text: S.t("chip.cloud"), kind: .cloud, icon: T.icon.cloud)
-    case .unknown: ChipView(text: S.t("chip.unknown"), kind: .plain)
+    Group {
+      switch side {
+      case .device: ChipView(text: S.t("chip.device"), kind: .device, icon: T.icon.device)
+      case .cloud: ChipView(text: S.t("chip.cloud"), kind: .cloud, icon: T.icon.cloud)
+      case .unknown: ChipView(text: S.t("chip.unknown"), kind: .plain)
+      }
     }
+    // Tests find the chip by this id: a form section is also titled "On this device".
+    .accessibilityIdentifier("source.chip")
   }
 }
 
