@@ -144,6 +144,11 @@ final class ScreenTests: XCTestCase {
     XCTAssertFalse(app.staticTexts["In the cloud"].exists)
   }
 
+  func testTryItShowsPlainAnswer() {
+    let app = launch("-offline", "-seed", "-screen", "S20", "-uiTest", "markedAnswer")
+    runModelProbe(app, expected: "1. Circle")
+  }
+
   func testAReportedSideStillShowsItsOwnChip() {
     for (scenario, words) in [("deviceSource", "On this device"), ("cloudSource", "In the cloud")] {
       let app = launch("-offline", "-seed", "-screen", "S20", "-uiTest", scenario)
@@ -274,13 +279,15 @@ final class ScreenTests: XCTestCase {
     checkScreenDates(app)
   }
 
-  private func runModelProbe(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+  private func runModelProbe(_ app: XCUIApplication, expected: String = "A short answer from the model.",
+                             file: StaticString = #filePath, line: UInt = #line) {
     let probe = app.buttons["gate.try"]
     XCTAssertTrue(probe.waitForExistence(timeout: 5), file: file, line: line)
     probe.tap()
     let answer = app.staticTexts["gate.result"]
     XCTAssertTrue(answer.waitForExistence(timeout: 5), file: file, line: line)
-    XCTAssertEqual(answer.label, "A short answer from the model.", file: file, line: line)
+    if let d = ProcessInfo.processInfo.environment["PICS"], !d.isEmpty { try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: d).appending(path: "answer.png")) }
+    XCTAssertEqual(answer.label, expected, file: file, line: line)
     checkScreenDates(app)
   }
 

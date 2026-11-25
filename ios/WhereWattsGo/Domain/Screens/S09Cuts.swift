@@ -1,3 +1,4 @@
+import HybridKit
 import SwiftUI
 import WhereWattsGoLogic
 
@@ -69,7 +70,7 @@ struct WattsCuts: View {
       }
       if let side { SourceChip(side: side) }
       Text(S.t(choice.key)).font(T.label)
-      if let words { Text(words).font(T.body) }
+      if let words { Text(plainAnswer(words)).font(T.body) }
       if let cost = choice.saving.cost {
         let energy = S.t("energy_kwh", ["kwh": WattsFormat.number(choice.saving.kwh)])
         Text(S.t("saving", ["energy": energy, "money": formatWholeCost(cost, currency: app.wattsCurrency)]))

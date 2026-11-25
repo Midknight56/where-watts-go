@@ -1,3 +1,4 @@
+import HybridKit
 import SwiftUI
 import WhereWattsGoLogic
 
@@ -23,16 +24,16 @@ struct WattsNote: View {
       if busy { ReadingMark(word: S.t("writing")) }
       if let draft = filled, let subject = draft.note.subject, let body = draft.note.body {
         WattsCard {
-          Text(subject).font(T.title)
+          Text(plainAnswer(subject)).font(T.title)
           if !busy, draft.usedDraft, let side = model?.chip { SourceChip(side: side) }
-          Text(body).font(T.body).textSelection(.enabled)
+          Text(plainAnswer(body)).font(T.body).textSelection(.enabled)
         }
         WattsButtonRow {
           WattsAction(key: copied ? "note_copied" : "copy", id: "S12.copy") {
-            UIPasteboard.general.string = "\(subject)\n\n\(body)"
+            UIPasteboard.general.string = "\(plainAnswer(subject))\n\n\(plainAnswer(body))"
             copied = true
           }
-          ShareLink(item: "\(subject)\n\n\(body)") { Text(S.t("share")) }
+          ShareLink(item: "\(plainAnswer(subject))\n\n\(plainAnswer(body))") { Text(S.t("share")) }
             .buttonStyle(.sandbagSecond).accessibilityIdentifier("S12.share")
         }
       } else {
