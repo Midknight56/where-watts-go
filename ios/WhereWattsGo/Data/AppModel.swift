@@ -116,7 +116,7 @@ final class AppModel {
     #if DEBUG
     var scripted = false
     if picked == nil, Launch.fakeModel {
-      picked = FakeBackend([], availability: Launch.modelMissing ? .appleIntelligenceNotEnabled : (Launch.modelDownloading ? .modelNotReady : .available))
+      picked = FakeBackend([], availability: Launch.modelMissing ? .appleIntelligenceNotEnabled : (Launch.modelDownloading || Launch.modelLate ? .modelNotReady : .available))
       scripted = true
     }
     #endif
@@ -164,6 +164,15 @@ final class AppModel {
     }
     reload()
     Task { await refreshGate() }
+    #if DEBUG
+    if Launch.modelLate, let fake = picked as? FakeBackend {
+      Task {
+        try? await Task.sleep(for: .seconds(2))
+        fake.setAvailability(.available)
+        await refreshGate()
+      }
+    }
+    #endif
     // Events may name these features (rule kind "feature").
     ai.register(features: WattsFeature.allCases.map(\.rawValue))
     // Loads the jobs, then applies a result saved before the app died (row R09), signal or not. Once only: appliedJobs.

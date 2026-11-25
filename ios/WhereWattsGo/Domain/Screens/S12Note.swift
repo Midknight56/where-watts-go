@@ -7,7 +7,7 @@ struct WattsNote: View {
   @Environment(WattsNavigation.self) private var nav
   @State private var name = ""
   @State private var account = ""
-  @State private var model: NoteText?
+  @State private var model: WattsModelAnswer<NoteText>?
   @State private var busy = false
   @State private var copied = false
   @State private var loaded = false
@@ -21,9 +21,10 @@ struct WattsNote: View {
         Task { await write() }
       }
       if busy { ReadingMark(word: S.t("writing")) }
-      if let draft = filled, let subject = draft.subject, let body = draft.body {
+      if let draft = filled, let subject = draft.note.subject, let body = draft.note.body {
         WattsCard {
           Text(subject).font(T.title)
+          if !busy, draft.usedDraft, let side = model?.chip { SourceChip(side: side) }
           Text(body).font(T.body).textSelection(.enabled)
         }
         WattsButtonRow {
@@ -61,13 +62,13 @@ struct WattsNote: View {
     return result.differs ? .readingsDiffer : .estimated
   }
 
-  private var filled: FilledNote? {
+  private var filled: (note: FilledNote, usedDraft: Bool)? {
     let periodEnd = bill.bill.use.periodEnd
     let readings = app.wattsReadings.reversed().map(\.reading)
     guard let strings = app.wattsRules.domain?.strings,
           let billDate = try? formatBillDate(periodEnd: periodEnd),
           let table = try? formatReadingsTable(readings, billDate: periodEnd, strings: strings) else { return nil }
-    return WattsWording.note(model, kind: kind, values: [
+    return WattsWording.note(model?.value, kind: kind, values: [
       "NAME": name.trimmingCharacters(in: .whitespacesAndNewlines),
       "ACCOUNT": account.trimmingCharacters(in: .whitespacesAndNewlines),
       "BILL_DATE": billDate,

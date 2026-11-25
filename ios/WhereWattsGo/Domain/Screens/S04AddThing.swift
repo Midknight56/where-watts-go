@@ -15,6 +15,7 @@ struct WattsAddThing: View {
   @State private var form = WattsThingInput()
   @State private var label = ""
   @State private var warning: String?
+  @State private var side: SourceChip.Side?
   @State private var flag = false
   @State private var photo: Data?
   @State private var citation: Citation?
@@ -28,7 +29,7 @@ struct WattsAddThing: View {
     return app.wattsRules.typical()
   }
 
-  private var canReadText: Bool { app.ai.gate.isReady || app.online && app.wattsCloudBlock(label) == nil }
+  private var canReadText: Bool { app.gateState == .ready || app.online && app.wattsCloudBlock(label) == nil }
 
   var body: some View {
     let table = typical
@@ -62,7 +63,7 @@ struct WattsAddThing: View {
       if hasTypical {
         WattsAction(key: "label_typical", id: "S04.typical") { entry = .typical }
       }
-      if !app.ai.gate.isReady {
+      if app.gateState != .ready {
         WattsMessage(key: hasTypical ? "label_no_model" : "label_type_only")
       }
     }
@@ -148,12 +149,14 @@ struct WattsAddThing: View {
       if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
       if flag { WattsMessage(key: "check_label", warning: true) }
+      if let side { SourceChip(side: side) }
       WattsThingForm(prefix: "S04", input: $form)
       WattsAction(key: "save", id: "S04.save", style: .main, held: busy, action: save)
     }
   }
 
   private func pick(_ value: TypicalPick) {
+    side = nil
     let draft = WattsThing(name: value.name, watts: value.watts, volts: value.volts, amps: value.amps,
                            kwhPerYear: value.kwhPerYear, quotes: value.quotes, source: .typical)
     form = WattsThingInput(draft)
@@ -187,16 +190,19 @@ struct WattsAddThing: View {
     confirmPhotoText = false
     warning = nil
     flag = false
+    side = nil
   }
 
   private func readPhoto(_ bytes: Data) async {
     busy = true
+    side = nil
     defer { busy = false }
     let result = await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes)
-    if let model = try? result.get(), let read = checkLabelText(model.text, confirmed: true) {
+    if let answer = try? result.get(), let read = checkLabelText(answer.value.text, confirmed: true) {
       label = read
       confirmPhotoText = true
       warning = nil
+      side = answer.chip
     } else {
       if case let .failure(error) = result, error.detail == WattsAsk.notNow { warning = nil } else { warning = "photo_error" }
       photo = nil
@@ -205,6 +211,7 @@ struct WattsAddThing: View {
 
   private func readLabel() async {
     busy = true
+    side = nil
     defer { busy = false }
     guard let answer = await app.readWattsLabel(label) else {
       warning = "no_model_label"
@@ -218,6 +225,7 @@ struct WattsAddThing: View {
     }
     flag = answer.value.flag != nil
     form.use(facts, side: answer.side)
+    if form.source?.quotes.isEmpty == false { side = answer.chip }
   }
 
   private func save() {

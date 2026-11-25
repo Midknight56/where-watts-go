@@ -42,6 +42,7 @@ private struct WattsBillEntry: View {
   @State private var entry: Entry?
   @State private var busy = false
   @State private var warning: String?
+  @State private var side: SourceChip.Side?
   @State private var flag: String?
   @State private var showPrivate = false
   @State private var showOptional = false
@@ -58,7 +59,7 @@ private struct WattsBillEntry: View {
     WattsPage(title: S.t(existing == nil ? "add_bill" : "bills_title"), id: "S07", close: nav.back) {
       WattsMessage(key: "bill_on_device")
       if entry == nil || entry == .paste {
-        if app.ai.gate.isReady {
+        if app.gateState == .ready {
           if entry == nil {
             WattsAction(key: "bill_paste", id: "S07.paste", style: .main) { entry = .paste }
           } else {
@@ -72,11 +73,15 @@ private struct WattsBillEntry: View {
         } else if entry == nil {
           WattsMessage(key: "no_model_bill")
         }
-        WattsAction(key: "bill_type", id: "S07.type", style: app.ai.gate.isReady ? .second : .main) { entry = .type }
+        WattsAction(key: "bill_type", id: "S07.type", style: (app.gateState == .ready) ? .second : .main, held: busy) {
+          side = nil
+          entry = .type
+        }
       }
       if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
       if let flag { WattsMessage(key: flag, warning: true) }
+      if let side { SourceChip(side: side) }
       if entry == .type { fields }
     }
     .confirmationDialog(S.t("delete_record"), isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -125,14 +130,16 @@ private struct WattsBillEntry: View {
 
   private func read() async {
     busy = true
+    side = nil
     defer { busy = false }
-    let checked = await app.readWattsBill(details.billText)
-    if let result = checked, let bill = result.bill {
+    let answer = await app.readWattsBill(details.billText)
+    if let answer, let bill = answer.value.bill {
       form = WattsBillDraft(bill, quotes: bill.quotes)
       warning = nil
-      flag = result.flag
+      flag = answer.value.flag
+      side = answer.chip
     } else {
-      warning = checked?.reason.map(errorKey) ?? "no_model_bill"
+      warning = answer?.value.reason.map(errorKey) ?? "no_model_bill"
     }
     entry = .type
   }

@@ -49,9 +49,11 @@ struct WattsRates: View {
       if app.wattsCards.isEmpty && !add && !jobs.contains(.queued) {
         WattsMessage(key: jobs.contains(.finished) ? "rate_no_cards" : "rates_empty")
       }
+      let sides = app.wattsRateSides
       ForEach(app.wattsCards) { card in
         WattsCard {
           Text(S.t(topicKey(card.topic))).font(T.bodyBold)
+          if let side = sides[card.id] { SourceChip(side: side) }
           Text(card.quote).font(T.body)
           Text(card.sourceName).font(T.small).foregroundStyle(T.p.secondText)
         }

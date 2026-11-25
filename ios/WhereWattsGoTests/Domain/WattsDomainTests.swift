@@ -71,7 +71,7 @@ struct PrivateFieldsTests {
     openCloud(app)
     let backend = try #require(app.ai.backend as? FakeBackend)
     let text = "2026-10-01 to 2026-10-31; 400 kWh\nAccount ZZ-74; Tavi Example; 1 Copper Lane; Total 150.00"
-    let bill = try #require(await app.readWattsBill(text)?.bill)
+    let bill = try #require(await app.readWattsBill(text)?.value.bill)
     #expect(backend.requests.count == 1)
     #expect(backend.requests.first?.route == .device)
     #expect(backend.requests.first?.prompt.contains(text) == true)
@@ -115,8 +115,8 @@ struct PrivateFieldsTests {
     for (purpose, bytes) in [(WattsPhotoPurpose.label, label), (.meter, meter)] {
       let read = Task { () -> String? in
         switch purpose {
-        case .label: try? await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes).get().text
-        case .meter: try? await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes).get().digits
+        case .label: try? await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes).get().value.text
+        case .meter: try? await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes).get().value.digits
         }
       }
       // Every photo shows on the sheet: a Send never becomes a saved yes for pictures.
@@ -241,14 +241,20 @@ struct NoteSlotsTests {
     let bad = CutText(thingName: "Fan", text: "Save 900 dollars.")
     let missing = CutText(thingName: "Fan", text: "Save {{SAVE_MONEY}}.")
     let cut = WattsWording.cut([bad], thing: fan, saving: saving, currency: "USD", strings: strings)
-    #expect(cut.text == "Run it 4 hours a day instead of 5 to save about 12 kWh and $5 a month.")
-    #expect(!WattsWording.cut([missing], thing: fan, saving: saving, currency: "USD", strings: strings).ok)
+    #expect(cut.line.text == "Run it 4 hours a day instead of 5 to save about 12 kWh and $5 a month.")
+    #expect(!cut.usedDraft)
+    let unfilledCut = WattsWording.cut([missing], thing: fan, saving: saving, currency: "USD", strings: strings)
+    #expect(!unfilledCut.line.ok)
+    #expect(!unfilledCut.usedDraft)
     let values = ["NAME": "Tavi Example", "ACCOUNT": "A-74", "BILL_DATE": "2026-10-31", "READINGS_TABLE": "2026-10-31 1000"]
     let note = WattsWording.note(NoteText(subject: "Note 9", body: ""), kind: .estimated, values: values, strings: strings)
-    #expect(note.subject == "Please check my power bill")
-    #expect(!WattsWording.note(nil, kind: .estimated, values: [:], strings: strings).ok)
+    #expect(note.note.subject == "Please check my power bill")
+    #expect(!note.usedDraft)
+    #expect(!WattsWording.note(nil, kind: .estimated, values: [:], strings: strings).note.ok)
     let incomplete = NoteText(subject: "Please read", body: "Readings follow. {{READINGS_TABLE}}")
-    #expect(!WattsWording.note(incomplete, kind: .estimated, values: values, strings: strings).ok)
+    let unfilledNote = WattsWording.note(incomplete, kind: .estimated, values: values, strings: strings)
+    #expect(!unfilledNote.note.ok)
+    #expect(!unfilledNote.usedDraft)
   }
 }
 
@@ -293,6 +299,8 @@ struct WattsRateQueueTests {
     resumed.setOnline(true)
     await resumed.runQueue()
     #expect(resumed.wattsCards.map(\.quote) == [text])
+    let card = try #require(resumed.wattsCards.first)
+    #expect(resumed.wattsRateSides[card.id] == .cloud)
     #expect(resumed.jobs.first?.status == .done)
     await resumed.runQueue()
     #expect(resumed.wattsCards.count == 1)

@@ -43,6 +43,8 @@ nonisolated struct WattsCutsAnswer: Decodable, Sendable { let cuts: [CutText] }
 nonisolated struct WattsModelAnswer<Value: Sendable>: Sendable {
   let value: Value
   let side: WattsThing.Side
+
+  @MainActor var chip: SourceChip.Side { SourceChip.Side(side) }
 }
 
 extension AppModel {
@@ -58,14 +60,13 @@ extension AppModel {
   }
 
   func readWattsPhoto<Value: Decodable & Sendable>(_ type: Value.Type, purpose: WattsPhotoPurpose,
-                                                 bytes: Data) async -> Result<Value, HybridError> {
+                                                 bytes: Data) async -> Result<WattsModelAnswer<Value>, HybridError> {
     guard !bytes.isEmpty, wattsCanUsePhoto else { return .failure(HybridError(.badRequest)) }
     let files = [FilePart(mimeType: "image/jpeg", data: bytes)]
-    let result = switch purpose {
+    return switch purpose {
     case .label: await wattsAnswer(Self.wattsSpec(.labelPhoto), type, files: files)
     case .meter: await wattsAnswer(Self.wattsSpec(.meter), type, files: files)
     }
-    return result.map(\.value)
   }
 
   func readWattsLabel(_ text: String) async -> WattsModelAnswer<LabelCheck>? {
@@ -75,30 +76,30 @@ extension AppModel {
     return WattsModelAnswer(value: checkLabel(text: text, answer: answer.value, limits: domain.wattLimits), side: answer.side)
   }
 
-  func readWattsHours(_ line: String, things: [WattsThing]) async -> HoursMatch? {
+  func readWattsHours(_ line: String, things: [WattsThing]) async -> WattsModelAnswer<HoursMatch>? {
     let names = things.map(\.name)
     let result = await wattsAnswer(Self.wattsSpec(.hours), WattsHoursAnswer.self,
                                    vars: ["line": line, "thing_names": WattsJSON.text(names) ?? "[]"])
     guard let answer = try? result.get() else { return nil }
-    return matchHours(answer.value.items, names: names)
+    return WattsModelAnswer(value: matchHours(answer.value.items, names: names), side: answer.side)
   }
 
-  func readWattsBill(_ text: String) async -> BillCheck? {
+  func readWattsBill(_ text: String) async -> WattsModelAnswer<BillCheck>? {
     let result = await wattsAnswer(Self.wattsSpec(.bill), BillAnswer.self, vars: ["text": text])
     guard let answer = try? result.get() else { return nil }
-    return checkBill(text: text, answer: answer.value)
+    return WattsModelAnswer(value: checkBill(text: text, answer: answer.value), side: answer.side)
   }
 
-  func wordWattsCuts(_ names: [String]) async -> [CutText] {
+  func wordWattsCuts(_ names: [String]) async -> WattsModelAnswer<WattsCutsAnswer>? {
     let body = cloudCutsBody(thingNames: names)
     let result = await wattsAnswer(Self.wattsSpec(.cuts), WattsCutsAnswer.self,
                                    vars: ["thing_names": WattsJSON.text(body.thingNames) ?? "[]"])
-    return (try? result.get().value.cuts) ?? []
+    return try? result.get()
   }
 
-  func wordWattsNote(_ kind: NoteCase) async -> NoteText? {
+  func wordWattsNote(_ kind: NoteCase) async -> WattsModelAnswer<NoteText>? {
     let result = await wattsAnswer(Self.wattsSpec(.note), NoteText.self, vars: cloudNoteBody(kind: kind))
-    return try? result.get().value
+    return try? result.get()
   }
 
   /// The exact text a feature sends: its prompt filled with the values, then its answer schema.
