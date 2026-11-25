@@ -242,10 +242,23 @@ class DevicePromptTest {
         assertEquals(pixelLabels.map { it.values }, read)
     }
 
+    /**
+     * On the same Pixel a label with a yearly figure was refused while the example left that field empty. Its answer was
+     * not logged, so the phone's side here is built on the logged pattern: a field the example does not show comes back
+     * as words in quotes.
+     */
+    @Test fun aLabelWithAYearlyFigureIsRead() = runTest {
+        fun answer(kwh: String) = """{"watts":null,"volts":{"value":120,"quote":"120 V"},"amps":null,"kwh_per_year":{"value":$kwh,"quote":"350 kWh per year"}}"""
+        val w = world(
+            FakeAnswer(F2_LABEL, match = "\"kwh_per_year\":{\"value\"", side = "ON_DEVICE", text = answer("350")),
+            FakeAnswer(F2_LABEL, side = "ON_DEVICE", text = answer("\"350\"")),
+        )
+        val facts = w.core.readLabel("Fridge 350 kWh per year 120 V").answer?.get("facts") as? JsonObject
+        assertEquals(listOf("350", "120"), listOf("kwh_per_year", "volts").map { (facts?.get(it) as? JsonObject)?.get("value")?.jsonPrimitive?.content })
+    }
+
     /** A field an example leaves empty, or shows as a bare value, teaches the phone's model a wrong shape for it. */
     @Test fun everyPhoneExampleShowsEveryFieldItsShapeHolds() = runTest {
-        // The three value label example is the one proven on the phone; it leaves the yearly figure empty.
-        val provenEmpty = setOf("$F2_LABEL.kwh_per_year")
         val faults = mutableListOf<String>()
         for (case in cases) {
             val w = echoing(case)
@@ -258,7 +271,6 @@ class DevicePromptTest {
                 val holdsObject = (rule.jsonObject["anyOf"] as? JsonArray).orEmpty()
                     .any { (it.jsonObject["type"] as? JsonPrimitive)?.content == "object" }
                 when {
-                    "${case.feature}.$field" in provenEmpty -> {}
                     shown == null || shown is JsonNull -> faults += "${case.feature}.$field: empty"
                     holdsObject && shown !is JsonObject -> faults += "${case.feature}.$field: a bare value"
                     shown is JsonArray && shown.isEmpty() -> faults += "${case.feature}.$field: no item"

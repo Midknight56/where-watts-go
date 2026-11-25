@@ -27,13 +27,13 @@ internal class DeviceExample(answerJson: String, private val input: String? = nu
     }
 }
 
-// An example shows every field with the shape it takes. On a Pixel (25 Nov 2026) an example with only watts led the
-// model to write the other numbers as words in quotes; with watts, volts and amps shown it wrote numbers.
+// An example shows every field with the shape it takes. On a Pixel (25 Nov 2026) a field the example did not show
+// came back as words in quotes, which the shape refuses; a field it showed came back as a number.
 internal val deviceExamples = mapOf(
     F1_LABEL_TEXT to DeviceExample("""{"text":"Kestrel QX-73 137 W"}"""),
     F2_LABEL to DeviceExample(
-        """{"watts":{"value":137,"quote":"137 W"},"volts":{"value":119,"quote":"119 V"},"amps":{"value":1.15,"quote":"1.15 A"},"kwh_per_year":null}""",
-        input = "Label: Kestrel QX-73 137 W 119 V 1.15 A",
+        """{"watts":{"value":137,"quote":"137 W"},"volts":{"value":119,"quote":"119 V"},"amps":{"value":1.15,"quote":"1.15 A"},"kwh_per_year":{"value":263,"quote":"263 kWh per year"}}""",
+        input = "Label: Kestrel QX-73 137 W 119 V 1.15 A 263 kWh per year",
         fields = "Use watts, volts, amps and kwh_per_year. For each field give a number in value and the exact words in quote, or use null if missing.",
     ),
     F3_HOURS to DeviceExample(
