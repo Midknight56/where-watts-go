@@ -2,6 +2,12 @@
 import regions from '@shared/rules/cloud-regions.json';
 
 export type TextFeature = string;
+
+/**
+ * May a yes be kept for this feature ("Do not ask again")? The app's design has none, so for no feature: each send
+ * shows the sheet, and a yes saved by an older build counts for nothing.
+ */
+export const canRemember = (_feature: string): boolean => false;
 export interface Consent {
   schema_version: 1;
   owner_key: string;

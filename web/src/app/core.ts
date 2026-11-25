@@ -13,7 +13,7 @@ import { features } from '../ai/features';
 import { traceBackend, traceRouter } from '../ai/trace';
 // Types only: the demo model loads through a dynamic import in start(), so a production build leaves it out.
 import type { DemoBackend, DeviceState } from '../ai/demoBackend';
-import { defaultConsent, cloudClosed, type Consent, type Closed } from '../ai/consent';
+import { canRemember, defaultConsent, cloudClosed, type Consent, type Closed } from '../ai/consent';
 import { jobHandlers, mirrorJob } from '../ai/jobs';
 import { t } from './copy';
 import { logJobChanges, logReject } from './events';
@@ -439,7 +439,7 @@ export async function start(): Promise<void> {
     backend: signedInFirst(backend!), source, kv: kvOf(app), owner: () => app.store, signal: app.signal, deviceId: app.state.prefs.device_id,
     ask: (d) => askUp(d), isCloudOn: () => !switching && !deleting && cloudOpen() && app.state.online,
     personalValues: () => storedPersonalValues(app.store),
-    hasStandingYes: (feature) => app.state.consent.text_features.includes(feature),
+    hasStandingYes: (feature) => canRemember(feature) && app.state.consent.text_features.includes(feature),
     handlers: jobHandlers(), onFinished: mirrorJob, onRecord: logReject,
     refreshAuth: app.fb ? () => app.fb!.kit.refreshAuth() : undefined, ...(languageModel !== undefined || fake ? { languageModel } : {}),
   });

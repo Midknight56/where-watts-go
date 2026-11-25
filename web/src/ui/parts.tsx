@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { t } from '../app/strings';
 import { BackButton, Icon, StatusChips } from './frame';
-import { useBarHeight } from './fit';
+import { useBarHeight, useFitWord } from './fit';
 export { t };
 
 // A long name made of parts (a model name) may break after a hyphen that touches a letter; a date stays whole.
@@ -69,6 +69,8 @@ export function Reading({ word = 'common.reading', onStop }: { word?: string; on
 let open = 0;
 export function Sheet({ title, onClose, children, label, screen }: { title: string; onClose?: () => void; children: ComponentChildren; label?: string; screen?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The title shrinks until its longest word fits, as a screen heading does.
+  const fitTitle = useFitWord<HTMLHeadingElement>();
   useEffect(() => {
     // While a sheet is open the screen behind it is inert: it cannot be clicked, focused or read out.
     open += 1;
@@ -93,7 +95,7 @@ export function Sheet({ title, onClose, children, label, screen }: { title: stri
             {onClose ? <BackButton word="close" onClick={onClose} /> : <span />}
             <StatusChips />
           </div>
-          <h2 class="title head-title">{title}</h2>
+          <h2 class="title head-title" ref={fitTitle}>{title}</h2>
         </div>
         {/* Only the body scrolls, so the sheet's own padding stays clear at the bottom edge. */}
         <div class="sheet-body">{children}</div>

@@ -1,4 +1,5 @@
 import { createCloudQueue, HybridError, type Attachment, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
+import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
 import { checkMeter } from '@shared/logic/meterCheck';
@@ -237,7 +238,7 @@ function createRateQueue(owner: OwnerStore) {
     policy: queuePolicy(Number(app.hybrid.config.number('queue_min_gap_ms')) || 4000),
     handlers: { f6_rates: readSchedule },
     isCloudOn: () => owner === app.store && cloudOpen(),
-    hasStandingYes: feature => app.state.consent.text_features.includes(feature),
+    hasStandingYes: feature => canRemember(feature) && app.state.consent.text_features.includes(feature),
     signal: app.signal,
     modelCount: () => app.hybrid.config.modelList('cloud_models_heavy').length,
     refreshAuth: app.fb ? () => app.fb!.kit.refreshAuth() : undefined,

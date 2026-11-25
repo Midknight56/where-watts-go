@@ -5,6 +5,7 @@ import {
   type PayloadDescription, type PreviewDecision, type RemoteSource, type SignalWatcher, type Job, type JobStore, type JobHandler,
   type QueuePolicy, type Router, type ModelGate, type Preview, type Ledger, type LedgerRow, type CloudQueue, type KitConfig,
 } from '@kit';
+import { canRemember } from './consent';
 import { features, modelTest } from './features';
 import type { OwnerStore } from '../data/ownerStore';
 import allow from '@shared/tables/model-allowlist.json';
@@ -130,7 +131,7 @@ export function createHybrid(o: {
   const guard = schemaGuard;
   const preview = createPreview({
     store: o.kv, ask: o.ask, account: () => o.owner().ownerKey,
-    personalCodes, personalValues: o.personalValues,
+    personalCodes, personalValues: o.personalValues, canRemember,
   });
   const kitLedger = createLedger({ store: createKvLedgerStore(o.kv), now: o.now });
   const ledger: Ledger = { ...kitLedger, record: async (row) => { const e = await kitLedger.record(row); o.onRecord?.(row); return e; } };
