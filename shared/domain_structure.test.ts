@@ -113,7 +113,7 @@ const screenStrings = {
     'label_photo_review', 'label_text_confirm', 'confirm'],
   S05: ['delete_record', 'hour_value', 'percent_value', 'watts_value', 'volts_value', 'amps_value', 'year_value', 'label_inputs', 'thing_title', 'watts', 'volts', 'amps', 'yearly_kwh', 'hours_per_day', 'duty_percent', 'cost_month', 'edit',
     'source_label', 'source_typed', 'source_typical', 'source_words', 'label_maximum', 'check_label', 'estimate_notice'],
-  S06: ['read_hours', 'hours_title', 'hours_example', 'hours_pick', 'hours_typed_fallback', 'confirm', 'hours_suggest_confirm'],
+  S06: ['read_hours', 'hours_title', 'hours_example', 'hours_pick', 'hours_pick_head', 'hours_pick_ask', 'hours_pick_none', 'hours_typed_fallback', 'confirm', 'hours_suggest_confirm'],
   S07: ['delete_record', 'photo_take', 'photo_pick', 'photo_added', 'photo_error', 'service_address', 'read_bill', 'required_fields', 'date_hint', 'period', 'split_action', 'no_bills', 'no_model_bill', 'reading_kind_read', 'reading_kind_estimated', 'reading_kind_unknown', 'device_form', 'bill_amount', 'bills_title', 'add_bill', 'label_photo', 'bill_paste', 'bill_type', 'bill_on_device', 'bill_period_start',
     'bill_period_end', 'bill_energy', 'bill_total', 'bill_fixed', 'bill_reading_kind', 'bill_previous_reading',
     'bill_current_reading', 'bill_kwh_mismatch', 'bill_reading_order', 'bill_period_check'],

@@ -11,6 +11,8 @@ struct WattsHours: View {
   @State private var proposals: [HoursItem] = []
   @State private var picks: [HoursItem] = []
   @State private var confirmed: Set<Int> = []
+  @State private var dropped: Set<Int> = []
+  @State private var pickedThing: [Int: WattsThing] = [:]
 
   private var canRead: Bool { app.ai.gate.isReady || (app.online && app.wattsCloudBlock(line) == nil) }
 
@@ -54,7 +56,7 @@ struct WattsHours: View {
         }
       }
       ForEach(Array(picks.enumerated()), id: \.offset) { index, item in
-        selection(item, index: proposals.count + index)
+        if !dropped.contains(proposals.count + index) { pickRow(item, index: proposals.count + index) }
       }
     }
   }
@@ -97,6 +99,26 @@ struct WattsHours: View {
     }
   }
 
+  /// A typed name that is none of the things: what was typed, the question, each thing by name and "None of these".
+  /// A button never carries the hours, so it cannot read as the app's own choice.
+  private func pickRow(_ item: HoursItem, index: Int) -> some View {
+    WattsCard {
+      Text(S.t("hours_pick_head", ["thing": item.thingName, "hours": WattsFormat.number(item.hoursPerDay)]))
+        .font(T.bodyBold).accessibilityIdentifier("S06.pick.\(index).head")
+      if let picked = pickedThing[index] {
+        confirmationChip(item, thing: picked, index: index)
+      } else {
+        Text(S.t("hours_pick_ask")).font(T.body).accessibilityIdentifier("S06.pick.\(index).ask")
+        ForEach(app.wattsThings) { thing in
+          Button(thing.name) { if use(item, on: thing, index: index) { pickedThing[index] = thing } }
+            .buttonStyle(SandbagButtonStyle(kind: .second))
+            .accessibilityIdentifier("S06.pick.\(index).\(thing.id)")
+        }
+        WattsAction(key: "hours_pick_none", id: "S06.pick.\(index).none") { dropped.insert(index) }
+      }
+    }
+  }
+
   private func read() async {
     busy = true
     defer { busy = false }
@@ -104,13 +126,17 @@ struct WattsHours: View {
     proposals = match?.matched ?? []
     picks = match?.pick ?? []
     confirmed = []
+    dropped = []
+    pickedThing = [:]
   }
 
-  private func use(_ item: HoursItem, on thing: WattsThing, index: Int) {
+  @discardableResult
+  private func use(_ item: HoursItem, on thing: WattsThing, index: Int) -> Bool {
     var updated = thing
     updated.hoursPerDay = item.hoursPerDay
-    if app.saveWattsThing(updated) { confirmed.insert(index); failed = false }
-    else { failed = true }
+    if app.saveWattsThing(updated) { confirmed.insert(index); failed = false; return true }
+    failed = true
+    return false
   }
 }
 
