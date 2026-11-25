@@ -107,8 +107,10 @@ object AppTheme {
 
 typealias AppType = Type
 
-val Palette.success: Color get() = deviceChip
-val Palette.warning: Color get() = waiting
+// Words colours, read 4.5 to 1 on the background, surface and raised card (ThemeContrastTest). They were the device
+// chip's and the waiting chip's fills (1.01 to 1.23 to 1 as words); a fill is deviceChip or waiting by name.
+val Palette.success: Color get() = ok
+val Palette.warning: Color get() = waitingText
 
 /**
  * A field hint's ink: the second text colour moved toward the field colour as far as it can go while it still reads

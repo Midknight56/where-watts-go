@@ -49,6 +49,13 @@ class ThemeContrastTest {
         pair("accentText on background", p.accentText, p.background),
         pair("accentText on surface", p.accentText, p.surface),
         pair("accentText on raised", p.accentText, p.raised),
+        // Palette.success and Palette.warning are words colours: an app draws them as text, not as fills.
+        pair("success on background", p.success, p.background),
+        pair("success on surface", p.success, p.surface),
+        pair("success on raised", p.success, p.raised),
+        pair("warning on background", p.warning, p.background),
+        pair("warning on surface", p.warning, p.surface),
+        pair("warning on raised", p.warning, p.raised),
     )
 
     @Test fun everyTextAndUiPairMeetsItsContrastFloor() {
