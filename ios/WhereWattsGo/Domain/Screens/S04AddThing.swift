@@ -28,7 +28,7 @@ struct WattsAddThing: View {
     return app.wattsRules.typical()
   }
 
-  private var canReadText: Bool { app.ai.gate.isReady || app.online && app.wattsCloudBlock(label) == nil }
+  private var canReadText: Bool { app.gateState == .ready || app.online && app.wattsCloudBlock(label) == nil }
 
   var body: some View {
     let table = typical
@@ -62,7 +62,7 @@ struct WattsAddThing: View {
       if hasTypical {
         WattsAction(key: "label_typical", id: "S04.typical") { entry = .typical }
       }
-      if !app.ai.gate.isReady {
+      if app.gateState != .ready {
         WattsMessage(key: hasTypical ? "label_no_model" : "label_type_only")
       }
     }

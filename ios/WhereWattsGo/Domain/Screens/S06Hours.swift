@@ -14,7 +14,7 @@ struct WattsHours: View {
   @State private var dropped: Set<Int> = []
   @State private var pickedThing: [Int: WattsThing] = [:]
 
-  private var canRead: Bool { app.ai.gate.isReady || (app.online && app.wattsCloudBlock(line) == nil) }
+  private var canRead: Bool { app.gateState == .ready || (app.online && app.wattsCloudBlock(line) == nil) }
 
   var body: some View {
     WattsPage(title: S.t(dutyOnly ? "fix_percent" : "hours_title"), id: "S06", close: nav.back) {

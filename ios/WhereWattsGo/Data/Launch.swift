@@ -16,6 +16,8 @@ enum Launch {
   static var fakeModel: Bool { args.contains("-fakeModel") }
   static var modelMissing: Bool { args.contains("-modelMissing") }
   static var modelDownloading: Bool { args.contains("-modelDownloading") }
+  /// The scripted model turns ready 2 s after launch, after the first screen is drawn (as a phone's first check can).
+  static var modelLate: Bool { args.contains("-modelLate") }
   static var textScale: Double? { value("-textScale").flatMap(Double.init) }
   #else
   static func value(_ flag: String) -> String? { nil }

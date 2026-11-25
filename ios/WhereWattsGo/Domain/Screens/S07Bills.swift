@@ -58,7 +58,7 @@ private struct WattsBillEntry: View {
     WattsPage(title: S.t(existing == nil ? "add_bill" : "bills_title"), id: "S07", close: nav.back) {
       WattsMessage(key: "bill_on_device")
       if entry == nil || entry == .paste {
-        if app.ai.gate.isReady {
+        if app.gateState == .ready {
           if entry == nil {
             WattsAction(key: "bill_paste", id: "S07.paste", style: .main) { entry = .paste }
           } else {
@@ -72,7 +72,7 @@ private struct WattsBillEntry: View {
         } else if entry == nil {
           WattsMessage(key: "no_model_bill")
         }
-        WattsAction(key: "bill_type", id: "S07.type", style: app.ai.gate.isReady ? .second : .main) { entry = .type }
+        WattsAction(key: "bill_type", id: "S07.type", style: (app.gateState == .ready) ? .second : .main) { entry = .type }
       }
       if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
