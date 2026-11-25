@@ -28,6 +28,30 @@ nonisolated enum WattsFeature: String, CaseIterable, Sendable {
     case .cuts, .note: .preferInCloud
     }
   }
+
+  /// What the device model gets in place of the schema: one example input and its answer. A small on device model
+  /// given the raw schema text can echo the schema back instead of answering (Pixel probe, 25 Nov). Cloud only
+  /// features have none. Each answer fits the feature's schema (DeviceExampleTests).
+  var deviceExample: (input: String, answer: String)? {
+    switch self {
+    case .labelPhoto, .meter, .rates: nil
+    case .label:
+      ("Label: Heater rated 1,500 W 120 V",
+       #"{"watts":{"value":1500,"quote":"1,500 W"},"volts":{"value":120,"quote":"120 V"},"amps":null,"kwh_per_year":null}"#)
+    case .hours:
+      ("Line: Fan for 8 hours\nThing names: [\"Fan\"]",
+       #"{"items":[{"thing_name":"Fan","hours_per_day":8}]}"#)
+    case .bill:
+      ("Bill: From 2026-10-01 To 2026-10-31 Use 400 kWh Total $150.00",
+       #"{"period_start":{"value":"2026-10-01","quote":"From 2026-10-01"},"period_end":{"value":"2026-10-31","quote":"To 2026-10-31"},"kwh_billed":{"value":400,"quote":"Use 400 kWh"},"total_amount":{"value":150,"quote":"Total $150.00"},"fixed_charges":null,"reading_kind":null,"prev_reading":null,"curr_reading":null}"#)
+    case .cuts:
+      (#"Thing names: ["Fan"]"#,
+       #"{"cuts":[{"thing_name":"Fan","text":"At {{HOURS}} hours a day instead of {{HOURS_NOW}}, save about {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."}]}"#)
+    case .note:
+      ("Kind of case: estimated",
+       #"{"subject":"Please check my bill dated {{BILL_DATE}}","body":"Hello, my account is {{ACCOUNT}}. My readings:\n{{READINGS_TABLE}}\nThanks, {{NAME}}"}"#)
+    }
+  }
 }
 
 nonisolated enum WattsPhotoPurpose: Sendable {
@@ -102,13 +126,19 @@ extension AppModel {
     return try? result.get()
   }
 
-  /// The exact text a feature sends: its prompt filled with the values, then its answer schema.
-  func wattsPrompt(_ feature: WattsFeature, vars: [String: String]) -> String? {
+  /// The exact text a feature sends: its prompt filled with the values, then its answer schema for the cloud, or one
+  /// example and its answer for the device (no schema text, see `deviceExample`).
+  func wattsPrompt(_ feature: WattsFeature, vars: [String: String], onDevice: Bool = false) -> String? {
     guard let schema = guards[feature.schema],
           let template = try? String(contentsOf: shared.appending(path: "prompts/\(feature.prompt).txt"), encoding: .utf8) else {
       return nil
     }
-    return Sentences.fill(template, vars) + "\n\n" + schema.schema.serialized()
+    let filled = Sentences.fill(template, vars)
+    if onDevice, let example = feature.deviceExample {
+      return filled + "\n\nAnswer with JSON only, in the same shape as this example. Take no values from it.\n"  // words-ok: model instruction, never on screen
+        + "Example input: \(example.input)\nExample answer: \(example.answer)"
+    }
+    return filled + "\n\n" + schema.schema.serialized()
   }
 
   /// One feature's spec with no cloud models yet. Callers write `wattsSpec(.cuts)` so the wiring gate sees the feature.
@@ -148,7 +178,12 @@ extension AppModel {
       #endif
     }
 
-    let result = await ai.router.run(spec, prompt: prompt, files: files) { text in
+    // The plan after the cloud step: a device start gets the example prompt, a cloud start keeps the schema.
+    var sent = prompt
+    if case let .success(route) = ai.router.plan(spec), route.startsOnDevice, files.isEmpty {
+      sent = wattsPrompt(feature, vars: vars, onDevice: true) ?? prompt
+    }
+    let result = await ai.router.run(spec, prompt: sent, files: files) { text in
       guard let data = WattsJSON.answerData(text), let payload = try? JSONValue(data: data),
             schema.validate(payload).isEmpty, (try? JSONDecoder().decode(type, from: data)) != nil else {
         return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
