@@ -1,0 +1,2 @@
+Copy one cumulative reading marked kWh or kilowatt-hours. Use only a clear total if there are several readings. Copy up to {max_device_digits} digits before the decimal, keeping leading zeros, and copy the printed unit. If unclear, missing or too long, leave digits and unit empty. Never join numbers or guess.
+Return three strings: digits, unit, meter_number. Copy the printed serial (SN) or meter number into meter_number, or use empty text if absent. Keep it out of digits.

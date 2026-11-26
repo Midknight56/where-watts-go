@@ -14,6 +14,17 @@ export const features: FeatureSpec[] = [
   { id: 'f8_note', mode: 'PREFER_IN_CLOUD', modelListKey: 'cloud_models_light', output: 'json', schemaId: 'ai/f8_note.schema.json' },
 ];
 
+export const deviceMeter: FeatureSpec = {
+  id: 'f5_meter_device',
+  mode: 'ONLY_ON_DEVICE',
+  deviceOnly: true,
+  expectedInputs: ['text', 'image'],
+  payloadKind: 'photo',
+  modelListKey: 'cloud_models_light',
+  output: 'json',
+  schemaId: 'ai/f5_meter_device.schema.json',
+};
+
 export const modelTest: FeatureSpec = {
   id: 'model_test',
   mode: 'ONLY_ON_DEVICE',

@@ -19,6 +19,8 @@ internal val featureSchemas = mapOf(
     F8_NOTE to "ai/f8_note.schema.json",
 )
 
+internal const val DEVICE_METER_SCHEMA = "ai/f5_meter_device.schema.json"
+
 data class WattsAnswer(
     val answer: JsonObject? = null,
     val side: Side? = null,
@@ -35,9 +37,9 @@ internal fun decodeWattsAnswer(
     exampleAnswer: JsonObject? = null,
     billText: String = "",
 ): WattsAnswer {
-    val schema = featureSchemas.getValue(feature)
-    val shaped = guard.shape(schema, raw) as? JsonObject ?: return WattsAnswer(failure = FailureKind.BAD_OUTPUT)
     val device = side == Side.DEVICE
+    val schema = if (device && feature == F5_METER) DEVICE_METER_SCHEMA else featureSchemas.getValue(feature)
+    val shaped = guard.shape(schema, raw) as? JsonObject ?: return WattsAnswer(failure = FailureKind.BAD_OUTPUT)
     if (device && shaped == exampleAnswer) return WattsAnswer(failure = FailureKind.BAD_OUTPUT)
     if (device && feature in deviceSalvageFeatures) {
         val repaired = guard.salvageDeviceAnswer(schema, shaped) { path, text ->

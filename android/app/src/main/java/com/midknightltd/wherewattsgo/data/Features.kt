@@ -82,7 +82,8 @@ private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt,
     rule: String? = null, billText: String = "",
 ): WattsAnswer {
     val example = deviceExamples.getValue(feature)
-    val asked = example.prompt(wattsTemplate(feature), prompt)
+    val asked = if (feature == F5_METER) deviceMeterPrompt(example, prompt)
+        else example.prompt(wattsTemplate(feature), prompt)
     val devicePrompt = if (rule == null) asked else KitPrompt(rule + "\n\n" + asked.text, asked.image, asked.imageBytes, asked.pdf)
     // These examples can also be valid requests for the current name or case. Their sentence checks decide.
     val echo = if (feature == F7_CUTS || feature == F8_NOTE) null else example.answer
@@ -178,7 +179,8 @@ suspend fun Core.readMeter(image: Bitmap, bytes: ByteArray, date: String): Watts
     preferDevice(F5_METER, wattsPrompt(F5_METER, image = image, bytes = bytes.size), S("meter_snap")).let {
         val raw = it.answer ?: return@let it
         it.copy(answer = raw.word("digits")?.let { digits ->
-            checkMeter(digits, date, workspace.value.latestReading?.reading, raw.word("unit"), it.side == Side.DEVICE)
+            checkMeter(digits, date, workspace.value.latestReading?.reading, raw.word("unit"),
+                it.side == Side.DEVICE, raw.word("meter_number"))
         })
     }
 

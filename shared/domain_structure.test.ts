@@ -25,7 +25,8 @@ const features = [
   { answer: 'f7_cuts', prompt: 'f7_cuts', fixture: 'f7_cuts', count: 2 },
   { answer: 'f8_note', prompt: 'f8_note', fixture: 'f8_note', count: 2 },
 ] as const;
-const schemaPaths = ['domain_enums.json', ...recordSchemas, ...features.map(({ answer }) => `ai/${answer}.schema.json`)];
+const deviceMeterSchema = 'ai/f5_meter_device.schema.json';
+const schemaPaths = ['domain_enums.json', ...recordSchemas, ...features.map(({ answer }) => `ai/${answer}.schema.json`), deviceMeterSchema];
 const ajv = new Ajv2020({ strict: true, allErrors: true });
 addFormats(ajv);
 for (const path of schemaPaths) ajv.addSchema(JSON.parse(read(`schemas/${path}`)));
@@ -53,8 +54,8 @@ describe('domain schemas and samples', () => {
 
   it('accepts the phone meter example, an empty read, and the legacy cloud shape', () => {
     const schema = 'ai/f5_meter.schema.json';
-    expectValid(schema, { digits: '0739581', unit: 'kWh' });
-    expectValid(schema, { digits: '', unit: '' });
+    expectValid(deviceMeterSchema, { digits: '0739581', unit: 'kWh', meter_number: '537492' });
+    expectValid(deviceMeterSchema, { digits: '', unit: '', meter_number: '' });
     expectValid(schema, { digits: '01234' });
     expect(ajv.validate(schema, { digits: '01234', unit: 1 })).toBe(false);
   });

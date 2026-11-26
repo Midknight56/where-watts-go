@@ -1,0 +1,7 @@
+{
+  "id": "wwg-meter-05",
+  "before": "```json\n{\"digits\":\"8842130091224060200\"}\n```",
+  "after": "{\"digits\":\"884213\",\"unit\":\"kWh\"}",
+  "withDuplicateSerial": "{\"digits\":\"884213\",\"unit\":\"kWh\",\"meter_number\":\"884213\"}",
+  "withSeparateSerial": "{\"digits\":\"00912\",\"unit\":\"kWh\",\"meter_number\":\"884213\"}"
+}

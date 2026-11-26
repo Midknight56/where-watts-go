@@ -3,9 +3,11 @@ import type { Router } from '@kit';
 import { readMeterPhoto } from '../../../src/logic/requests';
 
 const image = { mimeType: 'image/png', base64: 'ZmFrZQ==', bytes: 4 };
-const read = (value: { digits: string; unit?: string }, source: 'device' | 'cloud' = 'device') =>
-  readMeterPhoto({ runChecked: vi.fn().mockResolvedValue({ ok: true, source, value }) } as unknown as Router,
-    image, '2026-10-31', null);
+const read = (value: { digits: string; unit?: string; meter_number?: string }, source: 'device' | 'cloud' = 'device') =>
+  readMeterPhoto({
+    runChecked: vi.fn().mockResolvedValue({ ok: true, source, value }),
+    willUseCloud: vi.fn().mockResolvedValue(source === 'cloud'),
+  } as unknown as Router, image, '2026-10-31', null, { cloud: source === 'cloud' });
 
 it.each([
   ['kWh above 01234.7', '012347'],
@@ -19,7 +21,7 @@ it.each([
 
 it.each([['01234', 'kWh', 1234], ['45598', 'kWh', 45598], ['07210', 'KILOWATTHOURS', 7210]])(
   'reads %s with its printed unit %s', async (digits, unit, value) => {
-    expect(await read({ digits, unit })).toMatchObject({ ok: true, reading: { value } });
+    expect(await read({ digits, unit, meter_number: '' })).toMatchObject({ ok: true, reading: { value } });
   });
 
 it.each([
@@ -36,6 +38,6 @@ it('still accepts an old cloud answer', async () => {
 });
 
 it('reads only the whole portion when the phone follows the new prompt', async () => {
-  expect(await read({ digits: '01234', unit: 'kWh' })).toMatchObject({ ok: true, reading: { value: 1234 } });
-  expect(await read({ digits: '88213', unit: 'kWh' })).toMatchObject({ ok: true, reading: { value: 88213 } });
+  expect(await read({ digits: '01234', unit: 'kWh', meter_number: '' })).toMatchObject({ ok: true, reading: { value: 1234 } });
+  expect(await read({ digits: '88213', unit: 'kWh', meter_number: '' })).toMatchObject({ ok: true, reading: { value: 88213 } });
 });

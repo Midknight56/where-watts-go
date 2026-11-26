@@ -81,7 +81,7 @@ class ModelShapesTest {
     }
 
     @Test fun aFencedMeterReading() = runTest {
-        val out = world(F5_METER, fenced("""{"digits":"1000","unit":"kWh"}""")).core.readMeter(picture(), ByteArray(8), "2026-10-31")
+        val out = world(F5_METER, fenced("""{"digits":"1000","unit":"kWh","meter_number":""}""")).core.readMeter(picture(), ByteArray(8), "2026-10-31")
         assertEquals("true", out.answer?.get("ok")?.jsonPrimitive?.content)
     }
 
@@ -102,7 +102,7 @@ class ModelShapesTest {
     @Test fun meterNeedsThePrintedUnitAndAllowsLeadingZeroes() = runTest {
         val cases = listOf(Triple("01234", "kWh", 1234), Triple("45598", "kWh", 45598), Triple("07210", "KILOWATTHOURS", 7210))
         for ((digits, unit, expected) in cases) {
-            val out = world(F5_METER, """{"digits":"$digits","unit":"$unit"}""").core.readMeter(picture(), ByteArray(8), "2026-10-31")
+            val out = world(F5_METER, """{"digits":"$digits","unit":"$unit","meter_number":""}""").core.readMeter(picture(), ByteArray(8), "2026-10-31")
             assertEquals(expected, out.answer?.get("reading")?.jsonObject?.get("value")?.jsonPrimitive?.intOrNull)
         }
         val gas = world(F5_METER, """{"digits":"03321","unit":"m3"}""").core.readMeter(picture(), ByteArray(8), "2026-10-31")

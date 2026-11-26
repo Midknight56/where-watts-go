@@ -6,7 +6,7 @@ import {
   type QueuePolicy, type Router, type ModelGate, type Preview, type Ledger, type LedgerRow, type CloudQueue, type KitConfig,
 } from '@kit';
 import { canRemember } from './consent';
-import { features, modelTest } from './features';
+import { deviceMeter, features, modelTest } from './features';
 import type { OwnerStore } from '../data/ownerStore';
 import allow from '@shared/tables/model-allowlist.json';
 import personalCodes from '@shared/tables/personal_codes.json';
@@ -134,7 +134,12 @@ export function createHybrid(o: {
     personalCodes, personalValues: o.personalValues, canRemember,
   });
   const kitLedger = createLedger({ store: createKvLedgerStore(o.kv), now: o.now });
-  const ledger: Ledger = { ...kitLedger, record: async (row) => { const e = await kitLedger.record(row); o.onRecord?.(row); return e; } };
+  const ledger: Ledger = { ...kitLedger, record: async (row) => {
+    const entry = row.feature === deviceMeter.id ? { ...row, feature: 'f5_meter' } : row;
+    const saved = await kitLedger.record(entry);
+    o.onRecord?.(entry);
+    return saved;
+  } };
   let router: Router;
   const gate = createWebGate({
     expectedInputs: ['text'],
@@ -142,7 +147,7 @@ export function createHybrid(o: {
     ...('languageModel' in o ? { languageModel: o.languageModel as never } : {}),
   });
   const backend = o.trace ? o.trace.backend(o.backend) : o.backend;
-  const base = createRouter({ backend, config, gate, features: [...features, modelTest], guard, preview, ledger, signal: o.signal, now: o.now });
+  const base = createRouter({ backend, config, gate, features: [...features, deviceMeter, modelTest], guard, preview, ledger, signal: o.signal, now: o.now });
   router = o.trace ? o.trace.router(base) : base;
   const jobs = createKvJobStore(o.owner);
   const queue = createCloudQueue({

@@ -47,8 +47,7 @@ internal val deviceExamples by lazy { mapOf(
         fields = "Use null for a missing field.",
     ),
     F5_METER to DeviceExample(
-        """{"digits":"0739581","unit":"kWh"}""",
-        fields = "Allow at most ${Shared.json("rules/meter-photo.json").getValue("max_device_digits")} digits before the decimal point. If there are more, leave both fields empty.",
+        """{"digits":"0739581","unit":"kWh","meter_number":"537492"}""",
     ),
     F7_CUTS to DeviceExample(
         """{"cuts":[{"thing_name":"Jade kiln","text":"Start with the Jade kiln."}]}""",
@@ -59,3 +58,9 @@ internal val deviceExamples by lazy { mapOf(
         input = "Kind of case: readings_differ",
     ),
 ) }
+
+internal fun deviceMeterPrompt(example: DeviceExample, original: KitPrompt): KitPrompt {
+    val maxDigits = Shared.json("rules/meter-photo.json").getValue("max_device_digits").toString()
+    val template = Shared.text("prompts/f5_meter_device.txt").trim().replace("{max_device_digits}", maxDigits)
+    return example.prompt(template, KitPrompt(template, original.image, original.imageBytes, original.pdf))
+}

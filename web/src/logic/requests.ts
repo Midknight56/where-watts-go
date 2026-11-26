@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { plainName, plainText } from '../ai/modelWords';
+import { deviceMeter } from '../ai/features';
 import { answerJson, createCloudQueue, HybridError, type Attachment, type CheckedResult, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
 import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
-import { checkMeter } from '@shared/logic/meterCheck';
+import { checkMeter, type MeterPhotoAnswer } from '@shared/logic/meterCheck';
 import { allDayHours, cloudHoursBody, matchHours, nightGuesses, uniqueHours, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
 import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
 import { cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
@@ -16,6 +17,7 @@ import f1 from '@shared/prompts/f1_label_photo.txt?raw';
 import f3 from '@shared/prompts/f3_hours.txt?raw';
 import f4 from '@shared/prompts/f4_bill.txt?raw';
 import f5 from '@shared/prompts/f5_meter.txt?raw';
+import f5Device from '@shared/prompts/f5_meter_device.txt?raw';
 import meterPhoto from '@shared/rules/meter-photo.json';
 import f6 from '@shared/prompts/f6_rates.txt?raw';
 import f7 from '@shared/prompts/f7_cuts.txt?raw';
@@ -212,10 +214,14 @@ export async function readMeterPhoto(router: Router, image: Attachment, at: stri
   const input = { prompt: f5.trim(), attachments: [image] };
   const opts = await photoRunOptions(router, 'f5_meter', input, 'PREFER_ON_DEVICE', options);
   if (!opts) return null;
-  if (opts.mode === 'ONLY_ON_DEVICE')
-    input.prompt += `\nAllow at most ${meterPhoto.max_device_digits} digits before the decimal point. If there are more, leave both fields empty.`;
-  const answer = await router.runChecked<{ digits: string; unit?: string }>('f5_meter', input, { opts });
-  const result = answer.ok && answer.value ? checkMeter(answer.value, at, last, answer.source === 'device') : null;
+  const device = opts.mode === 'ONLY_ON_DEVICE' ||
+    (opts.mode === 'PREFER_ON_DEVICE' && !await router.willUseCloud('f5_meter', input, opts));
+  const answer = device
+    ? await router.runChecked<MeterPhotoAnswer>(deviceMeter.id, {
+      ...input, prompt: fill(f5Device, { max_device_digits: String(meterPhoto.max_device_digits) }),
+    })
+    : await router.runChecked<MeterPhotoAnswer>('f5_meter', input, { opts });
+  const result = answer.ok && answer.value ? checkMeter(answer.value, at, last, device || answer.source === 'device') : null;
   if (result?.ok && answer.ok) options.onSide?.(sourceSide(answer));
   return result;
 }
