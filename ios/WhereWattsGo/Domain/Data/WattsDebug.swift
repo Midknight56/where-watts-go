@@ -35,13 +35,18 @@ enum WattsDebug {
       app.saveWattsThing(WattsThing(id: "thing-fridge", name: "Fridge", watts: 150, quotes: ["watts": "150 W"],
                                     source: .typed, hoursPerDay: 24, dutyPercent: 40, side: .device))
     }
-    if state == "S03.bill" || ["S08", "S09", "S11", "S12"].contains(screen) {
+    if state == "S03.bill" || state == "S10.estimated" || ["S08", "S09", "S11", "S12"].contains(screen) {
       let use = BillUse(periodStart: "2026-10-01", periodEnd: "2026-10-31", kwhBilled: suffix == "over" ? 100 : 400,
                         totalAmount: 15000)
       let bill = BillFields(use: use, readingKind: screen == "S12" || suffix == "estimated" ? .estimated : .read,
                             previousReading: 600, currentReading: 1000)
       let details = suffix == "ready" ? WattsBillPrivate(accountNumber: "12345", customerName: "Alex Lee", serviceAddress: "12 Elm Street") : WattsBillPrivate()
       app.saveWattsBill(id: billID, bill: bill, details: details)
+    }
+    if state == "S10.estimated" {
+      let use = BillUse(periodStart: "2026-09-01", periodEnd: "2026-09-30", kwhBilled: 380, totalAmount: 14000)
+      app.saveWattsBill(id: "older-bill", bill: BillFields(use: use, readingKind: .read), details: WattsBillPrivate())
+      app.saveWattsReading(WattsReading(at: "2026-10-31", value: 1000))
     }
     // A slow model: a schedule stays waiting on the cloud while online.
     if state == "S13.waiting" { (app.ai.backend as? FakeBackend)?.push(.slow(.seconds(120), .fail(.timeout))) }

@@ -4,6 +4,7 @@ import WhereWattsGoLogic
 
 struct WattsMeter: View {
   @Environment(AppModel.self) private var app
+  @Environment(WattsNavigation.self) private var nav
   @State private var editing = false
   @State private var existing: WattsReading?
   @State private var date = ""
@@ -45,6 +46,9 @@ struct WattsMeter: View {
             Text(S.t("day_kwh", ["kwh": WattsFormat.number(perDay)])).font(T.moneySmall)
           }
         }
+      }
+      if let bill = app.wattsBills.first {
+        WattsAction(key: "bill_check_title", id: "S10.bill-check") { nav.open(.billCheck(bill.id)) }
       }
     }
     .confirmationDialog(S.t("delete_record"), isPresented: $confirmDelete, titleVisibility: .visible) {
