@@ -24,18 +24,75 @@ public func exactQuote(_ text: String, quote: String) -> Bool {
     !trimmed(quote).isEmpty && text.range(of: quote, options: .literal) != nil
 }
 
-private let labelNumber = try! NSRegularExpression(
+private let quotedNumber = try! NSRegularExpression(
     pattern: #"[+-]?(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)"#
 )
 
+private let labelNumber = try! NSRegularExpression(
+    pattern: #"([+-]?(?:[0-9]+|\.[0-9]+)(?:[.,][0-9]+)*)(?:[ \t]*(kWh|kW|W|V|A)(?![A-Za-z]))?"#,
+    options: .caseInsensitive
+)
+
+private let groupedLabelNumber = try! NSRegularExpression(
+    pattern: #"\A[+-]?[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?\z"#
+)
+
+private func labelValue(_ source: NSString, match: NSTextCheckingResult, kilowatts: Bool) -> Double? {
+    let number = source.substring(with: match.range(at: 1))
+    let normalized: String
+    if !number.contains(",") {
+        normalized = number
+    } else if groupedLabelNumber.firstMatch(in: number, range: NSRange(location: 0, length: number.utf16.count)) != nil {
+        // A valid thousands grouping takes precedence over a decimal comma.
+        normalized = number.replacingOccurrences(of: ",", with: "")
+    } else {
+        guard number.split(separator: ",").count == 2, !number.contains(".") else { return nil }
+        normalized = number.replacingOccurrences(of: ",", with: ".")
+    }
+    return Double(kilowatts ? normalized + "e3" : normalized)
+}
+
+func labelValue(in words: String, field: LabelAnswer.CodingKeys) -> Double? {
+    let text = trimmed(words)
+    let source = text as NSString
+    let full = NSRange(location: 0, length: source.length)
+    guard let match = labelNumber.firstMatch(in: text, range: full), match.range == full else { return nil }
+    let suffix = match.range(at: 2)
+    if suffix.location == NSNotFound { return labelValue(source, match: match, kilowatts: false) }
+    let unit = source.substring(with: suffix).lowercased()
+    switch (field, unit) {
+    case (.watts, "kw"), (.watts, "w"), (.volts, "v"), (.amps, "a"), (.kwhPerYear, "kwh"):
+        return labelValue(source, match: match, kilowatts: unit == "kw")
+    default:
+        return nil
+    }
+}
+
 public func quotesNumber(_ text: String, fact: Quoted<Double>) -> Bool {
+    quotesNumber(text, fact: fact, pattern: quotedNumber) { source, match in
+        let number = source.substring(with: match.range).replacingOccurrences(of: ",", with: "")
+        return Double(number) == fact.value ? match.range : nil
+    }
+}
+
+private func quotesLabelNumber(_ text: String, fact: Quoted<Double>, field: LabelAnswer.CodingKeys) -> Bool {
+    quotesNumber(text, fact: fact, pattern: labelNumber) { source, match in
+        let suffix = match.range(at: 2)
+        let kilowatts = field == .watts && suffix.location != NSNotFound
+            && source.substring(with: suffix).lowercased() == "kw"
+        guard labelValue(source, match: match, kilowatts: kilowatts) == fact.value else { return nil }
+        return kilowatts ? match.range : match.range(at: 1)
+    }
+}
+
+private func quotesNumber(
+    _ text: String, fact: Quoted<Double>, pattern: NSRegularExpression,
+    matchingRange: (NSString, NSTextCheckingResult) -> NSRange?
+) -> Bool {
     guard fact.value.isFinite, !trimmed(fact.quote).isEmpty else { return false }
     let source = text as NSString
     let full = NSRange(location: 0, length: source.length)
-    let numbers = labelNumber.matches(in: text, range: full).map(\.range).filter {
-        let number = source.substring(with: $0).replacingOccurrences(of: ",", with: "")
-        return Double(number) == fact.value
-    }
+    let numbers = pattern.matches(in: text, range: full).compactMap { matchingRange(source, $0) }
     guard !numbers.isEmpty else { return false }
 
     var start = 0
@@ -84,7 +141,7 @@ public func checkLabel(text: String, answer: LabelAnswer, limits: WattLimits) ->
 
     func read(_ key: LabelAnswer.CodingKeys, _ fact: Quoted<Double>?, inRange: (Double) -> Bool) -> Quoted<Double>? {
         guard let fact else { return nil }
-        guard inRange(fact.value), quotesNumber(text, fact: fact) else {
+        guard inRange(fact.value), quotesLabelNumber(text, fact: fact, field: key) else {
             refused.append(key.rawValue)
             return nil
         }

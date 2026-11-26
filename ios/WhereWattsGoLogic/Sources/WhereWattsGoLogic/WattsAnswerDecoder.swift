@@ -26,7 +26,10 @@ public enum WattsAnswerDecoder {
               var fields = (try? JSONSerialization.jsonObject(with: answer)) as? [String: Any] else { return answer }
         if let numbers {
             for field in numbers {
-                if let fact = fields[field] { fields[field] = readNumber(fact, key: "value") }
+                if let fact = fields[field] {
+                    let labelField = feature == "f2_label" ? LabelAnswer.CodingKeys(rawValue: field) : nil
+                    fields[field] = readNumber(fact, key: "value", labelField: labelField)
+                }
             }
         } else if let items = fields["items"] as? [Any] {
             fields["items"] = items.map { readNumber($0, key: "hours_per_day") }
@@ -34,15 +37,20 @@ public enum WattsAnswerDecoder {
         return (try? JSONSerialization.data(withJSONObject: fields)) ?? answer
     }
 
-    private static func readNumber(_ value: Any, key: String) -> Any {
+    private static func readNumber(_ value: Any, key: String, labelField: LabelAnswer.CodingKeys? = nil) -> Any {
         guard var fields = value as? [String: Any], let words = fields[key] as? String,
-              let match = numberInWords.firstMatch(in: words, range: NSRange(words.startIndex..., in: words)),
-              let range = Range(match.range(at: 1), in: words),
-              let number = Double(words[range].replacingOccurrences(of: ",", with: "")), number.isFinite else {
+              let number = labelField.flatMap({ labelValue(in: words, field: $0) }) ?? plainNumber(words),
+              number.isFinite else {
             return value
         }
         fields[key] = number
         return fields
+    }
+
+    private static func plainNumber(_ words: String) -> Double? {
+        guard let match = numberInWords.firstMatch(in: words, range: NSRange(words.startIndex..., in: words)),
+              let range = Range(match.range(at: 1), in: words) else { return nil }
+        return Double(words[range].replacingOccurrences(of: ",", with: ""))
     }
 
     private static func answerData(_ value: String) -> Data? {
