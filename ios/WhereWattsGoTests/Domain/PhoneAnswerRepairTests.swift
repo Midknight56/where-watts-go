@@ -25,6 +25,70 @@ struct PhoneAnswerRepairTests {
     }
   }
 
+  @Test func fencedLabelRecoversDecimalKilowattsAndAsksForEmptyQuotes() async throws {
+    let raw = """
+    ```json
+    {"watts":{"quote":"1,2 kW","value":null},"volts":{"quote":"230V","value":230},"amps":{"quote":"","value":null},"kwh_per_year":{"quote":"","value":null}}
+    ```
+    """
+    let source = "Power: 1,2 kW  230V"
+    try await checkLabelRead(raw: raw, source: source, values: .object(["watts": .number(1200), "volts": .number(230)]),
+                             blank: ["amps", "kwh_per_year"])
+    let cloud = await replay(raw, source: .inCloud) { await $0.readWattsLabel(source) }
+    #expect(cloud == nil)
+  }
+
+  @Test func labelRecoversThousandsFromWattsQuote() async throws {
+    try await checkLabelRead(raw: labelWithNullValues(watts: "1,200 W"), source: "Rated 1,200 W",
+                             values: .object(["watts": .number(1200)]), blank: [])
+  }
+
+  @Test func labelRecoversTwoDecimalDigitsFromKilowattsQuote() async throws {
+    try await checkLabelRead(raw: labelWithNullValues(watts: "1,25 kW"), source: "Max 1,25 kW",
+                             values: .object(["watts": .number(1250)]), blank: [])
+  }
+
+  @Test func labelRecoversEachFieldsOwnUnit() async throws {
+    let raw = labelWithNullValues(watts: "1.5 kW", volts: "1234,567 V", amps: "1,25 A", yearly: "300 kWh")
+    try await checkLabelRead(raw: raw, source: "1.5 kW / 1234,567 V / 1,25 A / 300 kWh",
+                             values: .object(["watts": .number(1500), "volts": .number(1234567),
+                                              "amps": .number(1.25), "kwh_per_year": .number(300)]), blank: [])
+  }
+
+  @Test(arguments: [
+    ("0,001,200 W", "0,001,200 W"), ("1.200,5 W", "1.200,5 W"), ("1,200.5 W", "1,200.5 W"),
+    ("20 watts", "20 watts"), ("20 V", "20 V"), ("20", "20"), ("25 W", "20 W"), ("20 W", "20 Wh"),
+  ])
+  func unclearWattsQuoteStaysBlankBesideRecoveredVolts(quote: String, power: String) async throws {
+    try await checkLabelRead(raw: labelWithNullValues(watts: quote, volts: "230 V"), source: "Rated \(power) / 230 V",
+                             values: .object(["volts": .number(230)]), blank: ["watts"])
+  }
+
+  @Test func wrongUnitsStayBlankBesideRecoveredWatts() async throws {
+    let raw = labelWithNullValues(watts: "10 W", volts: "230 volts", amps: "2 ampere", yearly: "300 kWh/year")
+    try await checkLabelRead(raw: raw, source: "10 W / 230 volts / 2 ampere / 300 kWh/year",
+                             values: .object(["watts": .number(10)]), blank: ["volts", "amps", "kwh_per_year"])
+  }
+
+  @Test func recoveredLabelFactsStillHaveLimitsAndPowerCheck() async throws {
+    let outside = labelWithNullValues(watts: "100 kW", volts: "230 V", amps: "0 A", yearly: "-2 kWh")
+    try await checkLabelRead(raw: outside, source: "100 kW / 230 V / 0 A / -2 kWh",
+                             values: .object(["volts": .number(230)]), blank: ["watts", "amps", "kwh_per_year"])
+
+    let mismatch = labelWithNullValues(watts: "1000 W", volts: "230 V", amps: "1 A")
+    let read = await replay(mismatch) { await $0.readWattsLabel("1000 W / 230 V / 1 A") }
+    #expect(read?.value.flag == "check the label")
+  }
+
+  private func labelWithNullValues(watts: String? = nil, volts: String? = nil, amps: String? = nil,
+                                   yearly: String? = nil) -> String {
+    func fact(_ quote: String?) -> JSONValue {
+      quote.map { .object(["quote": .string($0), "value": .null]) } ?? .null
+    }
+    return JSONValue.object(["watts": fact(watts), "volts": fact(volts), "amps": fact(amps),
+                             "kwh_per_year": fact(yearly)]).serialized()
+  }
+
   @Test func recordedHoursKeepNumbersAndAskForDroppedEntries() async throws {
     for row in try Self.sharedCases("hours") {
       let args = try #require(row["args"])

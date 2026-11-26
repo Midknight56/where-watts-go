@@ -87,8 +87,10 @@ extension AppModel {
     guard let domain = wattsRules.domain else { return nil }
     let result = await wattsAnswer(Self.wattsSpec(.label), LabelAnswer.self, vars: cloudLabelTextBody(text))
     guard let answer = try? result.get() else { return nil }
-    let omissions = WattsDeviceAnswer.omittedFields(answer.leftOut ?? [])
-    let checked = checkLabel(text: text, answer: answer.value, limits: domain.wattLimits, omittedFields: omissions)
+    let omissions = answer.leftOut ?? []
+    let checked = checkLabel(text: text, answer: answer.value, limits: domain.wattLimits,
+                             omittedFields: WattsDeviceAnswer.omittedFields(omissions),
+                             nullValueQuotes: WattsDeviceAnswer.omittedLabelQuotes(omissions))
     return WattsModelAnswer(value: checked, side: answer.side)
   }
 
