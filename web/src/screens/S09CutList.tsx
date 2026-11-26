@@ -51,7 +51,7 @@ export function CutList() {
       {!lines.length && <p>{t('cut_empty')}</p>}
       {lines.length > 0 && <>
         <p class="small">{t('estimate_notice')}</p>
-        <Button class="fit" disabled={busy} onClick={() => void guarded(write)}><Icon name="edit_note" />{t(busy ? 'common.reading' : 'write')}</Button>
+        <Button class="fit" disabled={busy} onClick={() => void guarded(write)}><Icon name="edit_note" />{t(busy ? 'writing' : 'write')}</Button>
         {lines.map(line => (
           <article key={line.id} class="stack card">
             <h2 class="card-head"><Icon name="content_cut" />{line.thing_name}</h2>

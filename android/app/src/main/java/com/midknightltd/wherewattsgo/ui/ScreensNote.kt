@@ -58,7 +58,7 @@ internal fun NoteScreen(core: Core, nav: NavState, id: String, kind: String) {
                 } finally { busy = false }
             }
         })
-        if (busy) WattsText(S("common.reading"))
+        if (busy) WattsText(D("writing"))
         if (subject != null && body != null) {
             SectionTitle(D("note_subject_label"))
             WattsText(subject)

@@ -66,7 +66,7 @@ export function Note({ id }: { id?: string }) {
       <Field id="provider-account" label={t('note_account')}>
         <input class="input" id="provider-account" value={account} disabled={loading} onInput={e => setAccount(e.currentTarget.value)} />
       </Field>
-      <Button disabled={!bill || busy} onClick={() => void guarded(write)}>{t(busy ? 'common.reading' : 'write')}</Button>
+      <Button disabled={!bill || busy} onClick={() => void guarded(write)}>{t(busy ? 'writing' : 'write')}</Button>
       {view.message && <p role="status">{view.message}</p>}
       <article class="card stack">
         <h2>{view.subject}</h2>

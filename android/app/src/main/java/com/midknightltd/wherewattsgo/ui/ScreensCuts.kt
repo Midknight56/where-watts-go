@@ -34,7 +34,7 @@ internal fun CutsScreen(core: Core, nav: NavState) {
                 try { cuts = core.writeCuts() } finally { busy = false }
             }
         })
-        if (busy) WattsText(S("common.reading"))
+        if (busy) WattsText(D("writing"))
         if (cuts.isNotEmpty()) {
             for (cut in cuts) {
                 val done = cut.id in ws.doneCuts
