@@ -50,6 +50,11 @@ public struct SchemaGuard: Sendable {
 
   public func isValid(_ value: JSONValue) -> Bool { validate(value).isEmpty }
 
+  public func isValid(json data: Data) -> Bool {
+    guard let value = try? JSONValue(data: data) else { return false }
+    return isValid(value)
+  }
+
   /// Checks a typed answer by turning it into plain JSON first.
   public func validate<T: Generable>(_ value: T) -> [SchemaIssue] {
     do {

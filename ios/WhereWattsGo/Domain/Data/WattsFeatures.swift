@@ -181,17 +181,20 @@ extension AppModel {
     if case let .success(route) = ai.router.plan(spec), route.startsOnDevice, files.isEmpty {
       sent = wattsPrompt(feature, vars: vars, onDevice: true) ?? prompt
     }
-    let result = await ai.router.run(spec, prompt: sent, files: files) { text in
-      guard let data = WattsJSON.answerData(text), let payload = try? JSONValue(data: data),
-            schema.validate(payload).isEmpty, (try? JSONDecoder().decode(type, from: data)) != nil else {
+    let decode: @Sendable (String, AnswerSource) -> Value? = { text, source in
+      WattsAnswerDecoder.decode(type, text: text, feature: feature.rawValue, onDevice: source == .onDevice,
+                                validate: { schema.isValid(json: $0) })
+    }
+    let result = await ai.router.run(spec, prompt: sent, files: files, checkWithSource: { text, source in
+      guard decode(text, source) != nil else {
         return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
       }
       return .pass
-    }
+    })
     await refreshLedger()
     switch result {
     case let .answer(answer):
-      guard let data = WattsJSON.answerData(answer.value), let value = try? JSONDecoder().decode(type, from: data) else {
+      guard let value = decode(answer.value, answer.source) else {
         return .failure(HybridError(.badOutput))
       }
       let side: WattsThing.Side = !answer.sourceReported ? .none : (answer.source == .onDevice ? .device : .cloud)
@@ -207,14 +210,5 @@ nonisolated enum WattsJSON {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     return (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) }
-  }
-
-  static func answerData(_ value: String) -> Data? {
-    let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
-    if text.hasPrefix("{"), text.hasSuffix("}") { return Data(text.utf8) }
-    if text.hasPrefix("```"), text.hasSuffix("```"), let first = text.firstIndex(of: "\n") {
-      return Data(text[text.index(after: first)..<text.index(text.endIndex, offsetBy: -3)].utf8)
-    }
-    return nil
   }
 }

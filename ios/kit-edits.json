@@ -1,3 +1,14 @@
 {
-  "edits": []
+  "edits": [
+    {
+      "path": "ios/Kit/Sources/HybridKit/HybridRouter.swift",
+      "sha256": "4689750c1cfc970e2e9c61e4e528ff568d969ebcfea5dc218ec3e0b5e4173cd2",
+      "why": "Pass the reported answer source to the text check so Where Watts Go can read quoted numbers from the device model."
+    },
+    {
+      "path": "ios/Kit/Sources/HybridKit/SchemaGuard.swift",
+      "sha256": "6585e020baa3d9c884cd90daa14b6b3fcbd0579d412795b0a0d7a636b4d34c55",
+      "why": "Check JSON data with the same schema validator in the app and its phone bill fixture replay."
+    }
+  ]
 }

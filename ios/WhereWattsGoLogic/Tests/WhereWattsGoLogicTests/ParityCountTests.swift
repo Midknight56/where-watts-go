@@ -5,7 +5,7 @@ struct ParityCountTests {
     private static let coverage = [
         labelFixtures.coverage, hoursFixtures.coverage, billFixtures.coverage, meterFixtures.coverage,
         rateFixtures.coverage, cutFixtures.coverage, noteFixtures.coverage, savingsFixtures.coverage,
-        recordFixtures.coverage, cardIdFixtures.coverage, allDayFixtures.coverage,
+        recordFixtures.coverage, cardIdFixtures.coverage, allDayFixtures.coverage, phoneBillFixtures.coverage,
     ]
 
     /// Shared files the app test target replays instead, because they run through the kit and not through this package.

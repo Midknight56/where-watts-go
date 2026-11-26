@@ -117,7 +117,18 @@ public final class HybridRouter: Sendable {
     tools: [any Tool] = [],
     check: @escaping @Sendable (String) -> CheckResult = { _ in .pass }
   ) async -> RunOutcome<String> {
-    await execute(feature, prompt: prompt, files: files, tools: tools, check: check) { request in
+    await run(feature, prompt: prompt, files: files, tools: tools, checkWithSource: { text, _ in check(text) })
+  }
+
+  /// A text call whose check also uses the source reported for this answer.
+  public func run(
+    _ feature: FeatureSpec,
+    prompt: String,
+    files: [FilePart] = [],
+    tools: [any Tool] = [],
+    checkWithSource: @escaping @Sendable (String, AnswerSource) -> CheckResult
+  ) async -> RunOutcome<String> {
+    await execute(feature, prompt: prompt, files: files, tools: tools, check: checkWithSource) { request in
       let raw = try await self.backend.respond(request)
       return (raw.text, raw)
     }
@@ -132,7 +143,7 @@ public final class HybridRouter: Sendable {
     tools: [any Tool] = [],
     check: @escaping @Sendable (T) -> CheckResult = { _ in .pass }
   ) async -> RunOutcome<T> {
-    await execute(feature, prompt: prompt, files: files, tools: tools, check: check) { request in
+    await execute(feature, prompt: prompt, files: files, tools: tools, check: { value, _ in check(value) }) { request in
       try await self.backend.respond(request, generating: type)
     }
   }
@@ -142,7 +153,7 @@ public final class HybridRouter: Sendable {
     prompt: String,
     files: [FilePart],
     tools: [any Tool],
-    check: (V) -> CheckResult,
+    check: (V, AnswerSource) -> CheckResult,
     call: @escaping @Sendable (ModelRequest) async throws -> (V, RawAnswer)
   ) async -> RunOutcome<V> {
     let started = clock.now()
@@ -169,7 +180,7 @@ public final class HybridRouter: Sendable {
 
       case let .success((value, raw)):
         let source = AnswerSource.from(modelVersion: raw.modelVersion)
-        let verdict = check(value)
+        let verdict = check(value, source)
         guard let rejection = verdict.rejection else {
           let bytes = source == .inCloud ? attemptPrompt.utf8.count + files.reduce(0) { $0 + $1.data.count } : 0
           await ledger.record(LedgerEntry(
