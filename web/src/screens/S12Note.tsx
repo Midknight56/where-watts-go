@@ -15,6 +15,8 @@ export function Note({ id }: { id?: string }) {
   const [name, setName] = useState('');
   const [account, setAccount] = useState('');
   const [draft, setDraft] = useState<NoteText | null>(null);
+  const [manual, setManual] = useState<Partial<NoteText> | null>(null);
+  const [message, setMessage] = useState('');
   const [side, setSide] = useState<AnswerSide | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(!!bill);
@@ -23,6 +25,9 @@ export function Note({ id }: { id?: string }) {
     NAME: name, ACCOUNT: account, BILL_DATE: bill ? formatBillDate(bill) : undefined,
     READINGS_TABLE: formatReadingsTable(snap.readings, bill?.period_end),
   });
+  const subject = manual?.subject ?? view.subject;
+  const body = manual?.body ?? (view.canCopy ? view.body : '');
+  const canCopy = manual ? !!(subject.trim() && body.trim()) : view.canCopy;
 
   useEffect(() => {
     if (!bill) return;
@@ -37,16 +42,22 @@ export function Note({ id }: { id?: string }) {
   async function write() {
     setBusy(true);
     setSide(null);
+    setMessage('');
     try {
-      setDraft(await writeProviderNote(app.hybrid.router, kind, cloudOpen() ? {} : { mode: 'ONLY_ON_DEVICE' }, setSide));
+      const next = await writeProviderNote(app.hybrid.router, kind, cloudOpen() ? {} : { mode: 'ONLY_ON_DEVICE' }, setSide, words => {
+        setMessage(words);
+        setManual(current => current ?? {});
+      });
+      setDraft(next);
+      if (next) setManual(null);
     } finally { setBusy(false); }
   }
 
   async function exportNote(action: 'copy' | 'share') {
-    if (!view.canCopy) return;
-    const text = [view.subject, view.body].join('\n\n');
+    if (!canCopy) return;
+    const text = [subject, body].join('\n\n');
     try {
-      if (action === 'share' && navigator.share) await navigator.share({ title: view.subject, text: view.body });
+      if (action === 'share' && navigator.share) await navigator.share({ title: subject, text: body });
       else {
         await navigator.clipboard.writeText(text);
         toast(t('note_copied'));
@@ -67,15 +78,23 @@ export function Note({ id }: { id?: string }) {
         <input class="input" id="provider-account" value={account} disabled={loading} onInput={e => setAccount(e.currentTarget.value)} />
       </Field>
       <Button disabled={!bill || busy} onClick={() => void guarded(write)}>{t(busy ? 'writing' : 'write')}</Button>
-      {view.message && <p role="status">{view.message}</p>}
-      <article class="card stack">
+      {message && <p role="status">{message}</p>}
+      {!manual && view.message && <p role="status">{view.message}</p>}
+      {manual ? <>
+        <Field id="provider-subject" label={t('note_subject_label')}>
+          <input class="input" id="provider-subject" value={subject} onInput={e => setManual({ ...manual, subject: e.currentTarget.value })} />
+        </Field>
+        <Field id="provider-body" label={t('note_body_label')}>
+          <textarea class="input" id="provider-body" value={body} onInput={e => setManual({ ...manual, body: e.currentTarget.value })} />
+        </Field>
+      </> : <article class="card stack">
         <h2>{view.subject}</h2>
         {view.usedDraft && <SourceChip source={side} />}
         {view.canCopy && <p class="pre-line">{view.body}</p>}
-      </article>
+      </article>}
       <div class="row-btns">
-        <Button disabled={!view.canCopy} onClick={() => void exportNote('copy')}>{t('copy')}</Button>
-        <Button disabled={!view.canShare || !navigator.share} onClick={() => void exportNote('share')}>{t('share')}</Button>
+        <Button disabled={!canCopy} onClick={() => void exportNote('copy')}>{t('copy')}</Button>
+        <Button disabled={!(manual ? canCopy : view.canShare) || !navigator.share} onClick={() => void exportNote('share')}>{t('share')}</Button>
       </div>
     </section>
   );

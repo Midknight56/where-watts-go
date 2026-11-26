@@ -21,6 +21,7 @@ internal fun CutsScreen(core: Core, nav: NavState) {
     val scope = rememberCoroutineScope()
     var cuts by remember { mutableStateOf(emptyList<WattsCut>()) }
     var busy by remember { mutableStateOf(false) }
+    var deviceTimedOut by remember { mutableStateOf(false) }
     var chosen by rememberSaveable { mutableStateOf("") }
     var watts by rememberSaveable { mutableStateOf("") }
     var replacementError by remember { mutableStateOf(false) }
@@ -31,10 +32,12 @@ internal fun CutsScreen(core: Core, nav: NavState) {
         PillButton(D("write"), primary = false, icon = "edit_note", fit = true, enabled = !busy && bill != null && ws.things.isNotEmpty(), onClick = {
             scope.launch {
                 busy = true
-                try { cuts = core.writeCuts() } finally { busy = false }
+                deviceTimedOut = false
+                try { cuts = core.writeCuts { deviceTimedOut = true } } finally { busy = false }
             }
         })
         if (busy) WattsText(D("writing"))
+        if (deviceTimedOut) WattsText(D("device_read_timeout"))
         if (cuts.isNotEmpty()) {
             for (cut in cuts) {
                 val done = cut.id in ws.doneCuts

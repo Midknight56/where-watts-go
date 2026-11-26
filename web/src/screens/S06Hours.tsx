@@ -16,6 +16,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
   const [suggestions, setSuggestions] = useState<Array<{ id: string; item: HoursItem }>>([]);
   const [side, setSide] = useState<AnswerSide | null>(null);
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
   const canRead = !duty && (gate.kind === 'available' || online && cloudOpen());
   const field = duty ? 'duty_percent' : 'hours_per_day';
   const { minimum, maximum } = bounds.$defs[field];
@@ -24,8 +25,9 @@ export function Hours({ duty = false }: { duty?: boolean }) {
     const names = snap.things.map(row => row.name);
     if (!line.trim() || busy) return;
     setBusy(true);
+    setMessage('');
     try {
-      const result = await readHours(app.hybrid.router, line, names, await textOptions([line, ...names].join('\n')));
+      const result = await readHours(app.hybrid.router, line, names, await textOptions([line, ...names].join('\n')), setMessage);
       setSide(result.matched.length || result.pick.length ? result.side : null);
       setSuggestions(result.matched.flatMap(item => {
         const rows = snap.things.filter(row => row.name === item.thing_name);
@@ -88,6 +90,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
           </article>
         ))}
       </>}
+      {message && <p role="status">{message}</p>}
       {!duty && snap.things.length > 0 && <p>{t('hours_typed_fallback')}</p>}
       {snap.things.map(row => (
         <Field key={row.id} id={row.id} label={row.name} hint={t(duty ? 'percent_value' : 'hour_value', {

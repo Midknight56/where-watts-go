@@ -8,7 +8,7 @@ import kotlinx.serialization.json.*
 /** [side]: which side worded the line, "device" or "cloud"; null for a line the app worded. */
 data class WattsCut(val id: String, val name: String, val text: String, val kind: String, val side: String? = null)
 
-suspend fun Core.writeCuts(): List<WattsCut> {
+suspend fun Core.writeCuts(onDeviceTimeout: () -> Unit = {}): List<WattsCut> {
     val ws = workspace.value
     val bill = ws.latestBill ?: return emptyList()
     val days = periodDays(bill.start, bill.end) ?: return emptyList()
@@ -21,6 +21,7 @@ suspend fun Core.writeCuts(): List<WattsCut> {
     val names = candidates.map { it.first.use.name }
     val prompt = wattsPrompt(F7_CUTS, mapOf("thing_names" to JsonArray(names.map(::JsonPrimitive)).toString()))
     val result = preferCloud(F7_CUTS, prompt)
+    if (result.deviceTimedOut) onDeviceTimeout()
     val answer = (result.answer?.get("cuts") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
         .map { it.plainAt("thing_name", change = ::plainName).plainAt("text") }
     var usedModel = false

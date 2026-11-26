@@ -18,6 +18,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
     var busy by remember { mutableStateOf(false) }
     var side by remember { mutableStateOf<String?>(null) }
     var fallback by remember { mutableStateOf(false) }
+    var deviceTimedOut by remember { mutableStateOf(false) }
     var dropped by remember { mutableStateOf(emptySet<Int>()) }
     val scope = rememberCoroutineScope()
 
@@ -33,8 +34,10 @@ internal fun HoursScreen(core: Core, nav: NavState) {
             PillButton(D("read_hours"), primary = true, enabled = !busy && line.isNotBlank(), onClick = {
                 scope.launch {
                     busy = true
+                    deviceTimedOut = false
                     try {
                         val answer = core.readHours(line, things.map { it.use.name })
+                        deviceTimedOut = answer.deviceTimedOut
                         matches = answer.answer
                         // The chip only when the answer named something to take (web S6).
                         side = answer.side?.name?.lowercase().takeIf {
@@ -48,6 +51,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                 }
             })
             if (busy) WattsText(S("common.reading"))
+            if (deviceTimedOut) WattsText(D("device_read_timeout"))
             if (fallback) WattsText(D("hours_typed_fallback"))
             side?.let { SourceChip(it) }
             matches?.let { checked ->

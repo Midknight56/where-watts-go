@@ -22,12 +22,30 @@ function slowFirebase() {
   return f;
 }
 
-const note = (source: 'cloud' | 'device') => {
+const note = (source: 'cloud' | 'device', streaming = false) => {
   core.app.demo!.scripts.push({ match: 'Say hello.', steps: [{ text: 'Test response.', source }] });
-  return core.app.hybrid.router.run<string>('model_test', { prompt: 'Say hello.' }, { mode: 'PREFER_ON_DEVICE', consentGiven: true });
+  return core.app.hybrid.router.run<string>('model_test', { prompt: 'Say hello.' }, { mode: 'PREFER_ON_DEVICE', consentGiven: true,
+    ...(streaming ? { onText: () => {} } : {}) });
 };
 
 describe('a Firebase user before a cloud call', () => {
+  it.each([false, true])('a ready device answers before sign in finishes (streaming: %s)', async (streaming) => {
+    core = await boot('&device=available');
+    await openGate(core);
+    vi.useFakeTimers();
+    try {
+      const f = slowFirebase();
+      const done = vi.fn();
+      const run = note('device', streaming);
+      void run.then(done, () => {});
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toHaveBeenCalledWith(expect.objectContaining({ source: 'device' }));
+      expect(f.userAtCall).toEqual([false]);
+      expect(f.signIns).toBe(1);
+      await vi.advanceTimersByTimeAsync(50);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('two cloud reads at once with no user yet: both wait for one sign in', async () => {
     core = await boot('');
     await core.saveConsent({ sync_on: false });

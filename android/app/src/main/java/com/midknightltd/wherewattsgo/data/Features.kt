@@ -76,7 +76,12 @@ private fun answerSchema(feature: String): String {
     return if ("\"\$ref\"" in text) runCatching { flatSchemaText(path) { Shared.text("schemas/$it") } }.getOrDefault(text) else text
 }
 
-data class WattsAnswer(val answer: JsonObject? = null, val side: Side? = null, val failure: FailureKind? = null)
+data class WattsAnswer(
+    val answer: JsonObject? = null,
+    val side: Side? = null,
+    val failure: FailureKind? = null,
+    val deviceTimedOut: Boolean = false,
+)
 
 private fun wattsTemplate(feature: String): String = Shared.text("prompts/${promptFiles[feature] ?: feature}.txt")
 
@@ -90,7 +95,8 @@ private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt, r
     val example = deviceExamples.getValue(feature)
     val asked = example.prompt(wattsTemplate(feature), prompt)
     val devicePrompt = if (rule == null) asked else KitPrompt(rule + "\n\n" + asked.text, asked.image, asked.imageBytes, asked.pdf)
-    return decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), example.answer)
+    val result = decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), example.answer)
+    return result.copy(deviceTimedOut = result.failure == FailureKind.TIMEOUT)
 }
 
 internal suspend fun Core.readWattsInCloud(feature: String, prompt: KitPrompt): WattsAnswer {
@@ -169,7 +175,8 @@ internal suspend fun Core.approveWatts(feature: String, prompt: KitPrompt, label
 private suspend fun Core.preferDevice(feature: String, prompt: KitPrompt, label: String? = null): WattsAnswer {
     val local = readWattsOnDevice(feature, prompt)
     if (local.answer != null || !online || !approveWatts(feature, prompt, label) || !online) return local
-    return readWattsInCloud(feature, prompt)
+    val cloud = readWattsInCloud(feature, prompt)
+    return cloud.copy(deviceTimedOut = cloud.answer == null && local.deviceTimedOut)
 }
 
 internal suspend fun Core.preferCloud(feature: String, prompt: KitPrompt): WattsAnswer {
@@ -232,9 +239,10 @@ suspend fun Core.readMeter(image: Bitmap, bytes: ByteArray, date: String): Watts
         })
     }
 
-suspend fun Core.writeNote(kind: String): NoteWords {
+suspend fun Core.writeNote(kind: String, onDeviceTimeout: () -> Unit = {}): NoteWords {
     val safeKind = if (kind == "estimated") kind else "readings_differ"
     val result = preferCloud(F8_NOTE, wattsPrompt(F8_NOTE, mapOf("kind" to safeKind)))
+    if (result.deviceTimedOut) onDeviceTimeout()
     val answer = result.answer
     return if (answer == null) builtinNote(safeKind)
     else NoteWords(plainName(answer.word("subject").orEmpty()), plainText(answer.word("body").orEmpty()), result.side?.name?.lowercase())

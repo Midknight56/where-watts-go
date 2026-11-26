@@ -4,13 +4,14 @@ import { useEffect, useState } from 'preact/hooks';
 import type { LedgerCounts, Job } from '@kit';
 import { t, Button } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
-import { app, useApp, refreshWaiting } from '../app/core';
+import { app, useApp, refreshWaiting, useCloudUser } from '../app/core';
 import { act } from '../app/act';
 import { go } from '../app/route';
 import { matches } from '../ui/theme';
 import { time } from '../app/format';
 import { features, modelTest } from '../ai/features';
 import { AdaptiveTable } from '../ui/AdaptiveTable';
+import { waitMessageKey } from '../ui/waitMessage';
 
 const FEATURES = [modelTest, ...features].map((feature) => feature.id);
 const STATE: Record<Job['status'], string> = { waiting: 'ledger.waiting', running: 'common.reading', waiting_quota: 'ledger.waiting', done: 'common.done', failed: 'ledger.failed', removed: 'ledger.cancelled', blocked: 'ledger.blocked', superseded: 'common.done' };
@@ -25,6 +26,7 @@ export function ledgerText(counts: Record<string, LedgerCounts>, jobs: Job[]): s
 
 export function Ledger() {
   const s = useApp();
+  const hasUser = useCloudUser(s.account);
   const [counts, setCounts] = useState<Record<string, LedgerCounts>>({});
   const [copied, setCopied] = useState(false);
   const jobs = [...s.jobs].sort((a, b) => b.createdAt - a.createdAt);
@@ -55,11 +57,14 @@ export function Ledger() {
           {jobs.map((j) => {
             const here = j.deviceId === s.prefs.device_id;
             const early = j.nextTryAt != null && j.nextTryAt > Date.now();
+            const waiting = j.status === 'waiting' || j.status === 'waiting_quota';
+            const wait = j.lastError === 'offline' || (waiting && (!s.online || !hasUser));
             return (
               <div key={j.id} role="listitem" class="card" data-job={j.status}>
                 <div class="row-line"><strong class="grow">{t(`up.feature_${j.feature}`)}</strong><span class="chip plain">{t(STATE[j.status])}</span></div>
                 {j.nextTryAt && j.status !== 'done' && <span class="small">{t('ledger.next_try', { time: time(j.nextTryAt) })}</span>}
-                {j.lastError && <span class="small err">{j.lastError === 'rate_limited' ? t('wait.cloud', { time: time(j.nextTryAt ?? Date.now()) }) : j.lastError === 'offline' ? t('wait.signal') : t('err.cloud_refused')}</span>}
+                {wait ? <span class="small err">{t(waitMessageKey(s.online, hasUser))}</span>
+                  : j.lastError && <span class="small err">{j.lastError === 'rate_limited' ? t('wait.cloud', { time: time(j.nextTryAt ?? Date.now()) }) : t('err.cloud_refused')}</span>}
                 {jobNote(j) && <span class="small" data-job-uncertain>{jobNote(j)}</span>}
                 {!here && j.status !== 'done' && <span class="small">{t('ledger.on_phone')}</span>}
                 {here && (

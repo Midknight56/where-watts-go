@@ -16,6 +16,7 @@ export function CutList() {
   const [side, setSide] = useState<AnswerSide | null>(null);
   const [done, setDone] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
   const [swapId, setSwapId] = useState('');
   const [watts, setWatts] = useState('');
   const bill = snap.bills[0] ?? null;
@@ -33,10 +34,11 @@ export function CutList() {
 
   async function write() {
     setBusy(true);
+    setMessage('');
     const names = lines.map(line => line.thing_name);
     try {
       let reported: AnswerSide | undefined;
-      const proposed = await writeCuts(app.hybrid.router, names, await textOptions(names.join('\n')), source => { reported = source; });
+      const proposed = await writeCuts(app.hybrid.router, names, await textOptions(names.join('\n')), source => { reported = source; }, setMessage);
       const result = cutLines(snap.things, bill, currency, proposed);
       const source = result.some(line => line.usedDraft) ? reported : 'builtin';
       setDraft(proposed);
@@ -52,6 +54,7 @@ export function CutList() {
       {lines.length > 0 && <>
         <p class="small">{t('estimate_notice')}</p>
         <Button class="fit" disabled={busy} onClick={() => void guarded(write)}><Icon name="edit_note" />{t(busy ? 'writing' : 'write')}</Button>
+        {message && <p role="status">{message}</p>}
         {lines.map(line => (
           <article key={line.id} class="stack card">
             <h2 class="card-head"><Icon name="content_cut" />{line.thing_name}</h2>

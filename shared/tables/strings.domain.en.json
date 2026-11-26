@@ -43,6 +43,7 @@
   "hours_pick_ask": "Which of your things is it?",
   "hours_pick_none": "None of these",
   "hours_typed_fallback": "Set the hours for each thing.",
+  "device_read_timeout": "This device could not read it. Try again or type it.",
   "hours_missing": "No hours read. Set them below.",
   "bills_title": "Bills",
   "bill_paste": "Paste the bill",

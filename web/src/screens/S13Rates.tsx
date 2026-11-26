@@ -1,7 +1,7 @@
 import { rateJobLineKey } from '../logic/wording';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Job } from '@kit';
-import { app, guarded } from '../app/core';
+import { app, guarded, useCloudUser } from '../app/core';
 import { go, useWatts } from '../app/route';
 import { rateQueue, submitRates, type AnswerSide } from '../logic/requests';
 import { Button, Field, SourceChip, t } from '../ui/parts';
@@ -20,7 +20,8 @@ export function rateCardSide(id: string, rows: Job[]): AnswerSide | undefined {
 }
 
 export function Rates() {
-  const { snap, online } = useWatts();
+  const { snap, online, account } = useWatts();
+  const hasUser = useCloudUser(account);
   const [text, setText] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,7 +79,7 @@ export function Rates() {
         const active = job.status === 'running';
         return (
           <div key={job.id} class="card stack">
-            <p role="status">{t(rateJobLineKey(job.status, online))}</p>
+            <p role="status">{t(rateJobLineKey(job.status, online, hasUser))}</p>
             {!active && <div class="row-btns">
               {online && <Button onClick={() => void guarded(() => queue!.queue.runNow(job.id))}>{t('common.retry')}</Button>}
               <Button onClick={() => void guarded(() => queue!.queue.remove(job.id))}>{t('common.cancel')}</Button>

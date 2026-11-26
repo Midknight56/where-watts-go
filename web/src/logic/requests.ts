@@ -1,5 +1,5 @@
 import { plainName, plainText } from '../ai/modelWords';
-import { createCloudQueue, HybridError, type Attachment, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
+import { createCloudQueue, HybridError, type Attachment, type CheckedResult, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
 import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
@@ -95,6 +95,11 @@ export function photoConsent(image: Attachment) {
 
 export type AnswerSide = ReturnType<typeof sourceSide>;
 type OnSide = (side: AnswerSide) => void;
+type OnTimeout = (message: string) => void;
+
+function reportDeviceTimeout(answer: CheckedResult, onTimeout?: OnTimeout) {
+  if (!answer.ok && answer.reason === 'timeout' && answer.source === 'device') onTimeout?.(t('device_read_timeout'));
+}
 
 interface PhotoOptions {
   onSide?: OnSide;
@@ -121,11 +126,12 @@ export async function readLabelPhoto(router: Router, image: Attachment, iphone: 
   return text;
 }
 
-export async function readHours(router: Router, line: string, names: string[], opts: RunOptions) {
+export async function readHours(router: Router, line: string, names: string[], opts: RunOptions, onTimeout?: OnTimeout) {
   const body = cloudHoursBody({ line, thing_names: names });
   const answer = await router.runChecked<{ items: HoursItem[] }>('f3_hours', {
     prompt: fill(f3, { line: body.line, thing_names: JSON.stringify(body.thing_names) }),
   }, { opts });
+  reportDeviceTimeout(answer, onTimeout);
   const items = (answer.ok ? answer.value?.items ?? [] : []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
   const said = answer.ok ? allDayHours(line, names, items) : items;
   // "All night" names no number, so the model's hours for that thing are not offered.
@@ -174,18 +180,20 @@ export async function readRates(router: Router, schedule: string, opts: RunOptio
 const plainCut = (cut: CutText) => ({ ...cut, thing_name: plainName(cut.thing_name), text: plainText(cut.text) });
 const plainNote = (note: NoteText) => ({ ...note, subject: plainName(note.subject), body: plainText(note.body) });
 
-export async function writeCuts(router: Router, names: string[], opts: RunOptions, onSide?: OnSide) {
+export async function writeCuts(router: Router, names: string[], opts: RunOptions, onSide?: OnSide, onTimeout?: OnTimeout) {
   const body = cloudCutsBody({ thing_names: names });
   const answer = await router.runChecked<{ cuts: CutText[] }>('f7_cuts', {
     prompt: fill(f7, { thing_names: JSON.stringify(body.thing_names) }),
   }, { opts, check: value => value.cuts.every(cut => checkCutText(plainCut(cut), names).ok) ? { ok: true } : { ok: false, reason: 'app_check' } });
+  reportDeviceTimeout(answer, onTimeout);
   if (answer.ok && answer.value?.cuts.length) onSide?.(sourceSide(answer));
   return answer.ok ? (answer.value?.cuts ?? []).map(plainCut) : [];
 }
 
-export async function writeProviderNote(router: Router, kind: NoteCase, opts?: RunOptions, onSide?: OnSide) {
+export async function writeProviderNote(router: Router, kind: NoteCase, opts?: RunOptions, onSide?: OnSide, onTimeout?: OnTimeout) {
   const answer = await router.runChecked<NoteText>('f8_note', { prompt: fill(f8, cloudNoteBody({ kind })) },
     { opts, check: value => checkNoteText(plainNote(value)) });
+  reportDeviceTimeout(answer, onTimeout);
   if (answer.ok && answer.value) onSide?.(sourceSide(answer));
   return answer.ok && answer.value ? plainNote(answer.value) : null;
 }

@@ -1,6 +1,7 @@
 import { builtinCut, builtinNote, fillCut, fillNote, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
 import { allInRate, periodDays, savings, type BillUse, type ThingUse } from '@shared/logic/watts';
 import { t } from '../app/strings';
+import { waitMessageKey } from '../ui/waitMessage';
 
 type CutThing = ThingUse & { name: string; id?: string };
 
@@ -31,10 +32,8 @@ export function noteView(kind: NoteCase, draft: NoteText | null, values: Paramet
   };
 }
 
-/** The status line key for a rate schedule job. Waiting while there is signal is waiting for the cloud (a busy or slow
- * model), not for signal; "Waiting for a connection." is only for no signal. */
-export function rateJobLineKey(status: string, online: boolean): string {
+export function rateJobLineKey(status: string, online: boolean, hasUser: boolean): string {
   if (status === 'running') return 'common.reading';
-  if (status === 'waiting' || status === 'waiting_quota') return online ? 'rates_waiting_cloud' : 'rates_queued';
+  if (status === 'waiting' || status === 'waiting_quota') return waitMessageKey(online, hasUser);
   return 'rate_failed';
 }
