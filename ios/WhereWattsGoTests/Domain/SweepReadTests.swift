@@ -37,7 +37,7 @@ struct SweepReadTests {
     defer { fixture.cleanUp() }
     let raw = #"{"cuts":[{"thing_name":"Fridge","text":"Save 42."},{"thing_name":"A/C","text":"Start with the A/C."}]}"#
     let app = fixture.makeApp(steps: [.answer(raw, source: .onDevice)], online: false)
-    let answer = try #require(await app.wordWattsCuts(["A/C", "Fridge"]))
+    let answer = try await app.wordWattsCuts(["A/C", "Fridge"]).get()
     #expect(answer.value.text == "Start with the A/C.")
     #expect(answer.side == .device)
   }
@@ -52,7 +52,8 @@ struct SweepReadTests {
     defer { fixture.cleanUp() }
     let raw = try #require(WattsJSON.text(["cuts": [["thing_name": name, "text": text]]]))
     let app = fixture.makeApp(steps: [.answer(raw, source: .onDevice)], online: false)
-    #expect((await app.wordWattsCuts([name]) != nil) == accepted)
+    let answer = try? await app.wordWattsCuts([name]).get()
+    #expect((answer != nil) == accepted)
   }
 
   @Test func theMeterDevicePromptCopiesTheUnitAndSerialSeparately() throws {
