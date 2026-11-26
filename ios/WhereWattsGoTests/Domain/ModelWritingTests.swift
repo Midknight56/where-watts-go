@@ -63,7 +63,7 @@ struct ModelWritingTests {
     #expect(await app.wordWattsCuts(Self.names) == nil)
   }
 
-  @Test(arguments: ["**Fridge**", "Fan 2", "Fan Two", "Desk Fan", "A/C\n", "A B C D E F G H I J"])
+  @Test(arguments: ["**Fridge**", "Fan Two", "Desk Fan", "A/C\n", "A B C D E F G H I J"])
   func refusesCutNamesOutsideTheRule(_ name: String) async throws {
     let line = name == "**Fridge**" ? "**Start with the Fridge.**" : "Start with the \(name)."
     let raw = try cutReply(name, line)
@@ -84,7 +84,7 @@ struct ModelWritingTests {
     #expect(await app.wordWattsCuts(Self.names) == nil)
   }
 
-  @Test(arguments: ["A/C", "Réfrigérateur", "A B C D E F G H I"])
+  @Test(arguments: ["A/C", "Réfrigérateur", "Fan 2", "A B C D E F G H I"])
   func acceptsTheCheckedCutSentence(_ name: String) async throws {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }

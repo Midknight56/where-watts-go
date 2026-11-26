@@ -1,6 +1,7 @@
 import HybridKit
 import HybridKitTesting
 import Testing
+import WhereWattsGoLogic
 @testable import WhereWattsGo
 
 @MainActor
@@ -32,7 +33,7 @@ struct CredentialWaitTests {
     #expect(app.wattsCredentialWait(for: .meter) == nil)
 
     let call = Task {
-      await app.wattsAnswer(AppModel.wattsSpec(.meter), WattsMeterPhotoAnswer.self, approved: true)
+      await app.wattsAnswer(AppModel.wattsSpec(.meter), MeterPhotoAnswer.self, approved: true)
     }
     for _ in 0..<100 {
       if app.wattsCredentialWait(for: .meter) != nil { break }

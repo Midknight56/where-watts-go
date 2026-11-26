@@ -51,11 +51,12 @@ private struct WattsBillEntry: View {
   init(existing: BillRecord?, local: WattsBillPrivate) {
     self.existing = existing
     _details = State(initialValue: local)
-    _form = State(initialValue: WattsBillDraft(existing?.bill, quotes: local.quotes))
+    _form = State(initialValue: WattsBillDraft(existing.map { PartialBill($0.bill) }, quotes: local.quotes))
     _entry = State(initialValue: existing == nil ? nil : .type)
   }
 
   var body: some View {
+    let notice = app.wattsReadNotice(.bill)
     WattsPage(title: S.t(existing == nil ? "add_bill" : "bills_title"), id: "S07", close: nav.back) {
       WattsMessage(key: "bill_on_device")
       if entry == nil || entry == .paste {
@@ -70,13 +71,10 @@ private struct WattsBillEntry: View {
               Task { await read() }
             }
           }
-        } else if entry == nil {
-          WattsMessage(key: "no_model_bill")
         }
-        WattsAction(key: "bill_type", id: "S07.type", style: (app.gateState == .ready) ? .second : .main, held: busy) {
-          side = nil
-          entry = .type
-        }
+        WattsAction(key: "bill_type", id: "S07.type", style: (app.gateState == .ready) ? .second : .main,
+                    held: busy, action: typeBill)
+        if let notice { WattsReadModelCard(notice: notice, id: "S07", held: busy, type: typeBill) }
       }
       if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
@@ -128,25 +126,32 @@ private struct WattsBillEntry: View {
     }
   }
 
+  private func typeBill() {
+    side = nil
+    entry = .type
+  }
+
   private func read() async {
+    guard app.wattsReadNotice(.bill) == nil else { return }
     busy = true
     side = nil
     defer { busy = false }
     let answer = await app.readWattsBill(details.billText)
-    if let answer, let bill = answer.value.bill {
-      form = WattsBillDraft(bill, quotes: bill.quotes)
-      warning = nil
+    if let answer, let fields = answer.value.bill.map(PartialBill.init) ?? answer.value.partial {
+      form = WattsBillDraft(fields, quotes: fields.quotes)
+      warning = answer.value.reason.map(errorKey)
       flag = answer.value.flag
-      side = answer.chip
+      side = fields.quotes.isEmpty ? nil : answer.chip
     } else {
-      warning = answer?.value.reason.map(errorKey) ?? "no_model_bill"
+      guard app.wattsReadNotice(.bill) == nil else { return }
+      warning = "no_model_bill"
     }
     entry = .type
   }
 
   private func save() {
     wattsDismissKeyboard()
-    let checked = form.checked()
+    let checked = form.checked(source: details.billText)
     guard let checked, checked.refused.isEmpty, let bill = checked.bill else {
       warning = checked?.reason.map(errorKey) ?? "required_fields"
       return
@@ -169,7 +174,7 @@ private struct WattsBillEntry: View {
   }
 }
 
-private struct WattsBillDraft {
+struct WattsBillDraft {
   var start = ""
   var end = ""
   var energy = ""
@@ -178,32 +183,32 @@ private struct WattsBillDraft {
   var kind: ReadingKind = .unknown
   var previous = ""
   var current = ""
-  var original: BillFields?
+  var original: PartialBill?
   var quotes: [String: String]
 
-  init(_ bill: BillFields?, quotes: [String: String]) {
+  init(_ bill: PartialBill?, quotes: [String: String]) {
     self.quotes = quotes
     guard let bill else { return }
     original = bill
-    start = bill.use.periodStart
-    end = bill.use.periodEnd
-    energy = WattsFormat.input(bill.use.kwhBilled)
-    total = WattsFormat.input(Double(bill.use.totalAmount) / 100)
+    start = bill.periodStart ?? ""
+    end = bill.periodEnd ?? ""
+    energy = bill.kwhBilled.map(WattsFormat.input) ?? ""
+    total = bill.totalAmount.map { WattsFormat.input(Double($0) / 100) } ?? ""
     fixed = bill.fixedCharges.map { WattsFormat.input(Double($0) / 100) } ?? ""
     previous = bill.previousReading.map(WattsFormat.input) ?? ""
     current = bill.currentReading.map(WattsFormat.input) ?? ""
     kind = bill.readingKind
   }
 
-  func checked() -> BillCheck? {
+  func checked(source: String) -> BillCheck? {
     let start = start.trimmingCharacters(in: .whitespacesAndNewlines)
     let end = end.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !start.isEmpty, !end.isEmpty else { return nil }
-    let startQuote = start == original?.use.periodStart ? quotes["period_start"] ?? start : start
-    let endQuote = end == original?.use.periodEnd ? quotes["period_end"] ?? end : end
+    let startQuote = start == original?.periodStart ? quotes["period_start"] ?? start : start
+    let endQuote = end == original?.periodEnd ? quotes["period_end"] ?? end : end
     let kindQuote = kind == original?.readingKind ? quotes["reading_kind"] ?? kind.rawValue : kind.rawValue
-    let kwh = fact("kwh_billed", energy, original?.use.kwhBilled)
-    let amount = fact("total_amount", total, original.map { Double($0.use.totalAmount) / 100 })
+    let kwh = fact("kwh_billed", energy, original?.kwhBilled)
+    let amount = fact("total_amount", total, original?.totalAmount.map { Double($0) / 100 })
     let charges = fact("fixed_charges", fixed, original?.fixedCharges.map { Double($0) / 100 })
     let before = fact("prev_reading", previous, original?.previousReading)
     let after = fact("curr_reading", current, original?.currentReading)
@@ -211,8 +216,8 @@ private struct WattsBillDraft {
     let answer = BillAnswer(periodStart: Quoted(value: start, quote: startQuote), periodEnd: Quoted(value: end, quote: endQuote),
                             kwhBilled: kwh, totalAmount: amount, fixedCharges: charges,
                             readingKind: Quoted(value: kind, quote: kindQuote), previousReading: before, currentReading: after)
-    let source = [startQuote, endQuote, kindQuote] + [kwh, amount, charges, before, after].compactMap { $0?.quote }
-    return checkBill(text: source.joined(separator: "\n"), answer: answer)
+    let quotes = [startQuote, endQuote, kindQuote] + [kwh, amount, charges, before, after].compactMap { $0?.quote }
+    return checkBill(text: ([source] + quotes).joined(separator: "\n"), answer: answer)
   }
 
   private func fact(_ key: String, _ input: String, _ previous: Double?) -> Quoted<Double>? {

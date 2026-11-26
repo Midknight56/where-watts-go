@@ -116,7 +116,7 @@ struct PrivateFieldsTests {
       let read = Task { () -> String? in
         switch purpose {
         case .label: try? await app.readWattsPhoto(WattsLabelPhotoAnswer.self, purpose: .label, bytes: bytes).get().value.text
-        case .meter: try? await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes).get().value.digits
+        case .meter: try? await app.readWattsPhoto(MeterPhotoAnswer.self, purpose: .meter, bytes: bytes).get().value.digits
         }
       }
       // Every photo shows on the sheet: a Send never becomes a saved yes for pictures.

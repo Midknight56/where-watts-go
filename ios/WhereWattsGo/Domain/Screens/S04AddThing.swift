@@ -35,14 +35,19 @@ struct WattsAddThing: View {
     let table = typical
     let rows = table?.typicalRows() ?? []
     let strings = app.wattsRules.domain?.strings
-    WattsPage(title: S.t("thing_add_title"), id: "S04", close: back) {
-      switch entry {
-      case nil: choose(hasTypical: !rows.isEmpty && strings != nil)
-      case .typical:
-        if let table, let strings { typicalList(rows, table: table, strings: strings) }
-      case .photo:
-        WattsPhotoControls { data in takePhoto(data) }
-      case .type: fields
+    ScrollViewReader { scroll in
+      WattsPage(title: S.t("thing_add_title"), id: "S04", close: back) {
+        switch entry {
+        case nil: choose(hasTypical: !rows.isEmpty && strings != nil)
+        case .typical:
+          if let table, let strings { typicalList(rows, table: table, strings: strings) }
+        case .photo:
+          WattsPhotoControls { data in takePhoto(data) }
+          if let notice = app.wattsReadNotice(.labelPhoto) {
+            WattsReadModelCard(notice: notice, id: "S04") { entry = .type }
+          }
+        case .type: fields(scroll: scroll)
+        }
       }
     }
     .sheet(item: $citation) { item in
@@ -63,8 +68,8 @@ struct WattsAddThing: View {
       if hasTypical {
         WattsAction(key: "label_typical", id: "S04.typical") { entry = .typical }
       }
-      if app.gateState != .ready {
-        WattsMessage(key: hasTypical ? "label_no_model" : "label_type_only")
+      if let notice = app.wattsReadNotice(.label) {
+        WattsReadModelCard(notice: notice, id: "S04") { entry = .type }
       }
     }
   }
@@ -135,24 +140,31 @@ struct WattsAddThing: View {
     }
   }
 
-  private var fields: some View {
-    Group {
-      if canReadText || confirmPhotoText {
-        WattsEditor(key: confirmPhotoText ? "label_text_confirm" : "label_type", id: "S04.label", text: $label)
-        WattsAction(key: confirmPhotoText ? "confirm" : "read_label", id: "S04.read",
-                    held: label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy) {
-          wattsDismissKeyboard()
-          confirmPhotoText = false
-          Task { await readLabel() }
-        }
+  @ViewBuilder private func fields(scroll: ScrollViewProxy) -> some View {
+    let notice = app.wattsReadNotice(.label, text: label)
+    if canReadText || confirmPhotoText {
+      WattsEditor(key: confirmPhotoText ? "label_text_confirm" : "label_type", id: "S04.label", text: $label)
+      WattsAction(key: confirmPhotoText ? "confirm" : "read_label", id: "S04.read",
+                  held: label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy) {
+        wattsDismissKeyboard()
+        confirmPhotoText = false
+        Task { await readLabel() }
       }
-      if busy { ReadingMark(word: app.wattsCredentialWait(for: .label, .labelPhoto) ?? S.t("common.reading")) }
-      if let warning { WattsMessage(key: warning, warning: true) }
-      if flag { WattsMessage(key: "check_label", warning: true) }
-      if let side { SourceChip(side: side) }
-      WattsThingForm(prefix: "S04", input: $form)
-      WattsAction(key: "save", id: "S04.save", style: .main, held: busy, action: save)
     }
+    if let notice {
+      WattsReadModelCard(notice: notice, id: "S04", held: busy) { scroll.scrollTo("S04.typed-form", anchor: .top) }
+    }
+    if busy { ReadingMark(word: app.wattsCredentialWait(for: .label, .labelPhoto) ?? S.t("common.reading")) }
+    if let warning, notice == nil || !["no_model_label", "label_value_refused", "photo_error"].contains(warning) {
+      WattsMessage(key: warning, warning: true)
+    }
+    if flag { WattsMessage(key: "check_label", warning: true) }
+    if let side { SourceChip(side: side) }
+    Group {
+      WattsThingForm(prefix: "S04", input: $form)
+    }
+    .id("S04.typed-form")
+    WattsAction(key: "save", id: "S04.save", style: .main, held: busy, action: save)
   }
 
   private func pick(_ value: TypicalPick) {

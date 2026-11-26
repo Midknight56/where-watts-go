@@ -20,28 +20,36 @@ struct WattsHours: View {
   private var canRead: Bool { app.gateState == .ready || (app.online && app.wattsCloudBlock(line) == nil) }
 
   var body: some View {
-    WattsPage(title: S.t(dutyOnly ? "fix_percent" : "hours_title"), id: "S06", close: nav.back) {
-      if !dutyOnly && canRead && !app.wattsThings.isEmpty {
-        WattsField(key: "hours_title", id: "S06.line", text: $line, hint: "hours_example")
-        WattsAction(key: "read_hours", id: "S06.read", style: .main, held: busy || line.isEmpty) {
-          wattsDismissKeyboard()
-          Task { await read() }
+    let input = app.wattsHoursVars(line, names: app.wattsThings.map(\.name)).values.joined(separator: "\n")
+    let notice = app.wattsReadNotice(.hours, text: input)
+    ScrollViewReader { scroll in
+      WattsPage(title: S.t(dutyOnly ? "fix_percent" : "hours_title"), id: "S06", close: nav.back) {
+        if !dutyOnly && canRead && !app.wattsThings.isEmpty {
+          WattsField(key: "hours_title", id: "S06.line", text: $line, hint: "hours_example")
+          WattsAction(key: "read_hours", id: "S06.read", style: .main, held: busy || line.isEmpty) {
+            wattsDismissKeyboard()
+            Task { await read() }
+          }
+          if busy { ReadingMark(word: app.wattsCredentialWait(for: .hours) ?? S.t("common.reading")) }
+          if let side { SourceChip(side: side) }
+          suggestions
         }
-        if busy { ReadingMark(word: app.wattsCredentialWait(for: .hours) ?? S.t("common.reading")) }
-        if let side { SourceChip(side: side) }
-        suggestions
-      }
-      if !dutyOnly { WattsMessage(key: "hours_typed_fallback") }
-      if failed { WattsMessage(key: "err.save", warning: true) }
-      ForEach(app.wattsThings) { thing in
-        WattsUseSlider(thing: thing, dutyOnly: dutyOnly) { value in
-          var update = thing
-          if dutyOnly { update.dutyPercent = value }
-          else { update.hoursPerDay = value; moved.insert(thing.id) }
-          failed = !app.saveWattsThing(update)
+        if !dutyOnly, let first = app.wattsThings.first, let notice {
+          WattsReadModelCard(notice: notice, id: "S06", held: busy) { scroll.scrollTo(first.id, anchor: .top) }
         }
+        if !dutyOnly { WattsMessage(key: "hours_typed_fallback") }
+        if failed { WattsMessage(key: "err.save", warning: true) }
+        ForEach(app.wattsThings) { thing in
+          WattsUseSlider(thing: thing, dutyOnly: dutyOnly) { value in
+            var update = thing
+            if dutyOnly { update.dutyPercent = value }
+            else { update.hoursPerDay = value; moved.insert(thing.id) }
+            failed = !app.saveWattsThing(update)
+          }
+          .id(thing.id)
+        }
+        if app.wattsThings.isEmpty { WattsMessage(key: "no_things") }
       }
-      if app.wattsThings.isEmpty { WattsMessage(key: "no_things") }
     }
   }
 

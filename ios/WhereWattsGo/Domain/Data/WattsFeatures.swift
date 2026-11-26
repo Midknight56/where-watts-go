@@ -18,6 +18,7 @@ nonisolated enum WattsFeature: String, CaseIterable, Sendable {
   /// The id is the answer schema's name; only the label photo prompt keeps its own file name.
   var prompt: String { self == .labelPhoto ? "f1_label_photo" : rawValue }
   var schema: String { "\(rawValue).schema.json" }
+  var deviceSchema: String { self == .meter ? "f5_meter_device.schema.json" : schema }
   var title: String { S.t("up.feature_\(rawValue)") }
 
   var mode: InferenceMode {
@@ -36,7 +37,6 @@ nonisolated enum WattsPhotoPurpose: Sendable {
 }
 
 nonisolated struct WattsLabelPhotoAnswer: Decodable, Sendable { let text: String }
-nonisolated struct WattsMeterPhotoAnswer: Decodable, Sendable { let digits: String }
 nonisolated struct WattsHoursAnswer: Decodable, Sendable { let items: [HoursItem] }
 
 /// A read line: the hours checked against the things, and the things it names that got no hours.
@@ -49,6 +49,7 @@ nonisolated struct WattsCutsAnswer: Decodable, Sendable { let cuts: [CutText] }
 nonisolated struct WattsModelAnswer<Value: Sendable>: Sendable {
   let value: Value
   let side: WattsThing.Side
+  var onDevice = false
 
   @MainActor var chip: SourceChip.Side { SourceChip.Side(side) }
 }
@@ -90,15 +91,23 @@ extension AppModel {
   func readWattsHours(_ line: String, things: [WattsThing]) async -> WattsModelAnswer<WattsHoursRead>? {
     let names = things.map(\.name)
     let result = await wattsAnswer(Self.wattsSpec(.hours), WattsHoursAnswer.self,
-                                   vars: ["line": line, "thing_names": WattsJSON.text(names) ?? "[]"])
+                                   vars: wattsHoursVars(line, names: names))
     guard let answer = try? result.get() else { return nil }
     // "All day" is 24 hours whatever the model read; "all night" names no number, so its hours are not offered.
-    let said = allDayHours(line: line, names: names, items: answer.value.items)
+    let unique = uniqueHours(answer.value.items, names: names)
+    let said = allDayHours(line: line, names: names, items: unique.items)
+      .filter { !unique.conflicts.contains($0.thingName.lowercased()) }
     let guessed = nightGuesses(line: line, names: names, items: said)
     let checked = matchHours(said.filter { !guessed.contains($0) }, names: names)
     // The named things that got no hours are asked for on the screen.
-    let unread = unreadThings(line: line, names: names, items: checked.matched + checked.pick)
-    return WattsModelAnswer(value: WattsHoursRead(match: checked, unread: unread), side: answer.side)
+    let unread = unreadThings(line: line, names: names, items: checked.matched + checked.pick, conflicts: unique.conflicts)
+    let unasked = guessed.filter { item in !unread.contains { $0.lowercased() == item.thingName.lowercased() } }
+    let match = HoursMatch(matched: checked.matched, pick: checked.pick, refused: checked.refused + unique.refused + unasked)
+    return WattsModelAnswer(value: WattsHoursRead(match: match, unread: unread), side: answer.side)
+  }
+
+  func wattsHoursVars(_ line: String, names: [String]) -> [String: String] {
+    ["line": line, "thing_names": WattsJSON.text(names) ?? "[]"]
   }
 
   func readWattsBill(_ text: String) async -> WattsModelAnswer<BillCheck>? {
@@ -112,8 +121,10 @@ extension AppModel {
     let body = cloudCutsBody(thingNames: names)
     let result = await wattsAnswer(Self.wattsSpec(.cuts), WattsCutsAnswer.self,
                                    vars: ["thing_names": WattsJSON.text(body.thingNames) ?? "[]"])
-    guard let answer = try? result.get(), answer.value.cuts.count == 1,
-          let tip = answer.value.cuts.first, checkCutTip(tip, names: names, words: words) else { return nil }
+    guard let answer = try? result.get(), let first = names.first else { return nil }
+    let candidates = answer.onDevice ? answer.value.cuts.filter { $0.thingName.utf8.elementsEqual(first.utf8) }
+      : answer.value.cuts
+    guard candidates.count == 1, let tip = candidates.first, checkCutTip(tip, names: names, words: words) else { return nil }
     return WattsModelAnswer(value: tip, side: answer.side)
   }
 
@@ -127,8 +138,11 @@ extension AppModel {
 
   /// What the device model gets in place of the schema: one example input and its answer
   /// (shared/prompts/device_examples.json). A small on device model given the raw schema text can echo the schema
-  /// back instead of answering (Pixel probe, 25 Nov). Cloud only features have none.
+  /// back instead of answering (Pixel probe, 25 Nov). The meter example also shows the separate serial.
   func deviceExample(_ feature: WattsFeature) -> (input: String, example: String)? {
+    if feature == .meter {
+      return ("Display: 0739581 kWh. Serial: 537492.", #"{"digits":"0739581","unit":"kWh","meter_number":"537492"}"#)
+    }
     guard let data = try? Data(contentsOf: shared.appending(path: "prompts/device_examples.json")),
           let all = try? JSONValue(data: data), let entry = all[feature.rawValue],
           let input = entry["input"]?.stringValue, let answer = entry["answer"] else { return nil }
@@ -138,11 +152,18 @@ extension AppModel {
   /// The exact text a feature sends: its prompt filled with the values, then its answer schema for the cloud, or one
   /// example and its answer for the device (no schema text, see `deviceExample`).
   func wattsPrompt(_ feature: WattsFeature, vars: [String: String], onDevice: Bool = false) -> String? {
-    guard let schema = guards[feature.schema],
-          let template = try? String(contentsOf: shared.appending(path: "prompts/\(feature.prompt).txt"), encoding: .utf8) else {
+    let deviceMeter = onDevice && feature == .meter
+    let promptName = deviceMeter ? "f5_meter_device" : feature.prompt
+    guard let schema = guards[onDevice ? feature.deviceSchema : feature.schema],
+          let template = try? String(contentsOf: shared.appending(path: "prompts/\(promptName).txt"), encoding: .utf8) else {
       return nil
     }
-    let filled = Sentences.fill(template, vars)
+    var values = vars
+    if deviceMeter {
+      guard let rules = wattsRules.meterPhoto else { return nil }
+      values["max_device_digits"] = String(rules.maxDeviceDigits)
+    }
+    let filled = Sentences.fill(template, values)
     if onDevice, let example = deviceExample(feature) {
       return filled + "\n\nAnswer with JSON only, in the same shape as this example. Take no values from it.\n"  // words-ok: model instruction, never on screen
         + "Example input: \(example.input)\nExample answer: \(example.example)"
@@ -193,10 +214,13 @@ extension AppModel {
 
     // The plan after the cloud step: a device start gets the example prompt, a cloud start keeps the schema.
     let onDevice = spec.mode == .onlyOnDevice || route?.startsOnDevice == true
-    let sent = onDevice && files.isEmpty ? wattsPrompt(feature, vars: vars, onDevice: true) ?? prompt : prompt
+    let sent = onDevice ? wattsPrompt(feature, vars: vars, onDevice: true) ?? prompt : prompt
+    let deviceSchema = guards[feature.deviceSchema]
     let decode: @Sendable (String, AnswerSource) -> Value? = { text, source in
-      WattsAnswerDecoder.decode(type, text: text, feature: feature.rawValue, onDevice: source == .onDevice,
-                                validate: { schema.isValid(json: $0) })
+      let onDevice = source == .onDevice
+      guard let answerSchema = onDevice ? deviceSchema : schema else { return nil }
+      return WattsAnswerDecoder.decode(type, text: text, feature: feature.rawValue, onDevice: onDevice,
+                                       validate: answerSchema.isValid(json:))
     }
     let runID = UUID()
     let result = await AIService.$showCredentialWait.withValue({
@@ -217,7 +241,7 @@ extension AppModel {
         return .failure(HybridError(.badOutput))
       }
       let side: WattsThing.Side = !answer.sourceReported ? .none : (answer.source == .onDevice ? .device : .cloud)
-      return .success(WattsModelAnswer(value: value, side: side))
+      return .success(WattsModelAnswer(value: value, side: side, onDevice: answer.source == .onDevice))
     case let .failed(kind, details):
       if onDevice, kind == .timeout { onDeviceTimeout?() }
       return .failure(HybridError(kind, details))

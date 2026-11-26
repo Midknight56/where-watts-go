@@ -86,6 +86,38 @@ public struct BillFields: Codable, Equatable, Sendable {
     }
 }
 
+public struct PartialBill: Decodable, Equatable, Sendable {
+    public fileprivate(set) var periodStart: String?
+    public fileprivate(set) var periodEnd: String?
+    public let kwhBilled: Double?
+    public let totalAmount: Int?
+    public let fixedCharges: Int?
+    public let readingKind: ReadingKind
+    public fileprivate(set) var previousReading: Double?
+    public fileprivate(set) var currentReading: Double?
+    public fileprivate(set) var quotes: [String: String]
+
+    enum CodingKeys: String, CodingKey {
+        case periodStart = "period_start"
+        case periodEnd = "period_end"
+        case kwhBilled = "kwh_billed"
+        case totalAmount = "total_amount"
+        case fixedCharges = "fixed_charges"
+        case readingKind = "reading_kind"
+        case previousReading = "prev_reading"
+        case currentReading = "curr_reading"
+        case quotes
+    }
+}
+
+extension PartialBill {
+    public init(_ bill: BillFields) {
+        self.init(periodStart: bill.use.periodStart, periodEnd: bill.use.periodEnd, kwhBilled: bill.use.kwhBilled,
+                  totalAmount: bill.use.totalAmount, fixedCharges: bill.fixedCharges, readingKind: bill.readingKind,
+                  previousReading: bill.previousReading, currentReading: bill.currentReading, quotes: bill.quotes)
+    }
+}
+
 public struct BillCheck: Decodable, Equatable, Sendable {
     public enum Reason: String, Decodable, Sendable {
         case fields, period
@@ -94,6 +126,7 @@ public struct BillCheck: Decodable, Equatable, Sendable {
 
     public let ok: Bool
     public let bill: BillFields?
+    public let partial: PartialBill?
     public let reason: Reason?
     public let refused: [String]
     public let flag: String?
@@ -130,6 +163,68 @@ private func quotedDate(_ text: String, _ fact: Quoted<String>) -> Bool {
     let spaces = scriptWhitespacePattern + "+"
     let namedDate = wordStart + "(?:\(name)\(spaces)\(dayWithSuffix)|\(dayWithSuffix)\(spaces)\(name))[ ,]+\(year)" + wordEnd
     return quote.range(of: namedDate, options: .regularExpression) != nil
+        || datedByRange(text, quote: fact.quote, year: year, month: month, day: day)
+}
+
+private let billDateRanges: [NSRegularExpression] = {
+    let month = "(?:\(months.joined(separator: "|")))[a-z]*\\.?"
+    let day = #"[0-9]{1,2}(?:st|nd|rd|th)?"#
+    let to = #"\s*(?:-|–|—|\bto\b|\bthrough\b|\bthru\b|\buntil\b)\s*"#
+    let year = #"(?:,\s*|\s+)([0-9]{4})"#
+    return [
+        "\\b(\(month)\\s+\(day))(?:\(year))?\(to)((?:\(month)\\s+)?\(day))\(year)\\b",
+        "\\b(\(day)(?:\\s+\(month))?)(?:\(year))?\(to)(\(day)\\s+\(month))\(year)\\b",
+    ].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }
+}()
+
+private func datedByRange(_ text: String, quote: String, year: Int, month: Int, day: Int) -> Bool {
+    let source = text as NSString
+
+    func parts(_ words: String) -> (month: Int?, day: Int)? {
+        let namedMonth = months.firstIndex { prefix in
+            words.range(of: "\\b\(prefix)", options: [.regularExpression, .caseInsensitive]) != nil
+        }.map { $0 + 1 }
+        guard let range = words.range(of: #"[0-9]{1,2}"#, options: .regularExpression),
+              let day = Int(words[range]) else { return nil }
+        return (namedMonth, day)
+    }
+
+    func covered(_ end: NSRange) -> Bool {
+        var from = 0
+        while from <= end.location {
+            let found = source.range(of: quote, options: .literal, range: NSRange(location: from, length: source.length - from))
+            if found.location == NSNotFound || found.location > end.location { return false }
+            if NSMaxRange(found) >= NSMaxRange(end) { return true }
+            from = found.location + 1
+        }
+        return false
+    }
+
+    for pattern in billDateRanges {
+        for range in pattern.matches(in: text, range: NSRange(location: 0, length: source.length)) {
+            let first = range.range(at: 1)
+            let firstYear = range.range(at: 2)
+            let last = range.range(at: 3)
+            guard let start = parts(source.substring(with: first)), let end = parts(source.substring(with: last)),
+                  let startMonth = start.month ?? end.month, let endMonth = end.month ?? start.month,
+                  let endYear = Int(source.substring(with: range.range(at: 4))) else { continue }
+            let inferredYear = startMonth * 100 + start.day <= endMonth * 100 + end.day ? endYear : endYear - 1
+            let startYear = firstYear.location == NSNotFound ? inferredYear : Int(source.substring(with: firstYear))
+            if (startYear == year && startMonth == month && start.day == day && covered(first))
+                || (endYear == year && endMonth == month && end.day == day && covered(last)) { return true }
+        }
+    }
+    return false
+}
+
+private func billQuoteAsWritten(_ quote: String, in text: String) -> String {
+    if text.range(of: quote, options: .literal) != nil { return quote }
+    let source = text as NSString
+    let lower = text.lowercased() as NSString
+    let loweredQuote = quote.lowercased() as NSString
+    guard lower.length == source.length, loweredQuote.length == (quote as NSString).length else { return quote }
+    let range = lower.range(of: loweredQuote as String, options: .literal)
+    return range.location == NSNotFound ? quote : source.substring(with: range)
 }
 
 private func toCents(_ value: Double) -> Int? {
@@ -152,11 +247,12 @@ public func checkBill(text: String, answer: BillAnswer) -> BillCheck {
         check: (String, Quoted<Value>) -> Bool, convert: (Value) -> Output?
     ) -> Output? {
         guard let fact else { return nil }
-        guard check(text, fact), let value = convert(fact.value) else {
+        let copied = Quoted(value: fact.value, quote: billQuoteAsWritten(fact.quote, in: text))
+        guard check(text, copied), let value = convert(copied.value) else {
             refused.append(key.rawValue)
             return nil
         }
-        quotes[key.rawValue] = fact.quote
+        quotes[key.rawValue] = copied.quote
         return value
     }
 
@@ -172,7 +268,23 @@ public func checkBill(text: String, answer: BillAnswer) -> BillCheck {
     let current = read(.currentReading, answer.currentReading, check: quotesNumber, convert: nonnegative)
 
     func failure(_ reason: BillCheck.Reason) -> BillCheck {
-        BillCheck(ok: false, bill: nil, reason: reason, refused: refused, flag: nil)
+        var partial = PartialBill(periodStart: start, periodEnd: end, kwhBilled: kwh, totalAmount: total,
+                                  fixedCharges: fixed, readingKind: kind, previousReading: previous,
+                                  currentReading: current, quotes: quotes)
+        switch reason {
+        case .fields: break
+        case .period:
+            partial.periodStart = nil
+            partial.periodEnd = nil
+            partial.quotes.removeValue(forKey: BillAnswer.CodingKeys.periodStart.rawValue)
+            partial.quotes.removeValue(forKey: BillAnswer.CodingKeys.periodEnd.rawValue)
+        case .readingOrder:
+            partial.previousReading = nil
+            partial.currentReading = nil
+            partial.quotes.removeValue(forKey: BillAnswer.CodingKeys.previousReading.rawValue)
+            partial.quotes.removeValue(forKey: BillAnswer.CodingKeys.currentReading.rawValue)
+        }
+        return BillCheck(ok: false, bill: nil, partial: partial, reason: reason, refused: refused, flag: nil)
     }
 
     guard let start, let end, let kwh, let total else { return failure(.fields) }
@@ -188,7 +300,7 @@ public func checkBill(text: String, answer: BillAnswer) -> BillCheck {
         use: use, fixedCharges: fixed, readingKind: kind,
         previousReading: previous, currentReading: current, quotes: quotes
     )
-    return BillCheck(ok: true, bill: bill, reason: nil, refused: refused, flag: flag)
+    return BillCheck(ok: true, bill: bill, partial: nil, reason: nil, refused: refused, flag: flag)
 }
 
 public struct BillLocalDetails: Sendable {

@@ -460,3 +460,31 @@ struct WattsButtonRow<Content: View>: View {
     layout { content() }
   }
 }
+
+struct WattsReadModelCard: View {
+  let notice: String
+  let id: String
+  var held = false
+  let type: () -> Void
+
+  var body: some View {
+    WattsCard {
+      Text(S.t(notice)).font(T.bodyBold).accessibilityIdentifier("\(id).model-not-ready")
+      WattsAction(key: "gate.type_it", id: "\(id).model-type", held: held, action: type)
+    }
+  }
+}
+
+extension AppModel {
+  func wattsReadNotice(_ feature: WattsFeature, text: String = "") -> String? {
+    guard gateState != .ready else { return nil }
+    let canReadInCloud: Bool
+    switch feature {
+    case .label, .hours: canReadInCloud = online && wattsCloudBlock(text) == nil
+    case .labelPhoto, .meter: canReadInCloud = wattsCanUsePhoto
+    case .bill: canReadInCloud = false
+    default: return nil
+    }
+    return canReadInCloud ? nil : "gate.not_ready"
+  }
+}

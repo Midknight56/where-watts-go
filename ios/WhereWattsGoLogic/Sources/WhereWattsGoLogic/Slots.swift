@@ -7,13 +7,18 @@ private let bareEnergy = try! NSRegularExpression(
     pattern: #"\{\{SAVE_KWH\}\}(?!\s*(?:kWh|kilowatt))"#, options: .caseInsensitive
 )
 private let cutNameWord = try! NSRegularExpression(pattern: #"[\p{L}\p{M}\p{N}]+"#)
-private let cutNameForm = try! NSRegularExpression(pattern: #"\A[\p{L}\p{M}]+(?:[ /'’\-][\p{L}\p{M}]+)*\z"#)
 private let noteRequestForm = try! NSRegularExpression(pattern: #"\ACould you please [a-z ?.]*[?.]\z"#)
 
 public struct WritingWords: Decodable, Sendable {
     fileprivate let cut: [String]
     fileprivate let note: Set<String>
     fileprivate let numbers: Set<String>
+    fileprivate let cutNamePattern: String
+
+    enum CodingKeys: String, CodingKey {
+        case cut, note, numbers
+        case cutNamePattern = "cut_name_pattern"
+    }
 }
 
 public struct CutText: Decodable, Equatable, Sendable {
@@ -51,7 +56,7 @@ public func checkCutTip(_ cut: CutText, names: [String], words: WritingWords) ->
     let start = words.cut.joined(separator: " ")
     let expected = "\(start.prefix(1).uppercased())\(start.dropFirst()) \(first)."
     guard cut.text.utf8.elementsEqual(expected.utf8),
-          cutNameForm.firstMatch(in: first, range: NSRange(first.startIndex..., in: first)) != nil,
+          first.range(of: "\\A(?:\(words.cutNamePattern))\\z", options: .regularExpression) != nil,
           cut.text.utf8.split(separator: UInt8(ascii: " "), omittingEmptySubsequences: false).count <= 12 else {
         return false
     }

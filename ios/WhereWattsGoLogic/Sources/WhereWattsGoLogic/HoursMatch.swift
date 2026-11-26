@@ -19,6 +19,33 @@ public struct HoursMatch: Decodable, Equatable, Sendable {
     public let matched: [HoursItem]
     public let pick: [HoursItem]
     public let refused: [HoursItem]
+
+    public init(matched: [HoursItem], pick: [HoursItem], refused: [HoursItem]) {
+        self.matched = matched
+        self.pick = pick
+        self.refused = refused
+    }
+}
+
+public func uniqueHours(_ items: [HoursItem], names: [String])
+    -> (items: [HoursItem], conflicts: Set<String>, refused: [HoursItem]) {
+    let groups = Dictionary(grouping: items) { $0.thingName.lowercased() }
+    let known = Set(names.map { Array($0.utf8) })
+    var seen = Set<String>()
+    var unique: [HoursItem] = []
+    var conflicts = Set<String>()
+    var refused: [HoursItem] = []
+    for item in items {
+        let key = item.thingName.lowercased()
+        guard seen.insert(key).inserted, let group = groups[key] else { continue }
+        if group.contains(where: { $0.hoursPerDay != item.hoursPerDay }) {
+            conflicts.insert(key)
+            refused.append(contentsOf: group)
+        } else {
+            unique.append(group.first { known.contains(Array($0.thingName.utf8)) } ?? item)
+        }
+    }
+    return (unique, conflicts, refused)
 }
 
 public func matchHours(_ items: [HoursItem], names: [String]) -> HoursMatch {
@@ -152,7 +179,7 @@ public func nightGuesses(line: String, names: [String], items: [HoursItem]) -> [
 }
 
 /// The listed things the line names that got no hours, so the screen can ask for them.
-public func unreadThings(line: String, names: [String], items: [HoursItem]) -> [String] {
+public func unreadThings(line: String, names: [String], items: [HoursItem], conflicts: Set<String> = []) -> [String] {
     let listed = Set(names.map { $0.lowercased() })
     let read = items.map { $0.thingName.lowercased() }
     var unread = Set<String>()
@@ -161,7 +188,7 @@ public func unreadThings(line: String, names: [String], items: [HoursItem]) -> [
         rest = called(name).blanked(rest)
         // Read under its own name, or under a longer typed name that is none of the things ("ceiling fan").
         let wasRead = read.contains { typed in typed == name.lowercased() || !listed.contains(typed) && called(name).found(in: typed) }
-        if !wasRead { unread.insert(name) }
+        if conflicts.contains(name.lowercased()) || !wasRead { unread.insert(name) }
     }
     var seen = Set<String>()
     return names.filter { seen.insert($0).inserted && unread.contains($0) }

@@ -18,6 +18,7 @@ struct WattsMeter: View {
   @State private var confirmedValue: Reading?
 
   var body: some View {
+    let notice = app.wattsReadNotice(.meter)
     let readings = app.wattsReadings
     let table = app.wattsRules.domain.flatMap { try? formatReadingsTable(readings.map(\.reading), strings: $0.strings) }
     let lines = table?.split(separator: "\n").map(String.init) ?? []
@@ -31,10 +32,13 @@ struct WattsMeter: View {
           WattsAction(key: "meter_type", id: "S10.type", style: .main) { start() }
         }
       }
+      if !editing, let notice {
+        WattsReadModelCard(notice: notice, id: "S10", held: busy) { start() }
+      }
       if pickPhoto { WattsPhotoControls { data in takePhoto(data) } }
       if editing { fields }
       if busy { ReadingMark(word: app.wattsCredentialWait(for: .meter) ?? S.t("common.reading")) }
-      if let warning { WattsMessage(key: warning, warning: true) }
+      if let warning, warning != "photo_error" || notice == nil { WattsMessage(key: warning, warning: true) }
       if let side { SourceChip(side: side) }
       if editing { actions }
       ForEach(Array(zip(readings, lines)), id: \.0.id) { reading, line in
@@ -113,6 +117,7 @@ struct WattsMeter: View {
 
   /// The send sheet shows the photo and waits for the image tick. Not now leaves the field to type.
   private func takePhoto(_ bytes: Data) {
+    guard app.wattsReadNotice(.meter) == nil else { return }
     start()
     photo = bytes
     Task { await readMeterPhoto(bytes) }
@@ -122,20 +127,26 @@ struct WattsMeter: View {
     busy = true
     defer { busy = false }
     let startingInput = input
-    let result = await app.readWattsPhoto(WattsMeterPhotoAnswer.self, purpose: .meter, bytes: bytes)
+    let result = await app.readWattsPhoto(MeterPhotoAnswer.self, purpose: .meter, bytes: bytes)
     guard photo == bytes, input == startingInput else { return }
     guard let answer = try? result.get() else {
       if case let .failure(error) = result, error.detail == WattsAsk.notNow { warning = nil } else { warning = "photo_error" }
       photo = nil
       return
     }
-    let checked = checkMeter(digits: answer.value.digits, at: date, last: app.wattsReadings.first?.reading)
+    guard let rules = app.wattsRules.meterPhoto else {
+      warning = "check_reading"
+      photo = nil
+      return
+    }
+    let checked = checkMeter(answer.value, at: date, last: app.wattsReadings.first?.reading,
+                             rules: rules, onDevice: answer.onDevice)
     guard checked.ok else {
       warning = checked.reason == .lower ? "meter_lower" : "check_reading"
       photo = nil
       return
     }
-    input = answer.value.digits
+    input = answer.value.wholeDigits
     warning = checked.flag == nil ? "verify_photo" : "check_reading"
     side = answer.chip
   }

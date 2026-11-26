@@ -12,10 +12,10 @@ struct PhoneReadingTests {
     return await app.readWattsLabel(line)?.value.facts.watts?.value
   }
 
-  @Test func onlyAPlainNumberInQuotesIsRead() async {
+  @Test func onlyANumberWithItsOwnUnitIsRead() async {
     #expect(await watts(#""1,350.5""#, line: "Heater 1,350.5 W") == 1350.5)
-    #expect(await watts(#""12,50""#, line: "Lamp 12,50 W") == nil)
-    #expect(await watts(#""1500 W""#, line: "Kettle 1500 W") == nil)
+    #expect(await watts(#""12,50""#, line: "Lamp 12,50 W") == 12.5)
+    #expect(await watts(#""1500 W""#, line: "Kettle 1500 W") == 1500)
     #expect(await watts(#""900""#, line: "Kettle 1500 W") == nil)
     #expect(await watts(#""1,350.5""#, line: "Heater 1,350.5 W", source: .inCloud) == nil)
   }

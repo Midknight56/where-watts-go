@@ -21,6 +21,10 @@ nonisolated struct WattsRules {
 
   let shared: URL
   var domain: DomainData? { try? DomainData(shared: shared) }
+  var meterPhoto: MeterPhotoRules? {
+    read(MeterPhotoRules.self, at: shared.appending(path: "rules/meter-photo.json"))
+  }
+
   var writingWords: WritingWords? {
     read(WritingWords.self, at: shared.appending(path: "rules/writing-words.json"))
   }

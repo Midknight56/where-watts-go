@@ -12,10 +12,14 @@ struct ParityCountTests {
     /// personal_scan.json: the kit's send scan, replayed by WhereWattsGoTests/PersonalScanTests (all 41 cases).
     private static let replayedByTheApp = ["logic/personal_scan.json"]
 
+    private static let phoneMeterReplays = ["meter-phone-recount.json", "meter-serial-sweep.json"]
+    // This fixture exercises device answer repair, which has a separate port.
+    private static let deviceAnswerRepairFixtures = ["device-answer-sweep.json"]
+
     @Test func everyFixtureFileHasAReplay() throws {
         let root = try sharedURL().appending(path: "fixtures")
         let files = try fixturePaths(under: root)
-        #expect((Self.coverage.map(\.path) + Self.replayedByTheApp).sorted() == files)
+        #expect((Self.coverage.map(\.path) + Self.replayedByTheApp + Self.phoneMeterReplays + Self.deviceAnswerRepairFixtures).sorted() == files)
     }
 
     @Test func discoversUnreplayedFilesRegardlessOfFolderOrShape() throws {
