@@ -280,6 +280,28 @@ class DevicePromptTest {
         assertEquals(listOf("Fridge"), (answer["unread"] as JsonArray).map { it.jsonPrimitive.content })
     }
 
+    /** On the web (25 Nov 2026) the model quoted "A/C rated input" for 1350: asked once more, as on web. */
+    private val quotedWithout = """{"watts":{"value":1350,"quote":"A/C rated input"},"volts":null,"amps":null,"kwh_per_year":null}"""
+
+    private fun watts(answer: JsonObject?) =
+        ((answer?.get("facts") as? JsonObject)?.get("watts") as? JsonObject)?.get("value")?.jsonPrimitive?.content
+
+    @Test fun aQuoteWithoutItsNumberIsAskedForOnceMore() = runTest {
+        val good = """{"watts":{"value":1350,"quote":"A/C rated input 1,350 W"},"volts":null,"amps":null,"kwh_per_year":null}"""
+        val w = world(FakeAnswer(F2_LABEL, match = "broke this rule", side = "ON_DEVICE", text = good),
+            FakeAnswer(F2_LABEL, side = "ON_DEVICE", text = quotedWithout))
+        assertEquals("1350", watts(w.core.readLabel("A/C rated input 1,350 W").answer))
+        assertEquals(2, w.engine.calls.count { it.spec.feature == F2_LABEL })
+    }
+
+    @Test fun twiceWithoutTheNumberStaysRefused() = runTest {
+        val w = world(FakeAnswer(F2_LABEL, side = "ON_DEVICE", text = quotedWithout))
+        val answer = w.core.readLabel("A/C rated input 1,350 W").answer
+        assertNull(watts(answer))
+        assertEquals(listOf("watts"), (answer?.get("refused") as? JsonArray).orEmpty().map { it.jsonPrimitive.content })
+        assertEquals(2, w.engine.calls.count { it.spec.feature == F2_LABEL })
+    }
+
     /** A field an example leaves empty, or shows as a bare value, teaches the phone's model a wrong shape for it. */
     @Test fun everyPhoneExampleShowsEveryFieldItsShapeHolds() = runTest {
         val faults = mutableListOf<String>()

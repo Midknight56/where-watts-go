@@ -86,9 +86,10 @@ internal fun wattsPrompt(feature: String, inputs: Map<String, String> = emptyMap
     return KitPrompt(prompt.trim(), image, bytes)
 }
 
-private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt): WattsAnswer {
+private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt, rule: String? = null): WattsAnswer {
     val example = deviceExamples.getValue(feature)
-    val devicePrompt = example.prompt(wattsTemplate(feature), prompt)
+    val asked = example.prompt(wattsTemplate(feature), prompt)
+    val devicePrompt = if (rule == null) asked else KitPrompt(rule + "\n\n" + asked.text, asked.image, asked.imageBytes, asked.pdf)
     return decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), example.answer)
 }
 
@@ -180,10 +181,19 @@ suspend fun Core.readLabelPhoto(image: Bitmap, bytes: ByteArray): WattsAnswer =
     preferDevice(F1_LABEL_TEXT, wattsPrompt(F1_LABEL_TEXT, image = image, bytes = bytes.size), S("label_photo"))
         .let { it.copy(answer = it.answer?.plainAt("text")) }
 
-suspend fun Core.readLabel(text: String): WattsAnswer =
-    preferDevice(F2_LABEL, wattsPrompt(F2_LABEL, mapOf("text" to text))).let {
-        it.copy(answer = it.answer?.let { answer -> checkLabel(text, answer) })
-    }
+/** The line a second try carries: what the first answer broke (web readLabel). */
+private const val QUOTE_RULE = "Your last answer broke this rule: each quote is the exact words from the label that hold its number."
+
+suspend fun Core.readLabel(text: String): WattsAnswer {
+    val prompt = wattsPrompt(F2_LABEL, mapOf("text" to text))
+    fun WattsAnswer.checked() = copy(answer = answer?.let { checkLabel(text, it) })
+    val first = preferDevice(F2_LABEL, prompt).checked()
+    if ((first.answer?.get("refused") as? JsonArray).isNullOrEmpty()) return first
+    // A value whose quote lacks its number is asked for once more, on the side that answered.
+    val again = if (first.side == Side.DEVICE) readWattsOnDevice(F2_LABEL, prompt, QUOTE_RULE)
+        else readWattsInCloud(F2_LABEL, KitPrompt(QUOTE_RULE + "\n\n" + prompt.text))
+    return again.checked().takeIf { it.answer != null } ?: first
+}
 
 suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = preferDevice(
     F3_HOURS, wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString())),
