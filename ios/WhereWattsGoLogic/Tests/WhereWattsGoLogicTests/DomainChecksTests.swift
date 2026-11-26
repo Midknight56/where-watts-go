@@ -93,6 +93,21 @@ struct DomainChecksTests {
         #expect("\(share) \(strings.estimateNotice)".components(separatedBy: "estimate").count - 1 == 1)
     }
 
+    @Test(arguments: [
+        ("", "save 1.49 kWh and "),
+        (" kWh", "save 1.49 kWh and "),
+        ("kWh", "save 1.49kWh and "),
+        (" kilowatt hours", "save 1.49 kilowatt hours and "),
+    ])
+    func aCutLineNamesTheEnergyUnit(_ unit: String, _ expected: String) throws {
+        let saving = Savings(kwh: 1.49, cost: BillCost(totalCents: 55, kwh: 1.49, shareKwh: 1.49), hours: 7, hoursNow: 8)
+        let cut = CutText(thingName: "Fridge", text: "At {{HOURS}} hours not {{HOURS_NOW}}, save {{SAVE_KWH}}\(unit) and {{SAVE_MONEY}}.")
+        let result = fillCut(cut, names: ["Fridge"], saving: saving, currency: "USD")
+        let text = try #require(result.text)
+        #expect(text.contains(expected))
+        #expect(text.matches(of: /kWh|kilowatt/).count == 1)
+    }
+
     @Test("requires fresh permission to build either photo body")
     func photoConsent() {
         #expect(cloudLabelPhotoBody(image: "SAMPLE LABEL IMAGE", consent: false) == nil)

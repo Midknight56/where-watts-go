@@ -74,7 +74,7 @@
       "cuts": [
         {
           "thing_name": "Jade kiln",
-          "text": "Run the jade kiln for {{HOURS}} hours instead of {{HOURS_NOW}} each day to save {{SAVE_KWH}} and {{SAVE_MONEY}}."
+          "text": "Run the jade kiln for {{HOURS}} hours instead of {{HOURS_NOW}} each day to save {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."
         }
       ]
     }

@@ -3,6 +3,9 @@ import Foundation
 private let cutSlots = ["SAVE_MONEY", "SAVE_KWH", "HOURS", "HOURS_NOW"]
 private let noteSlots = ["NAME", "ACCOUNT", "READINGS_TABLE", "BILL_DATE"]
 private let slotPattern = try! NSRegularExpression(pattern: #"\{\{([A-Z][A-Z_]*)\}\}"#)
+private let bareEnergy = try! NSRegularExpression(
+    pattern: #"\{\{SAVE_KWH\}\}(?!\s*(?:kWh|kilowatt))"#, options: .caseInsensitive
+)
 
 public struct CutText: Decodable, Equatable, Sendable {
     public let thingName: String
@@ -127,7 +130,10 @@ public func fillCut(
     if let cost = saving.cost {
         values["SAVE_MONEY"] = formatWholeCost(cost, currency: currency, locale: locale)
     }
-    guard let filled = fillSlots([cut.text], required: cutSlots, values: values) else {
+    let text = bareEnergy.stringByReplacingMatches(
+        in: cut.text, range: NSRange(cut.text.startIndex..., in: cut.text), withTemplate: "{{SAVE_KWH}} kWh"
+    )
+    guard let filled = fillSlots([text], required: cutSlots, values: values) else {
         return FilledCut(ok: false, reason: .slots)
     }
     return FilledCut(ok: true, text: filled[0])
