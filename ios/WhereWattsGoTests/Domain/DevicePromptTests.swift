@@ -2,6 +2,7 @@ import Foundation
 import HybridKit
 import HybridKitTesting
 import Testing
+import WhereWattsGoLogic
 @testable import WhereWattsGo
 
 /// A device prompt that carries the raw answer schema makes a small on device model echo the schema back (Pixel probe
@@ -11,12 +12,19 @@ struct DevicePromptTests {
   static let bill = "From 2026-11-01\nTo 2026-11-30\nUse 320 kWh\nTotal $98.10"
   static let answer = #"{"period_start":{"value":"2026-11-01","quote":"From 2026-11-01"},"period_end":{"value":"2026-11-30","quote":"To 2026-11-30"},"kwh_billed":{"value":320,"quote":"Use 320 kWh"},"total_amount":{"value":98.1,"quote":"Total $98.10"},"fixed_charges":null,"reading_kind":null,"prev_reading":null,"curr_reading":null}"#
 
-  @Test func theCutExampleUsesTheCheckedSentence() throws {
+  @Test func theCutAndNoteExamplesPassTheSentenceChecks() throws {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
-    let prompt = try #require(fixture.makeApp().wattsPrompt(.cuts, vars: ["thing_names": "[]"], onDevice: true))
-    let example = try #require(prompt.components(separatedBy: "Example answer: ").dropFirst().first)
-    #expect(example.contains("Start with the Jade kiln."))
+    let app = fixture.makeApp()
+    let words = try #require(app.wattsRules.writingWords)
+    let cuts = try #require(app.deviceExample(.cuts))
+    let answer = try JSONDecoder().decode(WattsCutsAnswer.self, from: Data(cuts.example.utf8))
+    let tip = try #require(answer.cuts.first)
+    #expect(answer.cuts.count == 1)
+    #expect(checkCutTip(tip, names: ["Jade kiln"], words: words))
+    let note = try #require(app.deviceExample(.note))
+    let request = try JSONDecoder().decode(NoteText.self, from: Data(note.example.utf8))
+    #expect(checkNoteRequest(request.body, kind: .readingsDiffer, words: words))
   }
 
   @Test func theDevicePromptHasOneExampleAndNoSchema() async throws {

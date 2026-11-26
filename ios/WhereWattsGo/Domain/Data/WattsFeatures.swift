@@ -107,16 +107,22 @@ extension AppModel {
     return WattsModelAnswer(value: checkBill(text: text, answer: answer.value), side: answer.side)
   }
 
-  func wordWattsCuts(_ names: [String]) async -> WattsModelAnswer<WattsCutsAnswer>? {
+  func wordWattsCuts(_ names: [String]) async -> WattsModelAnswer<CutText>? {
+    guard !names.isEmpty, let words = wattsRules.writingWords else { return nil }
     let body = cloudCutsBody(thingNames: names)
     let result = await wattsAnswer(Self.wattsSpec(.cuts), WattsCutsAnswer.self,
                                    vars: ["thing_names": WattsJSON.text(body.thingNames) ?? "[]"])
-    return try? result.get()
+    guard let answer = try? result.get(), answer.value.cuts.count == 1,
+          let tip = answer.value.cuts.first, checkCutTip(tip, names: names, words: words) else { return nil }
+    return WattsModelAnswer(value: tip, side: answer.side)
   }
 
-  func wordWattsNote(_ kind: NoteCase) async -> WattsModelAnswer<NoteText>? {
-    let result = await wattsAnswer(Self.wattsSpec(.note), NoteText.self, vars: cloudNoteBody(kind: kind))
-    return try? result.get()
+  func wordWattsNote(_ kind: NoteCase, onDeviceTimeout: (() -> Void)? = nil) async -> WattsModelAnswer<String>? {
+    guard let words = wattsRules.writingWords else { return nil }
+    let result = await wattsAnswer(Self.wattsSpec(.note), NoteText.self, vars: cloudNoteBody(kind: kind),
+                                   onDeviceTimeout: onDeviceTimeout)
+    guard let answer = try? result.get(), checkNoteRequest(answer.value.body, kind: kind, words: words) else { return nil }
+    return WattsModelAnswer(value: answer.value.body, side: answer.side)
   }
 
   /// What the device model gets in place of the schema: one example input and its answer
@@ -146,13 +152,15 @@ extension AppModel {
 
   /// One feature's spec with no cloud models yet. Callers write `wattsSpec(.cuts)` so the wiring gate sees the feature.
   nonisolated static func wattsSpec(_ feature: WattsFeature) -> FeatureSpec {
-    FeatureSpec(id: feature.rawValue, mode: feature.mode, cloudModels: [],
+    FeatureSpec(id: feature.rawValue, mode: feature.mode,
+                allowedModes: feature.mode == .preferInCloud ? [.preferInCloud, .onlyOnDevice] : nil,
                 deviceAnswerTokens: 768, deviceAfterCloud: feature.mode != .preferInCloud)
   }
 
   func wattsAnswer<Value: Decodable & Sendable>(_ spec: FeatureSpec, _ type: Value.Type,
                                                 vars: [String: String] = [:], files: [FilePart] = [],
-                                                model: String? = nil, approved: Bool = false) async -> Result<WattsModelAnswer<Value>, HybridError> {
+                                                model: String? = nil, approved: Bool = false,
+                                                onDeviceTimeout: (() -> Void)? = nil) async -> Result<WattsModelAnswer<Value>, HybridError> {
     guard !accountSwitching, !deletingData, let feature = WattsFeature(rawValue: spec.id),
           let schema = guards[feature.schema], let prompt = wattsPrompt(feature, vars: vars) else {
       return .failure(HybridError(.badRequest))
@@ -172,20 +180,20 @@ extension AppModel {
       if !yes && !files.isEmpty { return .failure(HybridError(.forbidden, WattsAsk.notNow)) }
       if !yes { spec.cloudModels = [] }
     }
-    if case let .success(route) = ai.router.plan(spec) {
-      #if DEBUG
-      if ai.autoScript, let fake = ai.backend as? FakeBackend {
-        let answer = WattsDebug.answer(feature, vars: vars)
-        fake.push(.answer(answer, source: route.startsOnDevice ? .onDevice : .inCloud))
-      }
-      #endif
+    if feature.mode == .preferInCloud, !online || spec.cloudModels.isEmpty {
+      spec.mode = .onlyOnDevice
     }
+    let route = try? ai.router.plan(spec).get()
+    #if DEBUG
+    if let route, ai.autoScript, let fake = ai.backend as? FakeBackend {
+      let answer = WattsDebug.answer(feature, vars: vars)
+      fake.push(.answer(answer, source: route.startsOnDevice ? .onDevice : .inCloud))
+    }
+    #endif
 
     // The plan after the cloud step: a device start gets the example prompt, a cloud start keeps the schema.
-    var sent = prompt
-    if case let .success(route) = ai.router.plan(spec), route.startsOnDevice, files.isEmpty {
-      sent = wattsPrompt(feature, vars: vars, onDevice: true) ?? prompt
-    }
+    let onDevice = spec.mode == .onlyOnDevice || route?.startsOnDevice == true
+    let sent = onDevice && files.isEmpty ? wattsPrompt(feature, vars: vars, onDevice: true) ?? prompt : prompt
     let decode: @Sendable (String, AnswerSource) -> Value? = { text, source in
       WattsAnswerDecoder.decode(type, text: text, feature: feature.rawValue, onDevice: source == .onDevice,
                                 validate: { schema.isValid(json: $0) })
@@ -211,6 +219,7 @@ extension AppModel {
       let side: WattsThing.Side = !answer.sourceReported ? .none : (answer.source == .onDevice ? .device : .cloud)
       return .success(WattsModelAnswer(value: value, side: side))
     case let .failed(kind, details):
+      if onDevice, kind == .timeout { onDeviceTimeout?() }
       return .failure(HybridError(kind, details))
     }
   }

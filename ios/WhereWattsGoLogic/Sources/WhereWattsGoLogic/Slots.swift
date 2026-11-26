@@ -6,6 +6,15 @@ private let slotPattern = try! NSRegularExpression(pattern: #"\{\{([A-Z][A-Z_]*)
 private let bareEnergy = try! NSRegularExpression(
     pattern: #"\{\{SAVE_KWH\}\}(?!\s*(?:kWh|kilowatt))"#, options: .caseInsensitive
 )
+private let cutNameWord = try! NSRegularExpression(pattern: #"[\p{L}\p{M}\p{N}]+"#)
+private let cutNameForm = try! NSRegularExpression(pattern: #"\A[\p{L}\p{M}]+(?:[ /'’\-][\p{L}\p{M}]+)*\z"#)
+private let noteRequestForm = try! NSRegularExpression(pattern: #"\ACould you please [a-z ?.]*[?.]\z"#)
+
+public struct WritingWords: Decodable, Sendable {
+    fileprivate let cut: [String]
+    fileprivate let note: Set<String>
+    fileprivate let numbers: Set<String>
+}
 
 public struct CutText: Decodable, Equatable, Sendable {
     public let thingName: String
@@ -35,6 +44,40 @@ public struct NoteText: Decodable, Equatable, Sendable {
 public enum NoteCase: String, Sendable {
     case estimated
     case readingsDiffer = "readings_differ"
+}
+
+public func checkCutTip(_ cut: CutText, names: [String], words: WritingWords) -> Bool {
+    guard let first = names.first, cut.thingName.utf8.elementsEqual(first.utf8) else { return false }
+    let start = words.cut.joined(separator: " ")
+    let expected = "\(start.prefix(1).uppercased())\(start.dropFirst()) \(first)."
+    guard cut.text.utf8.elementsEqual(expected.utf8),
+          cutNameForm.firstMatch(in: first, range: NSRange(first.startIndex..., in: first)) != nil,
+          cut.text.utf8.split(separator: UInt8(ascii: " "), omittingEmptySubsequences: false).count <= 12 else {
+        return false
+    }
+
+    let firstWords = cutNameWords(first)
+    guard words.numbers.isDisjoint(with: firstWords) else { return false }
+    let mentioned = " the \(firstWords.joined(separator: " ")) "
+    return names.dropFirst().allSatisfy { name in
+        let other = " \(cutNameWords(name).joined(separator: " ")) "
+        return mentioned.range(of: other, options: .literal) == nil
+    }
+}
+
+private func cutNameWords(_ name: String) -> [String] {
+    let lower = name.lowercased()
+    let source = lower as NSString
+    return cutNameWord.matches(in: lower, range: NSRange(location: 0, length: source.length)).map {
+        source.substring(with: $0.range)
+    }
+}
+
+public func checkNoteRequest(_ body: String, kind: NoteCase, words: WritingWords) -> Bool {
+    guard noteRequestForm.firstMatch(in: body, range: NSRange(body.startIndex..., in: body)) != nil else { return false }
+    let request = body.dropLast().lowercased().split(separator: " ", omittingEmptySubsequences: false).map(String.init)
+    let topic = kind == .estimated ? ["estimate", "estimated"] : ["reading", "readings"]
+    return request.count <= 25 && words.note.isSuperset(of: request) && topic.contains(where: request.contains)
 }
 
 public enum TextRefusal: String, Decodable, Sendable {
@@ -152,23 +195,22 @@ public func builtinCut(thingName: String, strings: DomainStrings) -> CutText {
     CutText(thingName: thingName, text: strings.cutBuiltin)
 }
 
-public func builtinNote(_ kind: NoteCase, strings: DomainStrings) -> NoteText {
-    let body = kind == .estimated ? strings.noteBodyEstimated : strings.noteBodyReadingsDiffer
+public func builtinNote(_ kind: NoteCase, request: String? = nil, strings: DomainStrings) -> NoteText {
+    let body = request.map { strings.noteBodyRequest.replacingOccurrences(of: "{{REQUEST}}", with: $0) }
+        ?? (kind == .estimated ? strings.noteBodyEstimated : strings.noteBodyReadingsDiffer)
     return NoteText(subject: strings.noteSubject, body: body)
 }
 
 public struct CloudCutsBody: Encodable, Sendable {
     public let thingNames: [String]
-    public let slots: [String]
 
     enum CodingKeys: String, CodingKey {
         case thingNames = "thing_names"
-        case slots
     }
 }
 
 public func cloudCutsBody(thingNames: [String]) -> CloudCutsBody {
-    CloudCutsBody(thingNames: thingNames, slots: cutSlots.map { "{{\($0)}}" })
+    CloudCutsBody(thingNames: thingNames)
 }
 
 public func cloudNoteBody(kind: NoteCase) -> [String: String] {

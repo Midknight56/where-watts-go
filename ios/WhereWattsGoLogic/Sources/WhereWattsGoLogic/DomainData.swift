@@ -18,6 +18,7 @@ public struct DomainStrings: Decodable, Sendable {
     public let estimateNotice: String
     public let cutBuiltin: String
     public let noteSubject: String
+    public let noteBodyRequest: String
     public let noteBodyEstimated: String
     public let noteBodyReadingsDiffer: String
 }

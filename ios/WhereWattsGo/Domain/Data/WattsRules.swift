@@ -21,6 +21,9 @@ nonisolated struct WattsRules {
 
   let shared: URL
   var domain: DomainData? { try? DomainData(shared: shared) }
+  var writingWords: WritingWords? {
+    read(WritingWords.self, at: shared.appending(path: "rules/writing-words.json"))
+  }
 
   func typical(at url: URL? = nil) -> Typical? {
     try? Typical(contentsOf: url ?? shared.appending(path: "rules/typical.json"))

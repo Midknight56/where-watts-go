@@ -8,7 +8,11 @@ struct WattsNote: View {
   @Environment(WattsNavigation.self) private var nav
   @State private var name = ""
   @State private var account = ""
-  @State private var model: WattsModelAnswer<NoteText>?
+  @State private var draft: (kind: NoteCase, answer: WattsModelAnswer<String>)?
+  @State private var manual = false
+  @State private var typedSubject: String?
+  @State private var typedBody: String?
+  @State private var deviceTimedOut = false
   @State private var busy = false
   @State private var copied = false
   @State private var loaded = false
@@ -22,24 +26,44 @@ struct WattsNote: View {
         Task { await write() }
       }
       if busy { ReadingMark(word: app.wattsCredentialWait(for: .note) ?? S.t("writing")) }
-      if let draft = filled, let subject = draft.note.subject, let body = draft.note.body {
+      if deviceTimedOut { WattsMessage(key: "device_read_timeout") }
+      let model = draft?.kind == kind ? draft?.answer : nil
+      let strings = app.wattsRules.domain?.strings
+      let note = strings.flatMap { filled(request: model?.value, strings: $0) }
+      let subjectField = Binding(
+        get: { typedSubject ?? note?.subject ?? strings?.noteSubject ?? "" },
+        set: { typedSubject = $0; copied = false }
+      )
+      let bodyField = Binding(
+        get: { typedBody ?? note?.body ?? "" },
+        set: { typedBody = $0; copied = false }
+      )
+      let subject = manual ? subjectField.wrappedValue : note?.subject ?? ""
+      let body = manual ? bodyField.wrappedValue : note?.body ?? ""
+      if manual {
+        WattsField(key: "note_subject_label", id: "S12.subject", text: subjectField)
+        WattsEditor(key: "note_body_label", id: "S12.body", text: bodyField)
+      } else if note?.ok == true {
         WattsCard {
-          Text(plainAnswer(subject)).font(T.title)
-          if !busy, draft.usedDraft, let side = model?.chip { SourceChip(side: side) }
-          Text(plainAnswer(body)).font(T.body).textSelection(.enabled)
-        }
-        WattsButtonRow {
-          WattsAction(key: copied ? "note_copied" : "copy", id: "S12.copy") {
-            UIPasteboard.general.string = "\(plainAnswer(subject))\n\n\(plainAnswer(body))"
-            copied = true
-          }
-          ShareLink(item: "\(plainAnswer(subject))\n\n\(plainAnswer(body))") { Text(S.t("share")) }
-            .buttonStyle(.sandbagSecond).accessibilityIdentifier("S12.share")
+          Text(subject).font(T.title)
+          if let model { SourceChip(side: model.chip) }
+          Text(body).font(T.body).textSelection(.enabled)
         }
       } else {
         WattsMessage(key: "note_fill_missing")
-        WattsButtonRow {
-          WattsAction(key: "copy", id: "S12.copy", held: true) {}
+      }
+      let canExport = !busy && !subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        && !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      let text = "\(subject)\n\n\(body)"
+      WattsButtonRow {
+        WattsAction(key: copied ? "note_copied" : "copy", id: "S12.copy", held: !canExport) {
+          UIPasteboard.general.string = text
+          copied = true
+        }
+        if canExport {
+          ShareLink(item: text) { Text(S.t("share")) }
+            .buttonStyle(.sandbagSecond).accessibilityIdentifier("S12.share")
+        } else {
           WattsAction(key: "share", id: "S12.share", held: true) {}
         }
       }
@@ -63,13 +87,12 @@ struct WattsNote: View {
     return result.differs ? .readingsDiffer : .estimated
   }
 
-  private var filled: (note: FilledNote, usedDraft: Bool)? {
+  private func filled(request: String?, strings: DomainStrings) -> FilledNote? {
     let periodEnd = bill.bill.use.periodEnd
     let readings = app.wattsReadings.reversed().map(\.reading)
-    guard let strings = app.wattsRules.domain?.strings,
-          let billDate = try? formatBillDate(periodEnd: periodEnd),
+    guard let billDate = try? formatBillDate(periodEnd: periodEnd),
           let table = try? formatReadingsTable(readings, billDate: periodEnd, strings: strings) else { return nil }
-    return WattsWording.note(model?.value, kind: kind, values: [
+    return WattsWording.note(request, kind: kind, values: [
       "NAME": name.trimmingCharacters(in: .whitespacesAndNewlines),
       "ACCOUNT": account.trimmingCharacters(in: .whitespacesAndNewlines),
       "BILL_DATE": billDate,
@@ -80,6 +103,18 @@ struct WattsNote: View {
   private func write() async {
     busy = true
     defer { busy = false }
-    model = await app.wordWattsNote(kind)
+    draft = nil
+    deviceTimedOut = false
+    let requestedKind = kind
+    if let answer = await app.wordWattsNote(requestedKind, onDeviceTimeout: {
+      deviceTimedOut = true
+      manual = true
+    }), kind == requestedKind {
+      draft = (requestedKind, answer)
+      manual = false
+      typedSubject = nil
+      typedBody = nil
+    }
+    copied = false
   }
 }

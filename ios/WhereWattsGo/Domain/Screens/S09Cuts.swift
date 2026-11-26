@@ -12,7 +12,7 @@ struct WattsCuts: View {
 
   @Environment(AppModel.self) private var app
   @Environment(WattsNavigation.self) private var nav
-  @State private var model: WattsModelAnswer<WattsCutsAnswer>?
+  @State private var model: WattsModelAnswer<CutText>?
   @State private var busy = false
   @State private var replacements: [String: String] = [:]
   @State private var swap = false
@@ -29,13 +29,16 @@ struct WattsCuts: View {
           Task { await write(choices) }
         }
         if busy { ReadingMark(word: app.wattsCredentialWait(for: .cuts) ?? S.t("writing")) }
+        if let model, let words = app.wattsRules.writingWords,
+           checkCutTip(model.value, names: thingNames(choices), words: words) {
+          Text(model.value.text).font(T.body)
+          SourceChip(side: model.chip)
+        }
         let filled = choices.map {
-          WattsWording.cut(model?.value.cuts ?? [], thing: $0.thing, saving: $0.saving,
-                           currency: app.wattsCurrency, strings: strings)
+          WattsWording.cut(thing: $0.thing, saving: $0.saving, currency: app.wattsCurrency, strings: strings)
         }
         ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
-          let result = filled[index]
-          cutCard(choice, words: result.line.text, side: result.usedDraft ? model?.chip : nil, index: index)
+          cutCard(choice, words: filled[index].text, index: index)
         }
         DisclosureGroup(S.t("cut_lower_watts"), isExpanded: $swap) {
           ForEach(app.wattsThings.filter { energyPerDay($0.use).watts != nil }) { thing in
@@ -45,9 +48,9 @@ struct WattsCuts: View {
                        keyboard: .decimalPad)
           }
         }
-        if filled.allSatisfy(\.line.ok) {
+        if filled.allSatisfy(\.ok) {
           let text = zip(choices, filled).compactMap { choice, result in
-            result.line.text.map { "\(choice.thing.name)\n\($0)" }
+            result.text.map { "\(choice.thing.name)\n\($0)" }
           }
           ShareLink(item: text.joined(separator: "\n\n")) { Text(S.t("export_cut")) }
             .buttonStyle(.sandbagSecond).accessibilityIdentifier("S09.export")
@@ -60,7 +63,7 @@ struct WattsCuts: View {
     }
   }
 
-  private func cutCard(_ choice: Option, words: String?, side: SourceChip.Side?, index: Int) -> some View {
+  private func cutCard(_ choice: Option, words: String?, index: Int) -> some View {
     WattsCard {
       HStack(spacing: T.space.cozy) {
         SymbolIcon(T.icon.cut).foregroundStyle(T.p.accentText)
@@ -68,9 +71,8 @@ struct WattsCuts: View {
           .background(Circle().fill(T.p.raised))
         Text(choice.thing.name).font(T.statement)
       }
-      if let side { SourceChip(side: side) }
       Text(S.t(choice.key)).font(T.label)
-      if let words { Text(plainAnswer(words)).font(T.body) }
+      if let words { Text(words).font(T.body) }
       if let cost = choice.saving.cost {
         let energy = S.t("energy_kwh", ["kwh": WattsFormat.number(choice.saving.kwh)])
         Text(S.t("saving", ["energy": energy, "money": formatWholeCost(cost, currency: app.wattsCurrency)]))
@@ -108,7 +110,12 @@ struct WattsCuts: View {
   private func write(_ choices: [Option]) async {
     busy = true
     defer { busy = false }
-    let names = choices.map(\.thing.name)
-    model = await app.wordWattsCuts(names)
+    model = nil
+    model = await app.wordWattsCuts(thingNames(choices))
+  }
+
+  private func thingNames(_ choices: [Option]) -> [String] {
+    var seen: Set<String> = []
+    return choices.filter { seen.insert($0.thing.id).inserted }.map(\.thing.name)
   }
 }

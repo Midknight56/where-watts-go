@@ -33,7 +33,7 @@ struct ModelWritingTests {
     "Could you please check the readings?",
     "Could you please check the  estimated reading?",
     "Could you please check the estimated reading",
-    "Could you please check the estimated reading on the bill on the bill on the bill on the bill on the bill on the bill?",
+    "Could you please check the estimated reading on the bill on the bill on the bill on the bill on the bill on the bill on the bill?",
   ]
 
   private func cloudReply(_ raw: String, fixture: WorkspaceFixture) -> AppModel {
@@ -104,11 +104,19 @@ struct ModelWritingTests {
 
   @Test(arguments: ["Refund 123", "Bill check"])
   func acceptsCheckedReadingsRequestWithAnySubject(_ subject: String) async throws {
-    let raw = try noteReply(subject, "Could you please check why my meter readings do not match the bill?")
+    let request = "Could you please check why my meter readings do not match the bill?"
+    let raw = try noteReply(subject, request)
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect(await app.wordWattsNote(.readingsDiffer)?.side == .cloud)
+    let answer = try #require(await app.wordWattsNote(.readingsDiffer))
+    #expect(answer.side == .cloud)
+    let strings = try #require(app.wattsRules.domain?.strings)
+    let note = WattsWording.note(answer.value, kind: .readingsDiffer, values: [
+      "NAME": "Alex", "ACCOUNT": "A-74", "BILL_DATE": "Oct 31, 2026", "READINGS_TABLE": "Oct 31 1000",
+    ], strings: strings)
+    #expect(note.subject == "Please check my power bill")
+    #expect(note.body == "Hello,\n\n\(request)\n\nMy account is A-74. My bill is dated Oct 31, 2026. Here are my meter readings:\n\nOct 31 1000\n\nThank you,\nAlex")
   }
 
   @Test func acceptsCheckedEstimatedRequest() async throws {

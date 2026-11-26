@@ -40,8 +40,9 @@ struct CutLineTests {
         ))
     }
 
-    @Test("sends the new slot to the cloud wording request")
-    func sendsHoursNowSlot() {
-        #expect(cloudCutsBody(thingNames: ["Fan"]).slots.contains("{{HOURS_NOW}}"))
+    @Test("keeps thing names in saving order")
+    func keepsSavingOrder() {
+        let names = ["Lamp", "Fan"]
+        #expect(cloudCutsBody(thingNames: names).thingNames == names)
     }
 }

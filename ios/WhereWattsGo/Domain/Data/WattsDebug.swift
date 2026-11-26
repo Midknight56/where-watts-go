@@ -50,6 +50,7 @@ enum WattsDebug {
     }
     // A slow model: a schedule stays waiting on the cloud while online.
     if state == "S13.waiting" { (app.ai.backend as? FakeBackend)?.push(.slow(.seconds(120), .fail(.timeout))) }
+    if state == "S12.manual" { (app.ai.backend as? FakeBackend)?.push(.fail(.timeout)) }
     if suffix == "lower" { app.saveWattsReading(WattsReading(at: "2026-11-21", value: 100)) }
     if suffix == "differs" || suffix == "ready" {
       app.saveWattsReading(WattsReading(at: "2026-10-31", value: suffix == "differs" ? 900 : 1000))
@@ -117,13 +118,13 @@ enum WattsDebug {
       } else { #"{"cards":[]}"# }
     case .cuts:
       if Launch.value("-watts") == "S09.chip" {
-        #"{"cuts":[{"thing_name":"A/C","text":"Try {{HOURS}} hours a day instead of {{HOURS_NOW}} to save {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."}]}"#
+        #"{"cuts":[{"thing_name":"A/C","text":"Start with the A/C."}]}"#
       } else {
         #"{"cuts":[{"thing_name":"A/C","text":"Save 900 dollars."}]}"#
       }
     case .note:
       if Launch.value("-watts") == "S12.ready.chip" {
-        #"{"subject":"Please review this bill","body":"Please check the bill dated {{BILL_DATE}} for {{NAME}}, account {{ACCOUNT}}, using these readings:\n{{READINGS_TABLE}}."}"#
+        #"{"subject":"Please review this bill","body":"Could you please check the estimated reading on my bill?"}"#
       } else {
         #"{"subject":"Question 4","body":"Please check the bill."}"#
       }

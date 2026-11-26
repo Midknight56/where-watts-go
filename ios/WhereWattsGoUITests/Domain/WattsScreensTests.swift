@@ -489,10 +489,15 @@ final class WattsScreensTests: WattsWalk {
   func testS12RefusedWriteKeepsTheTypedNote() {
     let app = launch("S12.manual", "-offline")
     press(app, "S12.write")
-    enter(app, "S12.body", " I have the original bill.")
-    let body = app.descendants(matching: .any).matching(identifier: "S12.body").firstMatch
-    let typed = body.value as? String
-    XCTAssertTrue(typed?.contains("I have the original bill.") == true)
+    let body = app.textViews["S12.body"]
+    XCTAssertTrue(body.waitForExistence(timeout: 4))
+    reveal(app, body)
+    body.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4))
+    let typed = "I have the original bill."
+    body.typeText(typed)
+    XCTAssertEqual(body.value as? String, typed)
+    reveal(app, app.buttons["S12.write"])
     press(app, "S12.write")
     XCTAssertEqual(body.value as? String, typed)
     XCTAssertTrue(app.buttons["S12.copy"].isEnabled)

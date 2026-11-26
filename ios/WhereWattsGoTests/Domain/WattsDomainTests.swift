@@ -233,28 +233,21 @@ struct NoteSlotsTests {
     #expect(filled.body?.contains("A-74") == true)
   }
 
-  @Test func theScreenUsesBuiltInWordsForDigitsAndBlocksUnfilledSlots() throws {
+  @Test func theScreensFillAppWordingAndBlockUnfilledSlots() throws {
     let strings = try DomainData(shared: Rig.sharedURL).strings
     let fan = WattsThing(name: "Fan", watts: 60, hoursPerDay: 5)
     let cost = BillCost(totalCents: 15000, kwh: 400, shareKwh: 12)
     let saving = Savings(kwh: 12, cost: cost, hours: 4, hoursNow: fan.hoursPerDay)
-    let bad = CutText(thingName: "Fan", text: "Save 900 dollars.")
-    let missing = CutText(thingName: "Fan", text: "Save {{SAVE_MONEY}}.")
-    let cut = WattsWording.cut([bad], thing: fan, saving: saving, currency: "USD", strings: strings)
-    #expect(cut.line.text == "Run it 4 hours a day instead of 5 to save about 12 kWh and $5 a month.")
-    #expect(!cut.usedDraft)
-    let unfilledCut = WattsWording.cut([missing], thing: fan, saving: saving, currency: "USD", strings: strings)
-    #expect(!unfilledCut.line.ok)
-    #expect(!unfilledCut.usedDraft)
+    let cut = WattsWording.cut(thing: fan, saving: saving, currency: "USD", strings: strings)
+    #expect(cut.text == "Run it 4 hours a day instead of 5 to save about 12 kWh and $5 a month.")
+    let noCost = Savings(kwh: 12, cost: nil, hours: 4, hoursNow: fan.hoursPerDay)
+    #expect(!WattsWording.cut(thing: fan, saving: noCost, currency: "USD", strings: strings).ok)
     let values = ["NAME": "Tavi Example", "ACCOUNT": "A-74", "BILL_DATE": "2026-10-31", "READINGS_TABLE": "2026-10-31 1000"]
-    let note = WattsWording.note(NoteText(subject: "Note 9", body: ""), kind: .estimated, values: values, strings: strings)
-    #expect(note.note.subject == "Please check my power bill")
-    #expect(!note.usedDraft)
-    #expect(!WattsWording.note(nil, kind: .estimated, values: [:], strings: strings).note.ok)
-    let incomplete = NoteText(subject: "Please read", body: "Readings follow. {{READINGS_TABLE}}")
-    let unfilledNote = WattsWording.note(incomplete, kind: .estimated, values: values, strings: strings)
-    #expect(!unfilledNote.note.ok)
-    #expect(!unfilledNote.usedDraft)
+    let note = WattsWording.note(nil, kind: .estimated, values: values, strings: strings)
+    #expect(note == fillNote(builtinNote(.estimated, strings: strings), values: values))
+    #expect(!WattsWording.note(nil, kind: .estimated, values: [:], strings: strings).ok)
+    #expect(!WattsWording.note("Could you please check the estimate?", kind: .estimated,
+                               values: ["NAME": "Tavi Example"], strings: strings).ok)
   }
 }
 

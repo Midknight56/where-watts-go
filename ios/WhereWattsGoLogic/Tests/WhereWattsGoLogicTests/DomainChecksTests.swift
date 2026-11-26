@@ -148,7 +148,7 @@ struct DomainChecksTests {
             allowed = #"{"schedule":"Fixed charge $9."}"#
         case .cutWording:
             body = try sortedJSON(cloudCutsBody(thingNames: ["Fan"]))
-            allowed = #"{"slots":["{{SAVE_MONEY}}","{{SAVE_KWH}}","{{HOURS}}","{{HOURS_NOW}}"],"thing_names":["Fan"]}"#
+            allowed = #"{"thing_names":["Fan"]}"#
         case .noteWording:
             body = try sortedJSON(cloudNoteBody(kind: .estimated))
             allowed = #"{"kind":"estimated"}"#
