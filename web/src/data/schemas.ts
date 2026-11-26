@@ -5,6 +5,8 @@ import collections from '@shared/tables/collections.domain.json';
 import deviceOnly from '@shared/tables/device_only.json';
 import changeSchema from '@shared/schemas/local/change.schema.json';
 import type { OwnerStore } from './ownerStore';
+import { billDatePath, billDateValue } from '../ai/deviceAnswerReaders';
+import { plainText } from '../ai/modelWords';
 
 const schemaFiles = import.meta.glob('../../../shared/schemas/**/*.json', { eager: true, import: 'default' }) as Record<string, JsonSchema>;
 
@@ -17,7 +19,21 @@ export function schemas(appFiles: Record<string, JsonSchema> = {}): Record<strin
   return files;
 }
 
-export const schemaGuard = createSchemaGuard(schemas());
+const baseGuard = createSchemaGuard(schemas());
+export const schemaGuard: typeof baseGuard = {
+  ...baseGuard,
+  salvageDeviceAnswer(id, value, read) {
+    if (id !== 'ai/f4_bill.schema.json' || !read) return baseGuard.salvageDeviceAnswer(id, value, read);
+    const bill = value as Record<string, { quote?: unknown } | null> | null;
+    return baseGuard.salvageDeviceAnswer(id, value, (path, text) => {
+      const parsed = read(path, text);
+      if (parsed !== undefined || !billDatePath(path)) return parsed;
+      // Photos have no pasted source. Use the date's own quote, which still has to pass the bill check.
+      const quote = bill?.[path.split('/')[1]!]?.quote;
+      if (typeof quote === 'string') return billDateValue(text, plainText(quote));
+    });
+  },
+};
 
 export function isWorkspaceRecord(value: unknown): boolean {
   return schemaGuard.check('workspace.schema.json', value).ok;

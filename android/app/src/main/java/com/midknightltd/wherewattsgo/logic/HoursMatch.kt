@@ -44,6 +44,7 @@ fun matchHours(items: JsonArray, names: List<String>): JsonObject {
 
 // Words that say a thing never stops.
 private val allDayWords = Regex("""\b(?:all day(?: long)?|all the time|always on|always plugged in|a?round the clock|day and night|non[- ]?stop)\b|\b24\s*/\s*7(?![\d/])""", RegexOption.IGNORE_CASE)
+internal fun isAllDayWords(words: String) = allDayWords.matches(words.trim())
 // Words that say a thing runs through the night. They name no number of hours, so the person says.
 private val allNightWords = Regex("""\b(?:all night(?: long)?|over ?night|through the night)\b""", RegexOption.IGNORE_CASE)
 // The all day words about some days or some times only, or turned round, say nothing about every day.

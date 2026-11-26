@@ -79,14 +79,15 @@ private fun BillEditor(core: Core, nav: NavState) {
                 val answer = core.readBill(text, image?.bitmap, image?.jpeg?.size ?: 0)
                 val checked = answer.answer
                 val row = (checked?.get("bill") as? JsonObject)?.let(BillRecord::from)
-                // A refused read still fills the fields that passed; with none, the form is left as it was.
+                // Fill checked fields and clear refused fields. A call that gave no answer leaves the form alone.
+                val omissions = omittedFields(answer.leftOut, billFields).isNotEmpty()
                 val got = (checked?.get(if (row != null) "bill" else "partial") as? JsonObject)
-                    ?.takeIf { (it["quotes"] as? JsonObject)?.isEmpty() == false }
+                val hasFields = (got?.get("quotes") as? JsonObject)?.isNotEmpty() == true
                 photo = image
                 extracted = row
-                side = answer.side?.name?.lowercase().takeIf { got != null }
+                side = answer.side?.name?.lowercase().takeIf { hasFields }
                 form = true
-                if (got != null) {
+                if (got != null && (hasFields || omissions)) {
                     fun words(key: String) = (got[key] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
                     fun figure(key: String) = (got[key] as? JsonPrimitive)?.doubleOrNull?.let(::fieldNumber).orEmpty()
                     fun money(key: String) = (got[key] as? JsonPrimitive)?.longOrNull
@@ -100,13 +101,7 @@ private fun BillEditor(core: Core, nav: NavState) {
                     current = figure("curr_reading")
                     kind = words("reading_kind").ifEmpty { "unknown" }
                 }
-                noticeKey = when {
-                    checked?.word("reason") == "period" -> "bill_period_check"
-                    checked?.word("reason") == "reading_order" -> "bill_reading_order"
-                    got == null -> "no_model_bill"
-                    row == null -> "required_fields"
-                    else -> checked.word("flag")
-                }
+                noticeKey = billReadNotice(checked, hasFields, row != null, omissions)
             } finally { busy = false }
         }
     }

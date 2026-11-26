@@ -48,10 +48,10 @@ class PhoneBillTest {
         return (facts?.get("watts") as? JsonObject)?.get("value")?.jsonPrimitive?.content
     }
 
-    @Test fun onlyAPlainNumberInQuotesIsRead() = runTest {
+    @Test fun aQuotedNumberWithTheRightUnitIsRead() = runTest {
         assertEquals("1350.5", watts("\"1,350.5\"", "Heater 1,350.5 W"))
         assertNull(watts("\"12,50\"", "Lamp 12,50 W"))
-        assertNull(watts("\"1500 W\"", "Kettle 1500 W"))
+        assertEquals("1500", watts("\"1500 W\"", "Kettle 1500 W"))
         // A number the line does not hold is still refused.
         assertNull(watts("\"900\"", "Kettle 1500 W"))
     }

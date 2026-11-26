@@ -8,6 +8,13 @@ import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 import { ReadModelMissing } from '../ui/modelCard';
 
+export function HoursMissing({ name, readUnavailable }: { name: string; readUnavailable: boolean }) {
+  return <article class="stack card" data-unread>
+    <h2 class="pick-head">{name}</h2>
+    <p>{t(readUnavailable ? 'hours_typed_fallback' : 'hours_missing')}</p>
+  </article>;
+}
+
 export function Hours({ duty = false }: { duty?: boolean }) {
   const state = useWatts();
   const { snap, gate, online } = state;
@@ -88,10 +95,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
         })}
         {/* A thing the line names with no hours is shown and asked for, until its slider is moved. */}
         {unread.filter(name => !snap.things.some(row => row.name === name && changes[row.id] !== undefined)).map(name => (
-          <article key={name} class="stack card" data-unread>
-            <h2 class="pick-head">{name}</h2>
-            <p>{t(readUnavailable ? 'hours_typed_fallback' : 'hours_missing')}</p>
-          </article>
+          <HoursMissing key={name} name={name} readUnavailable={readUnavailable} />
         ))}
       </>}
       {!canRead && !duty && snap.things.length > 0 && readUnavailable &&

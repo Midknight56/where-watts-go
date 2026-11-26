@@ -36,6 +36,7 @@ export function billRead(result: Awaited<ReturnType<typeof readBill>>) {
   if (!result) return nothing;
   const got = result.ok ? result.bill : result.partial;
   if (!Object.keys(got.quotes).length) {
+    if (result.shapeOmissions.length) return { ...nothing, values: emptyBill, message: t('required_fields') };
     return result.ok || result.reason === 'fields' ? nothing : { ...nothing, message: billError(result.reason) };
   }
   const values = Object.fromEntries(Object.keys(emptyBill).map((key) => {

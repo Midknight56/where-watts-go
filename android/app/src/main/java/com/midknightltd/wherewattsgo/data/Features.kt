@@ -28,15 +28,9 @@ const val F8_NOTE = "f8_note"
 /** Optional shell extensions. Watts features are registered separately with this Core's config. */
 val AppFeatures: List<Feature> = emptyList()
 
-private val featureSchemas = mapOf(
-    F1_LABEL_TEXT to "ai/f1_label_text.schema.json",
-    F2_LABEL to "ai/f2_label.schema.json",
-    F3_HOURS to "ai/f3_hours.schema.json",
-    F4_BILL to "ai/f4_bill.schema.json",
-    F5_METER to "ai/f5_meter.schema.json",
-    F6_RATES to "ai/f6_rates.schema.json",
-    F7_CUTS to "ai/f7_cuts.schema.json",
-    F8_NOTE to "ai/f8_note.schema.json",
+private fun Feature.withDeviceRepair() = copy(
+    deviceSalvage = id in deviceSalvageFeatures,
+    deviceRetype = { path, text, prompt -> readDeviceValue(id, path, text, prompt.text) },
 )
 
 internal fun Core.registerWattsFeatures() {
@@ -47,11 +41,11 @@ internal fun Core.registerWattsFeatures() {
     router.register(Feature(F1_LABEL_TEXT, Mode.PREFER_ON_DEVICE, models,
         deviceAnswerTokens = 200, answerSchema = answerSchema(F1_LABEL_TEXT)))
     router.register(Feature(F2_LABEL, Mode.PREFER_ON_DEVICE, models,
-        deviceAnswerTokens = 250, answerSchema = answerSchema(F2_LABEL)))
+        deviceAnswerTokens = 250, answerSchema = answerSchema(F2_LABEL)).withDeviceRepair())
     router.register(Feature(F3_HOURS, Mode.PREFER_ON_DEVICE, models,
-        deviceAnswerTokens = 400, answerSchema = answerSchema(F3_HOURS)))
+        deviceAnswerTokens = 400, answerSchema = answerSchema(F3_HOURS)).withDeviceRepair())
     router.register(Feature(F4_BILL, Mode.ONLY_ON_DEVICE, noCloud,
-        temperature = 0f, deviceAnswerTokens = 500, answerSchema = answerSchema(F4_BILL)))
+        temperature = 0f, deviceAnswerTokens = 500, answerSchema = answerSchema(F4_BILL)).withDeviceRepair())
     router.register(Feature(F5_METER, Mode.PREFER_ON_DEVICE, models,
         deviceAnswerTokens = 100, answerSchema = answerSchema(F5_METER)))
     router.register(Feature(F6_RATES, Mode.ONLY_IN_CLOUD, models, answerSchema = answerSchema(F6_RATES)))
@@ -76,13 +70,6 @@ private fun answerSchema(feature: String): String {
     return if ("\"\$ref\"" in text) runCatching { flatSchemaText(path) { Shared.text("schemas/$it") } }.getOrDefault(text) else text
 }
 
-data class WattsAnswer(
-    val answer: JsonObject? = null,
-    val side: Side? = null,
-    val failure: FailureKind? = null,
-    val deviceTimedOut: Boolean = false,
-)
-
 private fun wattsTemplate(feature: String): String = Shared.text("prompts/${promptFiles[feature] ?: feature}.txt")
 
 internal fun wattsPrompt(feature: String, inputs: Map<String, String> = emptyMap(), image: Bitmap? = null, bytes: Int = 0): KitPrompt {
@@ -91,13 +78,15 @@ internal fun wattsPrompt(feature: String, inputs: Map<String, String> = emptyMap
     return KitPrompt(prompt.trim(), image, bytes)
 }
 
-private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt, rule: String? = null): WattsAnswer {
+private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt,
+    rule: String? = null, billText: String = "",
+): WattsAnswer {
     val example = deviceExamples.getValue(feature)
     val asked = example.prompt(wattsTemplate(feature), prompt)
     val devicePrompt = if (rule == null) asked else KitPrompt(rule + "\n\n" + asked.text, asked.image, asked.imageBytes, asked.pdf)
     // These examples can also be valid requests for the current name or case. Their sentence checks decide.
     val echo = if (feature == F7_CUTS || feature == F8_NOTE) null else example.answer
-    val result = decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), echo)
+    val result = decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), echo, billText)
     return result.copy(deviceTimedOut = result.failure == FailureKind.TIMEOUT)
 }
 
@@ -106,47 +95,14 @@ internal suspend fun Core.readWattsInCloud(feature: String, prompt: KitPrompt): 
     return decodeWatts(feature, router.text(feature, prompt, Side.CLOUD))
 }
 
-internal fun Core.decodeWatts(feature: String, result: RunResult<String>, exampleAnswer: JsonObject? = null): WattsAnswer {
-    val schema = featureSchemas.getValue(feature)
-    return when (result) {
-        is RunResult.Failed -> WattsAnswer(failure = result.failure.kind)
-        is RunResult.Ok -> {
-            // A fence anywhere and a bare list for a one list shape are read (SchemaGuard.shape); the check still runs.
-            val shaped = guard.shape(schema, result.reply.text) as? JsonObject
-            val answer = if (result.reply.side == Side.DEVICE) shaped?.let { numbersFromWords(feature, it) } else shaped
-            val copiedExample = exampleAnswer != null && result.reply.side == Side.DEVICE && answer == exampleAnswer
-            if (answer != null && !copiedExample && guard.check(schema, answer).ok) WattsAnswer(answer, result.reply.side)
-            else WattsAnswer(failure = FailureKind.BAD_OUTPUT)
-        }
-    }
-}
-
-/** The fields each phone read holds as numbers: in a fact's value, or in each hours item. */
-private val factNumbers = mapOf(
-    F2_LABEL to labelFields,
-    F4_BILL to listOf("kwh_billed", "total_amount", "fixed_charges", "prev_reading", "curr_reading"),
-)
-
-// One number and nothing else: a money sign before it and commas between thousands are all that may go with it.
-private val numberInWords = Regex("""\s*[$€£]?\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*""")
-
-/**
- * A phone's model may write a number as words in quotes ("150.00") where the shape wants a number; on a Pixel
- * (25 Nov 2026) that refused a whole bill. Such a value is read as its number. The shape check and every check of the
- * number against the person's own words still run after.
- */
-private fun numbersFromWords(feature: String, answer: JsonObject): JsonObject {
-    fun JsonObject.reading(key: String): JsonObject {
-        val words = (get(key) as? JsonPrimitive)?.takeIf { it.isString } ?: return this
-        val number = numberInWords.matchEntire(words.content)?.groupValues?.get(1)?.replace(",", "") ?: return this
-        return JsonObject(this + (key to JsonPrimitive(number.toLongOrNull() ?: number.toDouble())))
-    }
-    if (feature == F3_HOURS) {
-        val items = answer["items"] as? JsonArray ?: return answer
-        return JsonObject(answer + ("items" to JsonArray(items.map { (it as? JsonObject)?.reading("hours_per_day") ?: it })))
-    }
-    val fields = factNumbers[feature] ?: return answer
-    return JsonObject(answer.mapValues { (key, fact) -> if (key in fields && fact is JsonObject) fact.reading("value") else fact })
+internal fun Core.decodeWatts(
+    feature: String,
+    result: RunResult<String>,
+    exampleAnswer: JsonObject? = null,
+    billText: String = "",
+): WattsAnswer = when (result) {
+    is RunResult.Failed -> WattsAnswer(failure = result.failure.kind)
+    is RunResult.Ok -> decodeWattsAnswer(guard, feature, result.reply.text, result.reply.side, exampleAnswer, billText)
 }
 
 internal fun Core.canSendWatts(feature: String, prompt: KitPrompt): Boolean {
@@ -197,48 +153,26 @@ internal fun labelReadPrompt(text: String): KitPrompt = wattsPrompt(F2_LABEL, ma
 
 suspend fun Core.readLabel(text: String): WattsAnswer {
     val prompt = labelReadPrompt(text)
-    fun WattsAnswer.checked() = copy(answer = answer?.let { checkLabel(text, it) })
-    val first = preferDevice(F2_LABEL, prompt).checked()
-    if ((first.answer?.get("refused") as? JsonArray).isNullOrEmpty()) return first
+    val raw = preferDevice(F2_LABEL, prompt)
+    val first = raw.checkedLabel(text)
+    val shapeOmissions = omittedFields(raw.leftOut, labelFields)
+    val refused = (first.answer?.get("refused") as? JsonArray).orEmpty()
+    if (refused.none { it !in shapeOmissions }) return first
     // A value whose quote lacks its number is asked for once more, on the side that answered.
     val again = if (first.side == Side.DEVICE) readWattsOnDevice(F2_LABEL, prompt, QUOTE_RULE)
         else readWattsInCloud(F2_LABEL, KitPrompt(QUOTE_RULE + "\n\n" + prompt.text))
-    return again.checked().takeIf { it.answer != null } ?: first
+    return again.checkedLabel(text).takeIf { it.answer != null } ?: first
 }
 
 internal fun hoursReadPrompt(line: String, names: List<String>): KitPrompt =
     wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString()))
 
-suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = preferDevice(F3_HOURS, hoursReadPrompt(line, names)).let {
-    it.copy(answer = (it.answer?.get("items") as? JsonArray)?.let { items ->
-        val unique = uniqueHours(items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) }, names)
-        val said = JsonArray(allDayHours(line, names, unique.items).filterNot { item ->
-            (item as? JsonObject)?.word("thing_name")?.lowercase() in unique.conflicts
-        })
-        // "All night" names no number, so the model's hours for that thing are not offered.
-        val guessed = nightGuesses(line, names, said)
-        val checked = matchHours(JsonArray(said.filterNot { item -> item in guessed }), names)
-        val got = JsonArray(listOf("matched", "pick").flatMap { key -> checked.getValue(key).jsonArray })
-        // The named things that got no hours are asked for on the screen.
-        val unread = unreadThings(line, names, got, unique.conflicts)
-        // A refused guess that no row asks about still brings the line that says to set the hours.
-        val unasked = guessed.filterNot { item -> unread.any { it.equals((item as? JsonObject)?.word("thing_name"), true) } }
-        JsonObject(checked + ("refused" to JsonArray(checked.getValue("refused").jsonArray + unique.refused + unasked)) +
-            ("unread" to JsonArray(unread.map(::JsonPrimitive))))
-    })
-}
+suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer =
+    preferDevice(F3_HOURS, hoursReadPrompt(line, names)).checkedHours(line, names)
 
 suspend fun Core.readBill(text: String, image: Bitmap? = null, bytes: Int = 0): WattsAnswer =
-    readWattsOnDevice(F4_BILL, wattsPrompt(F4_BILL, mapOf("text" to text), image, bytes)).let {
-        // Pasted bills have a source to compare against. A photo's quotes are reviewed on screen by the person.
-        // A photo's quotes are the model's own words; a pasted bill's quotes must match its text as sent.
-        it.copy(answer = it.answer?.let { raw ->
-            val answer = if (image == null) raw else JsonObject(raw.mapValues { (_, fact) -> (fact as? JsonObject)?.plainAt("quote") ?: fact })
-            val source = if (image == null) text else answer.values.filterIsInstance<JsonObject>()
-                .mapNotNull { fact -> fact.word("quote") }.joinToString("\n")
-            checkBill(source, answer)
-        })
-    }
+    readWattsOnDevice(F4_BILL, wattsPrompt(F4_BILL, mapOf("text" to text), image, bytes), billText = text)
+        .checkedBill(text, photo = image != null)
 
 suspend fun Core.readMeter(image: Bitmap, bytes: ByteArray, date: String): WattsAnswer =
     preferDevice(F5_METER, wattsPrompt(F5_METER, image = image, bytes = bytes.size), S("meter_snap")).let {

@@ -4,7 +4,7 @@ import duty from '@shared/rules/duty.json';
 import { app, cloudOpen, guarded, useApp } from '../app/core';
 import { go } from '../app/route';
 import type { Thing } from '../data/repo';
-import { labelOptions, readLabel, typicalSummary } from '../logic/label';
+import { labelOptions, labelReadMessage, readLabel, typicalSummary } from '../logic/label';
 import { deviceImageReady, filePhoto, isIOS, iphonePhotoEnabled, photoConsent, readLabelPhoto, textOptions, thingsLimit, useTextReadUnavailable } from '../logic/requests';
 import { Button, Field, SourceChip, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
@@ -97,7 +97,7 @@ export function AddThing() {
       refresh(version + 1);
       setSide(Object.keys(next.quotes).length ? result.side : null);
       setFromPhoto(false);
-      setMessage(result.flag ?? (result.refused.length ? t('label_value_refused') : next.source === 'typed' ? t('no_model_label') : null));
+      setMessage(labelReadMessage(result, next.source !== 'typed'));
       app.telemetry.log('label_check', { outcome: result.flag ? 'check' : result.refused.length || next.source === 'typed' ? 'refused' : 'accepted' });
     } catch {
       setMessage(t('no_model_label'));

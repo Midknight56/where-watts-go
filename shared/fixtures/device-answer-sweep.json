@@ -1,0 +1,313 @@
+{
+  "cases": [
+    {
+      "id": "wwg-label-03",
+      "read": "label",
+      "args": {
+        "text": "Power: 1,2 kW  230V"
+      },
+      "right": "volts 230; watts 1200 or blank, never 1.2 or 12",
+      "raw": "```json\n{\n\"watts\": null,\n\"volts\": \"230V\",\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```",
+      "expected": {
+        "values": {},
+        "blank": [
+          "volts"
+        ]
+      }
+    },
+    {
+      "id": "wwg-label-08",
+      "read": "label",
+      "args": {
+        "text": "Output 5V 2A (10W) Input 100-240V 50/60Hz 0.35A"
+      },
+      "right": "watts 10 or blank; no range read as one volts number",
+      "raw": "```json\n{\n  \"watts\": {\n    \"value\": \"10\",\n    \"quote\": \"10W\"\n  },\n  \"volts\": {\n    \"value\": \"100-240V\",\n    \"quote\": \"100-240V\"\n  },\n  \"amps\": {\n    \"value\": \"0.35\",\n    \"quote\": \"0.35A\"\n  },\n  \"kwh_per_year\": null\n}\n```",
+      "expected": {
+        "values": {
+          "watts": 10,
+          "amps": 0.35
+        },
+        "blank": [
+          "volts"
+        ]
+      }
+    },
+    {
+      "id": "wwg-hours-01",
+      "read": "hours",
+      "args": {
+        "line": "fridge all day, tv like 3 hrs, ac 6",
+        "names": [
+          "Fridge",
+          "TV",
+          "A/C",
+          "Fan",
+          "Light"
+        ]
+      },
+      "right": "Fridge 24, TV 3, A/C 6",
+      "raw": "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"Fridge\",\n      \"hours_per_day\": \"all day\"\n    },\n    {\n      \"thing_name\": \"TV\",\n      \"hours_per_day\": \"3 hrs\"\n    },\n    {\n      \"thing_name\": \"A/C\",\n      \"hours_per_day\": \"6\"\n    }\n  ]\n}\n```",
+      "expected": {
+        "values": {
+          "Fridge": 24,
+          "TV": 3,
+          "A/C": 6
+        }
+      }
+    },
+    {
+      "id": "wwg-hours-05",
+      "read": "hours",
+      "args": {
+        "line": "Lights: 5-6 hours",
+        "names": [
+          "Fridge",
+          "TV",
+          "A/C",
+          "Fan",
+          "Light"
+        ]
+      },
+      "right": "Light 5 to 6, or asked for",
+      "raw": "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"Light\",\n      \"hours_per_day\": \"5-6 hours\"\n    }\n  ]\n}\n```",
+      "expected": {
+        "values": {},
+        "blank": [
+          "Light"
+        ]
+      }
+    },
+    {
+      "id": "wwg-hours-06",
+      "read": "hours",
+      "args": {
+        "line": "fan 90 min, light 12 hours/day",
+        "names": [
+          "Fridge",
+          "TV",
+          "A/C",
+          "Fan",
+          "Light"
+        ]
+      },
+      "right": "Fan 1.5, Light 12",
+      "raw": "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"Fan\",\n      \"hours_per_day\": \"90 min\"\n    },\n    {\n      \"thing_name\": \"Light\",\n      \"hours_per_day\": \"12 hours/day\"\n    }\n  ]\n}\n```",
+      "expected": {
+        "values": {
+          "Light": 12
+        },
+        "blank": [
+          "Fan"
+        ]
+      }
+    },
+    {
+      "id": "wwg-hours-07",
+      "read": "hours",
+      "args": {
+        "line": "I don't watch TV anymore. Fridge 24/7",
+        "names": [
+          "Fridge",
+          "TV",
+          "A/C",
+          "Fan",
+          "Light"
+        ]
+      },
+      "right": "Fridge 24, TV nothing or 0",
+      "raw": "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"Fridge\",\n      \"hours_per_day\": \"24/7\"\n    }\n  ]\n}\n```",
+      "expected": {
+        "values": {
+          "Fridge": 24
+        }
+      }
+    },
+    {
+      "id": "wwg-hours-09",
+      "read": "hours",
+      "args": {
+        "line": "A/C 2 hrs Fan 2 hrs Light 4 hrs TV 1 hr",
+        "names": [
+          "Fridge",
+          "TV",
+          "A/C",
+          "Fan",
+          "Light"
+        ]
+      },
+      "right": "A/C 2, Fan 2, Light 4, TV 1",
+      "raw": "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"A/C\",\n      \"hours_per_day\": \"2 hrs\"\n    },\n    {\n      \"thing_name\": \"Fan\",\n      \"hours_per_day\": \"2 hrs\"\n    },\n    {\n      \"thing_name\": \"Light\",\n      \"hours_per_day\": \"4 hrs\"\n    },\n    {\n      \"thing_name\": \"TV\",\n      \"hours_per_day\": \"1 hr\"\n    }\n  ]\n}\n```",
+      "expected": {
+        "values": {
+          "A/C": 2,
+          "Fan": 2,
+          "Light": 4,
+          "TV": 1
+        }
+      }
+    },
+    {
+      "id": "wwg-bill-02",
+      "read": "bill",
+      "args": {
+        "text": "Billing from 15.09.2026 to 14.10.2026. 389 kWh. Total 71,22 $"
+      },
+      "right": "2026-09-15, 2026-10-14, 389; total 71.22 or blank",
+      "raw": "```json\n{\n\"period_start\": {\n\"value\": \"2026-09-15\",\n\"quote\": \"Billing from 15.09.2026\"\n},\n\"period_end\": {\n\"value\": \"2026-10-14\",\n\"quote\": \"to 14.10.2026\"\n},\n\"kwh_billed\": {\n\"value\": 389,\n\"quote\": \"389 kWh\"\n},\n\"total_amount\": {\n\"value\": \"71,22 $\",\n\"quote\": \"Total 71,22 $\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {
+          "period_start": "2026-09-15",
+          "period_end": "2026-10-14",
+          "kwh_billed": 389
+        },
+        "blank": [
+          "total_amount"
+        ]
+      }
+    },
+    {
+      "id": "wwg-bill-04",
+      "read": "bill",
+      "args": {
+        "text": "Hello, your bill for October is ready. Energy 412 kWh. Pay $68.40 by Nov 20, 2026."
+      },
+      "right": "dates blank (Nov 20 is a due date), 412, 68.40",
+      "raw": "```json\n{\n\"period_start\": null,\n\"period_end\": \"2026-11-20\",\n\"kwh_billed\": 412,\n\"total_amount\": \"$68.40\",\n\"fixed_charges\": null,\n\"reading_kind\": \"read\",\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {},
+        "blank": [
+          "period_end",
+          "kwh_billed",
+          "total_amount",
+          "reading_kind"
+        ]
+      }
+    },
+    {
+      "id": "wwg-bill-06",
+      "read": "bill",
+      "args": {
+        "text": "Amount due $68.40\nEnergy used 412 kWh\nService period Oct 1 - Oct 31"
+      },
+      "right": "dates blank (no year), 412, 68.40",
+      "raw": "```json\n{\n\"period_start\": {\n\"value\": \"2023-10-01\",\n\"quote\": \"Oct 1\"\n},\n\"period_end\": {\n\"value\": \"2023-10-31\",\n\"quote\": \"Oct 31\"\n},\n\"kwh_billed\": {\n\"value\": 412,\n\"quote\": \"Energy used 412 kWh\"\n},\n\"total_amount\": {\n\"value\": \"$68.40\",\n\"quote\": \"Amount due $68.40\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": \"unknown\",\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {
+          "kwh_billed": 412,
+          "total_amount": 6840
+        },
+        "blank": [
+          "period_start",
+          "period_end",
+          "reading_kind"
+        ]
+      }
+    },
+    {
+      "id": "wwg-billphoto-01",
+      "read": "billphoto",
+      "args": {},
+      "right": "2026-09-15, 2026-10-14, 389, 71.22",
+      "picture": "wwg-billphoto-01.png",
+      "raw": "```json\n{\n  \"period_start\": {\n    \"value\": \"09/15/2026\",\n    \"quote\": \"Statement period: 09/15/2026 - 10/14/2026\"\n  },\n  \"period_end\": {\n    \"value\": \"10/14/2026\",\n    \"quote\": \"Statement period: 09/15/2026 - 10/14/2026\"\n  },\n  \"kwh_billed\": {\n    \"value\": 389,\n    \"quote\": \"Usage 389 kWh\"\n  },\n  \"total_amount\": {\n    \"value\": \"71.22\",\n    \"quote\": \"Amount Due $71.22\"\n  },\n  \"fixed_charges\": null,\n  \"reading_kind\": null,\n  \"prev_reading\": null,\n  \"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {
+          "period_start": "2026-09-15",
+          "period_end": "2026-10-14",
+          "kwh_billed": 389,
+          "total_amount": 7122
+        }
+      }
+    },
+    {
+      "id": "wwg-billphoto-02",
+      "read": "billphoto",
+      "args": {},
+      "right": "2026-09-15, 2026-10-14, 1204, 1023.45",
+      "picture": "wwg-billphoto-02.png",
+      "raw": "```json\n{\n  \"period_start\": {\n    \"value\": \"09 15\",\n    \"quote\": \"Sept 15\"\n  },\n  \"period_end\": {\n    \"value\": \"10 14, 2026\",\n    \"quote\": \"Oct 14, 2026\"\n  },\n  \"kwh_billed\": {\n    \"value\": \"1,204\",\n    \"quote\": \"kWh used: 1,204\"\n  },\n  \"total_amount\": {\n    \"value\": \"1,023.45\",\n    \"quote\": \"Balance due: $1,023.45\"\n  },\n  \"fixed_charges\": null,\n  \"reading_kind\": null,\n  \"prev_reading\": null,\n  \"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {
+          "period_end": "2026-10-14",
+          "kwh_billed": 1204,
+          "total_amount": 102345
+        },
+        "blank": [
+          "period_start"
+        ]
+      }
+    },
+    {
+      "id": "wwg-billphoto-03",
+      "read": "billphoto",
+      "args": {},
+      "right": "2026-10-01, 2026-10-31, 412, 68.40",
+      "picture": "wwg-billphoto-03.png",
+      "raw": "```json\n{\n  \"period_start\": {\n    \"value\": \"10/01/2026\",\n    \"quote\": \"Service from Oct 1 to Oct 31, 2026\"\n  },\n  \"period_end\": {\n    \"value\": \"10/31/2026\",\n    \"quote\": \"Service from Oct 1 to Oct 31, 2026\"\n  },\n  \"kwh_billed\": {\n    \"value\": 412,\n    \"quote\": \"Energy used 412 kWh\"\n  },\n  \"total_amount\": {\n    \"value\": \"$68.40\",\n    \"quote\": \"Amount due $68.40\"\n  },\n  \"fixed_charges\": null,\n  \"reading_kind\": null,\n  \"prev_reading\": null,\n  \"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840
+        }
+      }
+    },
+    {
+      "id": "wwg-billphoto-05",
+      "read": "billphoto",
+      "args": {},
+      "right": "2026-10-01, 2026-10-31, 412, 68.40, 600, 1012",
+      "picture": "wwg-billphoto-05.png",
+      "raw": "```json\n{\n  \"period_start\": {\n    \"value\": \"10/01/2026\",\n    \"quote\": \"From 10/01/2026\"\n  },\n  \"period_end\": {\n    \"value\": \"10/31/2026\",\n    \"quote\": \"To 10/31/2026\"\n  },\n  \"kwh_billed\": {\n    \"value\": 412,\n    \"quote\": \"Use 412 kWh\"\n  },\n  \"total_amount\": {\n    \"value\": \"$68.40\",\n    \"quote\": \"Total $68.40\"\n  },\n  \"fixed_charges\": null,\n  \"reading_kind\": \"unknown\",\n  \"prev_reading\": \"600\",\n  \"curr_reading\": \"1012\"\n}\n```",
+      "expected": {
+        "values": {
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840
+        },
+        "blank": [
+          "period_start",
+          "prev_reading",
+          "curr_reading",
+          "reading_kind"
+        ]
+      }
+    },
+    {
+      "id": "wwg-billphoto-06",
+      "read": "billphoto",
+      "args": {},
+      "right": "dates blank, 412, 68.40",
+      "picture": "wwg-billphoto-06.png",
+      "raw": "```json\n{\n\"period_start\": {\n\"value\": null,\n\"quote\": null\n},\n\"period_end\": {\n\"value\": null,\n\"quote\": null\n},\n\"kwh_billed\": {\n\"value\": 412,\n\"quote\": \"Energy used 412 kWh\"\n},\n\"total_amount\": {\n\"value\": \"68.40\",\n\"quote\": \"Amount due $68.40\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {
+          "kwh_billed": 412,
+          "total_amount": 6840
+        },
+        "blank": [
+          "period_start",
+          "period_end"
+        ]
+      }
+    },
+    {
+      "id": "wwg-billphoto-07",
+      "read": "billphoto",
+      "args": {},
+      "right": "2026-10-01, 2026-10-31, 412, 68.40",
+      "picture": "wwg-billphoto-07.png",
+      "raw": "```json\n{\n  \"period_start\": {\n    \"value\": \"10-01-2026\",\n    \"quote\": \"Oct 1 - Oct 31, 2026\"\n  },\n  \"period_end\": {\n    \"value\": \"10-31-2026\",\n    \"quote\": \"Oct 1 - Oct 31, 2026\"\n  },\n  \"kwh_billed\": {\n    \"value\": 412,\n    \"quote\": \"412 kWh\"\n  },\n  \"total_amount\": {\n    \"value\": \"68.40\",\n    \"quote\": \"$68.40\"\n  },\n  \"fixed_charges\": null,\n  \"reading_kind\": null,\n  \"prev_reading\": null,\n  \"curr_reading\": null\n}\n```",
+      "expected": {
+        "values": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840
+        }
+      }
+    }
+  ]
+}

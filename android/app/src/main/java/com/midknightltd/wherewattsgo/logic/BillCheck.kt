@@ -68,6 +68,13 @@ private fun datedByRange(text: String, quote: String, year: Int, month: Int, day
     }
 }
 
+/** Can the bill's named range establish the year and order of this numeric date? */
+internal fun billRangeHasDate(text: String, date: String): Boolean {
+    if (!isCalendarDate(date)) return false
+    val day = LocalDate.parse(date)
+    return datedByRange(text, text, day.year, day.monthValue, day.dayOfMonth)
+}
+
 /** The source's own words for a quote that differs from them only in capital letters. */
 private fun asWritten(text: String, quote: String): String {
     val at = if (quote in text) -1 else text.indexOf(quote, ignoreCase = true)

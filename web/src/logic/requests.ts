@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { plainName, plainText } from '../ai/modelWords';
-import { createCloudQueue, HybridError, type Attachment, type CheckedResult, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
+import { answerJson, createCloudQueue, HybridError, type Attachment, type CheckedResult, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
 import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
@@ -22,6 +22,7 @@ import f7 from '@shared/prompts/f7_cuts.txt?raw';
 import f8 from '@shared/prompts/f8_note.txt?raw';
 import { app, askUp, cloudOpen, type AppState } from '../app/core';
 import { sourceSide } from '../ai/jobNote';
+import { billDateValue, omittedFields, omittedHours } from '../ai/deviceAnswerReaders';
 import { createKvJobStore, queuePolicy } from '../ai/hybrid';
 import type { OwnerStore } from '../data/ownerStore';
 import type { RateCard } from '../data/repo';
@@ -162,11 +163,20 @@ export async function readHours(router: Router, line: string, names: string[], o
   // "All night" names no number, so the model's hours for that thing are not offered.
   const guessed = answer.ok ? nightGuesses(line, names, said) : [];
   const checked = matchHours(said.filter(item => !guessed.includes(item)), names);
+  const got = [...checked.matched, ...checked.pick];
   // The named things that got no hours are asked for on the screen.
-  const unread = answer.ok ? unreadThings(line, names, [...checked.matched, ...checked.pick], conflicts) : [];
+  const unread = answer.ok ? unreadThings(line, names, got, conflicts) : [];
   checked.refused.push(...refused);
   // A refused guess that no row asks about still brings the line that says to set the hours.
   checked.refused.push(...guessed.filter(item => !unread.some(name => name.toLowerCase() === item.thing_name.toLowerCase())));
+  if (answer.ok && answer.leftOut) {
+    const omitted = omittedHours(answer.leftOut, allDayHours(line, names, []));
+    const missing = [...omitted.map(entry => entry.name || `#${entry.number}`),
+      ...checked.refused.map(item => item.thing_name)];
+    for (const name of missing) {
+      if (name && !unread.some(asked => asked.toLowerCase() === name.toLowerCase())) unread.push(name);
+    }
+  }
   return { ...checked, unread, side: answer.ok ? sourceSide(answer) : null };
 }
 
@@ -178,10 +188,24 @@ export async function readBill(router: Router, text: string, photo?: Attachment)
   // The photo stays visible for confirmation against the original. Pasted text is checked directly.
   // A photo's quotes are the model's own words, shown for review; a pasted bill's quotes must match its text as sent.
   const value = photo ? Object.fromEntries(Object.entries(answer.value).map(([key, fact]) =>
-    [key, fact ? { ...fact, quote: plainText(fact.quote) } : fact])) as unknown as BillAnswer : answer.value;
+    [key, fact ? { ...fact, quote: plainText(fact.quote) } : fact])) as unknown as BillAnswer : { ...answer.value };
+  const shapeOmissions = omittedFields(answer.leftOut, value);
+  if (!photo && answer.leftOut) {
+    // A photo may use the recovered quote as evidence. A pasted bill must use the person's source.
+    const original = answerJson(answer.text) as BillAnswer | undefined;
+    for (const key of ['period_start', 'period_end'] as const) {
+      const fact = value[key];
+      const before = original?.[key]?.value;
+      if (fact && typeof before === 'string' && before !== fact.value && billDateValue(before, text) !== fact.value) {
+        value[key] = null;
+        shapeOmissions.push(key);
+      }
+    }
+  }
   const quotes = Object.values(value).flatMap(fact => fact ? [fact.quote] : []);
   const result = checkBill(photo ? quotes.join('\n') : text, value);
-  return { ...result, side: sourceSide(answer) };
+  result.refused.push(...shapeOmissions);
+  return { ...result, side: sourceSide(answer), shapeOmissions };
 }
 
 export async function readMeterPhoto(router: Router, image: Attachment, at: string, last: Reading | null, options: PhotoOptions = {}) {

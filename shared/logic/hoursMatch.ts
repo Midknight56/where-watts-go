@@ -43,6 +43,8 @@ export function matchHours(items: readonly HoursItem[], names: readonly string[]
 
 // Words that say a thing never stops.
 const ALL_DAY = /\b(?:all day(?: long)?|all the time|always on|always plugged in|a?round the clock|day and night|non[- ]?stop)\b|\b24\s*\/\s*7(?![\d/])/giu;
+const wholeAllDay = new RegExp(`^(?:${ALL_DAY.source})$`, 'iu');
+export const isAllDayWords = (words: string) => wholeAllDay.test(words.trim());
 // Words that say a thing runs through the night. They name no number of hours, so the person says.
 const ALL_NIGHT = /\b(?:all night(?: long)?|over ?night|through the night)\b/giu;
 // The all day words about some days or some times only, or turned round, say nothing about every day.

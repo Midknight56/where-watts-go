@@ -76,6 +76,13 @@ function datedByRange(text: string, quote: string, year: number, month: number, 
   }));
 }
 
+/** Can the bill's named range establish the year and order of this numeric date? */
+export function billRangeHasDate(text: string, date: string): boolean {
+  if (!isCalendarDate(date)) return false;
+  const [year, month, day] = date.split('-').map(Number);
+  return datedByRange(text, text, year, month, day);
+}
+
 /** The source's own words for a quote that differs from them only in capital letters. */
 function asWritten(text: string, quote: string): string {
   if (text.includes(quote)) return quote;

@@ -95,6 +95,10 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                         WattsText(name, bold = true)
                         WattsText(D(if (readUnavailable) "hours_typed_fallback" else "hours_missing"))
                     }
+                (checked["unread_entries"] as? JsonArray).orEmpty().forEach { entry ->
+                    WattsText("#${entry.jsonPrimitive.content}", bold = true)
+                    WattsText(D("hours_missing"))
+                }
                 if (refused.isNotEmpty()) WattsText(D("hours_typed_fallback"))
             }
             for ((index, thing) in things.withIndex()) {

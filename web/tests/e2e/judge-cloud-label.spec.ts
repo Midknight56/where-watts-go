@@ -6,8 +6,9 @@ test('Read label sends the judge’s A/C label to the cloud with permission and 
   const answer = labels.cases.find(entry => entry.text === label)!.answer;
   await page.goto('/?fake=1&seed=workspace&consent=yes&device=no_api#/add-thing');
   await page.waitForFunction(() => {
-    const { state } = (window as unknown as { __shell: typeof import('../../src/app/core').app }).__shell;
-    return state.freshFetch && state.gate.kind === 'no_api' && state.consent.cloud_help_on;
+    // The app may not be up yet: wait for it.
+    const state = (window as unknown as { __shell?: typeof import('../../src/app/core').app }).__shell?.state;
+    return state?.freshFetch && state.gate.kind === 'no_api' && state.consent.cloud_help_on;
   });
   await page.evaluate(({ label, answer }) => {
     const { demo } = (window as unknown as { __shell: typeof import('../../src/app/core').app }).__shell;
