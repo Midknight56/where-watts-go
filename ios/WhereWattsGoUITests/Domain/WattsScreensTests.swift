@@ -486,6 +486,19 @@ final class WattsScreensTests: WattsWalk {
     picture("S12-unfilled-slots")
   }
 
+  func testS12RefusedWriteKeepsTheTypedNote() {
+    let app = launch("S12.manual", "-offline")
+    press(app, "S12.write")
+    enter(app, "S12.body", " I have the original bill.")
+    let body = app.descendants(matching: .any).matching(identifier: "S12.body").firstMatch
+    let typed = body.value as? String
+    XCTAssertTrue(typed?.contains("I have the original bill.") == true)
+    press(app, "S12.write")
+    XCTAssertEqual(body.value as? String, typed)
+    XCTAssertTrue(app.buttons["S12.copy"].isEnabled)
+    XCTAssertFalse(app.staticTexts["source.chip"].exists)
+  }
+
   func testS13EmptyAndCards() {
     let app = launch("S13")
     see(app, "rates_empty")

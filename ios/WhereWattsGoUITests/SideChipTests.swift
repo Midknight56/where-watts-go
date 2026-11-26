@@ -46,7 +46,8 @@ final class SideChipTests: WattsWalk {
     assertNoChip(app)
     press(app, "S09.write")
     sendOnSheet(app)
-    see(app, "Try 7 hours a day instead of 8 to save 20.25 kWh and $8.")
+    see(app, "Start with the A/C.")
+    see(app, "Run it 7 hours a day instead of 8 to save about 20.25 kWh and $8 a month.")
     expectChip(app, "In the cloud", after: "writing the cut list")
   }
 
@@ -65,8 +66,15 @@ final class SideChipTests: WattsWalk {
     assertNoChip(app)
     press(app, "S12.write")
     sendOnSheet(app)
-    see(app, "Please review this bill")
     expectChip(app, "In the cloud", after: "writing the provider note")
+    see(app, "Please check my power bill")
+    XCTAssertFalse(app.staticTexts["Please review this bill"].exists)
+    let body = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@",
+      "Could you please check the estimated reading on my bill?")).firstMatch
+    XCTAssertTrue(body.exists)
+    XCTAssertTrue(body.label.contains("My account is 12345. My bill is dated Oct 31, 2026."))
+    XCTAssertTrue(body.label.contains("Oct 31 · 1000"))
+    XCTAssertTrue(body.label.contains("Alex Lee"))
   }
 
   func testRateCardShowsCloudChip() {
