@@ -3,6 +3,11 @@ import SwiftUI
 import WhereWattsGoLogic
 
 struct WattsCuts: View {
+  struct Read {
+    let model: WattsModelAnswer<CutText>?
+    let ruleSource: String?
+  }
+
   private struct Option: Identifiable {
     let id: String
     let thing: WattsThing
@@ -12,7 +17,7 @@ struct WattsCuts: View {
 
   @Environment(AppModel.self) private var app
   @Environment(WattsNavigation.self) private var nav
-  @State private var model: WattsModelAnswer<CutText>?
+  @State private var read: Read?
   @State private var busy = false
   @State private var replacements: [String: String] = [:]
   @State private var swap = false
@@ -29,11 +34,12 @@ struct WattsCuts: View {
           Task { await write(choices) }
         }
         if busy { ReadingMark(word: app.wattsCredentialWait(for: .cuts) ?? S.t("writing")) }
-        if let model, let words = app.wattsRules.writingWords,
+        if let model = read?.model, let words = app.wattsRules.writingWords,
            checkCutTip(model.value, names: thingNames(choices), words: words) {
           Text(model.value.text).font(T.body)
           SourceChip(side: model.chip)
         }
+        if let source = read?.ruleSource { ChipView(text: source, kind: .plain) }
         let filled = choices.map {
           WattsWording.cut(thing: $0.thing, saving: $0.saving, currency: app.wattsCurrency, strings: strings)
         }
@@ -110,8 +116,17 @@ struct WattsCuts: View {
   private func write(_ choices: [Option]) async {
     busy = true
     defer { busy = false }
-    model = nil
-    model = await app.wordWattsCuts(thingNames(choices))
+    read = nil
+    read = await Self.write(app, names: thingNames(choices))
+  }
+
+  static func write(_ app: AppModel, names: [String]) async -> Read {
+    switch await app.wordWattsCuts(names) {
+    case let .success(model):
+      Read(model: model, ruleSource: nil)
+    case let .failure(error):
+      Read(model: nil, ruleSource: error.kind == .guardrail ? String(localized: "cuts.source.app", table: "Cuts") : nil)
+    }
   }
 
   private func thingNames(_ choices: [Option]) -> [String] {

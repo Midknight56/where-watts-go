@@ -141,16 +141,19 @@ extension AppModel {
     return WattsModelAnswer(value: checked, side: answer.side, leftOut: answer.leftOut)
   }
 
-  func wordWattsCuts(_ names: [String]) async -> WattsModelAnswer<CutText>? {
-    guard !names.isEmpty, let words = wattsRules.writingWords else { return nil }
+  func wordWattsCuts(_ names: [String]) async -> Result<WattsModelAnswer<CutText>, HybridError> {
+    guard let first = names.first, let words = wattsRules.writingWords else { return .failure(HybridError(.badRequest)) }
     let body = cloudCutsBody(thingNames: names)
     let result = await wattsAnswer(Self.wattsSpec(.cuts), WattsCutsAnswer.self,
                                    vars: ["thing_names": WattsJSON.text(body.thingNames) ?? "[]"])
-    guard let answer = try? result.get(), let first = names.first else { return nil }
-    let candidates = answer.onDevice ? answer.value.cuts.filter { $0.thingName.utf8.elementsEqual(first.utf8) }
-      : answer.value.cuts
-    guard candidates.count == 1, let tip = candidates.first, checkCutTip(tip, names: names, words: words) else { return nil }
-    return WattsModelAnswer(value: tip, side: answer.side)
+    return result.flatMap { answer in
+      let candidates = answer.onDevice ? answer.value.cuts.filter { $0.thingName.utf8.elementsEqual(first.utf8) }
+        : answer.value.cuts
+      guard candidates.count == 1, let tip = candidates.first, checkCutTip(tip, names: names, words: words) else {
+        return .failure(HybridError(.badOutput))
+      }
+      return .success(WattsModelAnswer(value: tip, side: answer.side))
+    }
   }
 
   func wordWattsNote(_ kind: NoteCase, onDeviceTimeout: (() -> Void)? = nil) async -> WattsModelAnswer<String>? {
