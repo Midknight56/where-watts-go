@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "id": "wwg-meter-01",
+      "raw": "{\"digits\":\"01234\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": 1234
+    },
+    {
+      "id": "wwg-meter-02",
+      "raw": "```json\n{\"digits\":\"45598\",\"unit\":\"kwh\",\"meter_number\": \"\"}\n```",
+      "expected": 45598
+    },
+    {
+      "id": "wwg-meter-03",
+      "raw": "```json\n{\"digits\":\"45598\",\"unit\":\"kWh\",\"meter_number\":\"\"}\n```",
+      "expected": 45598
+    },
+    {
+      "id": "wwg-meter-04",
+      "raw": "```json\n{\"digits\":\"07210\",\"unit\":\"KILOWATTHOURS\",\"meter_number\":\"\"}\n```",
+      "expected": 7210
+    },
+    {
+      "id": "wwg-meter-05",
+      "raw": "```json\n{\"digits\":\"884213\",\"unit\":\"kWh\",\"meter_number\":\"SN 884213\"}\n```",
+      "expected": "digits"
+    },
+    {
+      "id": "wwg-meter-06",
+      "raw": "{\"digits\":\"01234.7\",\"unit\":\"kWh\",\"meter_number\": \"\"}",
+      "expected": 1234
+    },
+    {
+      "id": "wwg-meter-07",
+      "raw": "```json\n{\"digits\":\"88213\",\"unit\":\"kWh\",\"meter_number\":\"\"}\n```",
+      "expected": 88213
+    },
+    {
+      "id": "wwg-meter-08",
+      "raw": "```json\n{\"digits\":\"45598\",\"unit\":\"kWh\",\"meter_number\":null}\n```",
+      "expected": 45598
+    },
+    {
+      "id": "wwg-meter-09",
+      "raw": "{\"digits\":\"03321\",\"unit\":\"m3\",\"meter_number\":\"03321\"}",
+      "expected": "unit"
+    },
+    {
+      "id": "wwg-meter-10",
+      "raw": "{\"digits\":\"12345678\",\"unit\":null,\"meter_number\":\"MODEL FOCUS AX SERIAL 12345678\"}",
+      "expected": "unit"
+    }
+  ],
+  "edges": [
+    {
+      "id": "serial matches a later digit group despite leading zeros",
+      "raw": "{\"digits\":\"000123.7\",\"unit\":\"kWh\",\"meter_number\":\"MODEL 7 SN 00123\"}",
+      "expected": "digits"
+    },
+    {
+      "id": "separate serial groups do not get joined",
+      "raw": "{\"digits\":\"01234\",\"unit\":\"kWh\",\"meter_number\":\"SN 12-34\"}",
+      "expected": 1234
+    },
+    {
+      "id": "zero reading matches an all-zero serial group",
+      "raw": "{\"digits\":\"000\",\"unit\":\"kWh\",\"meter_number\":\"SN 0000\"}",
+      "expected": "digits"
+    },
+    {
+      "id": "seven whole digits with a fraction",
+      "raw": "{\"digits\":\"1234567.999\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": 1234567
+    },
+    {
+      "id": "eight whole digits with a fraction",
+      "raw": "{\"digits\":\"01234567.1\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": "digits"
+    },
+    {
+      "id": "comma",
+      "raw": "{\"digits\":\"01234,7\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": null
+    },
+    {
+      "id": "second point",
+      "raw": "{\"digits\":\"01234.7.8\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": null
+    },
+    {
+      "id": "space",
+      "raw": "{\"digits\":\"01234 .7\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": null
+    },
+    {
+      "id": "letter",
+      "raw": "{\"digits\":\"01234.7k\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": null
+    },
+    {
+      "id": "no digits after the point",
+      "raw": "{\"digits\":\"01234.\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": null
+    },
+    {
+      "id": "no digits before the point",
+      "raw": "{\"digits\":\".7\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": null
+    },
+    {
+      "id": "serial written with S/N",
+      "raw": "{\"digits\":\"884213\",\"unit\":\"kWh\",\"meter_number\":\"S/N 884213\"}",
+      "expected": "digits"
+    },
+    {
+      "id": "serial written with Serial",
+      "raw": "{\"digits\":\"884213\",\"unit\":\"kWh\",\"meter_number\":\"Serial: 884213\"}",
+      "expected": "digits"
+    },
+    {
+      "id": "serial written with No.",
+      "raw": "{\"digits\":\"884213\",\"unit\":\"kWh\",\"meter_number\":\"No.884213\"}",
+      "expected": "digits"
+    },
+    {
+      "id": "serial written with SN and no space",
+      "raw": "{\"digits\":\"884213\",\"unit\":\"kWh\",\"meter_number\":\"SN884213\"}",
+      "expected": "digits"
+    },
+    {
+      "id": "serial with a prefix copied into digits",
+      "raw": "{\"digits\":\"SN 884213\",\"unit\":\"kWh\",\"meter_number\":\"\"}",
+      "expected": null
+    }
+  ]
+}

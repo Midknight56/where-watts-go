@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import recount from '@shared/fixtures/meter-phone-recount.json';
 import fixture from '@shared/fixtures/meter-serial-sweep.json';
 import { readMeterPhoto } from '../../../src/logic/requests';
 import { boot, stop } from './boot';
@@ -13,9 +14,14 @@ function read(raw: string) {
     '2026-10-31', null, { cloud: false });
 }
 
-it('refuses both recorded readings when the meter number field is missing', async () => {
+it.each([...recount.cases, ...recount.edges])('checks the phone answer for $id', async ({ raw, expected }) => {
+  const result = await read(raw);
+  expect(result?.ok ? result.reading.value : result?.reason ?? null).toBe(expected);
+});
+
+it('accepts a reading with a valid unit when the meter number field is missing', async () => {
   expect(await read(fixture.before)).toMatchObject({ ok: false });
-  expect(await read(fixture.after)).toMatchObject({ ok: false });
+  expect(await read(fixture.after)).toMatchObject({ ok: true, reading: { value: 884213 } });
 });
 
 it('refuses digits that repeat the separately reported meter number', async () => {

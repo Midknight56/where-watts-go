@@ -5,6 +5,9 @@ import kotlinx.serialization.json.*
 data class Reading(val at: String, val value: Double)
 data class EstimatedBill(val estimated: Boolean, val stated: Boolean, val differs: Boolean)
 
+private val digitGroup = Regex("[0-9]+")
+private val deviceDigits = Regex("[0-9]+(?:\\.[0-9]+)?")
+
 fun meterUse(reading: Reading, last: Reading?): JsonObject {
     if (!reading.value.isFinite() || reading.value < 0) return failure("value")
     val date = reading.at.take(10)
@@ -24,18 +27,20 @@ fun meterUse(reading: Reading, last: Reading?): JsonObject {
 fun checkMeter(
     digits: String, at: String, last: Reading?, unit: String? = null, device: Boolean = false, meterNumber: String? = null,
 ): JsonObject {
+    val wholeDigits = if (device) digits.substringBefore('.') else digits
     if (device || unit != null) {
         val rule = Shared.json("rules/meter-photo.json")
         val units = rule.getValue("units").jsonArray.map { it.jsonPrimitive.content }
         if (unit?.trim()?.lowercase() !in units) return failure("unit")
-        if (device && digits.length > rule.getValue("max_device_digits").jsonPrimitive.int) return failure("digits")
+        if (device && wholeDigits.length > rule.getValue("max_device_digits").jsonPrimitive.int) return failure("digits")
     }
-    if (!Regex("[0-9]+").matches(digits)) return failure("digits")
-    if (device) {
-        val number = meterNumber?.trim() ?: return failure("digits")
-        if (number.isNotEmpty() && number.trimStart('0') == digits.trimStart('0')) return failure("digits")
+    val digitsPattern = if (device) deviceDigits else digitGroup
+    if (!digitsPattern.matches(digits)) return failure("digits")
+    val readingDigits = wholeDigits.trimStart('0')
+    if (device && meterNumber != null && digitGroup.findAll(meterNumber).any { it.value.trimStart('0') == readingDigits }) {
+        return failure("digits")
     }
-    val value = digits.trimStart('0').ifEmpty { "0" }.toLongOrNull()?.takeIf { it <= MAX_SAFE_INTEGER }
+    val value = readingDigits.ifEmpty { "0" }.toLongOrNull()?.takeIf { it <= MAX_SAFE_INTEGER }
         ?: return failure("value")
     val result = meterUse(Reading(at, value.toDouble()), last)
     if (result.atom("ok")?.boolean != true) return result

@@ -29,9 +29,9 @@ class MeterSerialSweepTest {
         return world.core.readMeter(image, ByteArray(8), "2026-10-31").answer
     }
 
-    @Test fun refusesBothRecordedReadingsWithoutAMeterNumberField() = runTest {
+    @Test fun acceptsAReadingWithAValidUnitWithoutAMeterNumberField() = runTest {
         assertEquals(false, read("before")?.get("ok")?.jsonPrimitive?.boolean)
-        assertEquals(false, read("after")?.get("ok")?.jsonPrimitive?.boolean)
+        assertEquals(884213, read("after")?.get("reading")?.jsonObject?.get("value")?.jsonPrimitive?.int)
     }
 
     @Test fun refusesDigitsThatRepeatTheMeterNumber() = runTest {
