@@ -52,7 +52,8 @@ private func labelValue(_ source: NSString, match: NSTextCheckingResult, kilowat
     return Double(kilowatts ? normalized + "e3" : normalized)
 }
 
-func labelValue(in words: String, field: LabelAnswer.CodingKeys) -> Double? {
+public func labelDecimal(in words: String, field key: String) -> Double? {
+    guard let field = LabelAnswer.CodingKeys(rawValue: key) else { return nil }
     let text = trimmed(words)
     let source = text as NSString
     let full = NSRange(location: 0, length: source.length)
@@ -61,8 +62,8 @@ func labelValue(in words: String, field: LabelAnswer.CodingKeys) -> Double? {
     if suffix.location == NSNotFound { return labelValue(source, match: match, kilowatts: false) }
     let unit = source.substring(with: suffix).lowercased()
     switch (field, unit) {
-    case (.watts, "kw"), (.watts, "w"), (.volts, "v"), (.amps, "a"), (.kwhPerYear, "kwh"):
-        return labelValue(source, match: match, kilowatts: unit == "kw")
+    case (.watts, "w"), (.volts, "v"), (.amps, "a"), (.kwhPerYear, "kwh"):
+        return labelValue(source, match: match, kilowatts: false)
     default:
         return nil
     }
@@ -135,7 +136,7 @@ public struct LabelCheck: Decodable, Equatable, Sendable {
     public let flag: String?
 }
 
-public func checkLabel(text: String, answer: LabelAnswer, limits: WattLimits) -> LabelCheck {
+public func checkLabel(text: String, answer: LabelAnswer, limits: WattLimits, omittedFields: [String] = []) -> LabelCheck {
     var facts = LabelAnswer()
     var refused: [String] = []
 
@@ -160,6 +161,7 @@ public func checkLabel(text: String, answer: LabelAnswer, limits: WattLimits) ->
             flag = "check the label"
         }
     }
+    refused += omittedFields.filter { LabelAnswer.CodingKeys(rawValue: $0) != nil }
     return LabelCheck(facts: facts, refused: refused, flag: flag)
 }
 

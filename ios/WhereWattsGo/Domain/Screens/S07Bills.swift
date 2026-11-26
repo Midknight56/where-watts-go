@@ -1,4 +1,5 @@
 import SwiftUI
+import HybridKit
 import WhereWattsGoLogic
 
 struct WattsBills: View {
@@ -139,7 +140,15 @@ private struct WattsBillEntry: View {
     let answer = await app.readWattsBill(details.billText)
     if let answer, let fields = answer.value.bill.map(PartialBill.init) ?? answer.value.partial {
       form = WattsBillDraft(fields, quotes: fields.quotes)
-      warning = answer.value.reason.map(errorKey)
+      let refused = Set(answer.value.refused)
+      let omitted = WattsDeviceAnswer.omittedFields(answer.leftOut ?? [])
+      if answer.value.reason == .fields && fields.quotes.isEmpty && refused.isDisjoint(with: omitted) {
+        warning = "no_model_bill"
+      } else {
+        warning = answer.value.reason.map(errorKey)
+          ?? (refused.isEmpty || answer.value.flag != nil ? nil : "required_fields")
+      }
+      if !refused.isDisjoint(with: ["fixed_charges", "prev_reading", "curr_reading"]) { showOptional = true }
       flag = answer.value.flag
       side = fields.quotes.isEmpty ? nil : answer.chip
     } else {

@@ -20,6 +20,7 @@ nonisolated enum WattsFeature: String, CaseIterable, Sendable {
   var schema: String { "\(rawValue).schema.json" }
   var deviceSchema: String { self == .meter ? "f5_meter_device.schema.json" : schema }
   var title: String { S.t("up.feature_\(rawValue)") }
+  var deviceSalvage: Bool { self == .label || self == .hours || self == .bill }
 
   var mode: InferenceMode {
     switch self {
@@ -50,6 +51,7 @@ nonisolated struct WattsModelAnswer<Value: Sendable>: Sendable {
   let value: Value
   let side: WattsThing.Side
   var onDevice = false
+  var leftOut: [LeftOut]? = nil
 
   @MainActor var chip: SourceChip.Side { SourceChip.Side(side) }
 }
@@ -85,7 +87,9 @@ extension AppModel {
     guard let domain = wattsRules.domain else { return nil }
     let result = await wattsAnswer(Self.wattsSpec(.label), LabelAnswer.self, vars: cloudLabelTextBody(text))
     guard let answer = try? result.get() else { return nil }
-    return WattsModelAnswer(value: checkLabel(text: text, answer: answer.value, limits: domain.wattLimits), side: answer.side)
+    let omissions = WattsDeviceAnswer.omittedFields(answer.leftOut ?? [])
+    let checked = checkLabel(text: text, answer: answer.value, limits: domain.wattLimits, omittedFields: omissions)
+    return WattsModelAnswer(value: checked, side: answer.side)
   }
 
   func readWattsHours(_ line: String, things: [WattsThing]) async -> WattsModelAnswer<WattsHoursRead>? {
@@ -94,7 +98,10 @@ extension AppModel {
                                    vars: wattsHoursVars(line, names: names))
     guard let answer = try? result.get() else { return nil }
     // "All day" is 24 hours whatever the model read; "all night" names no number, so its hours are not offered.
-    let unique = uniqueHours(answer.value.items, names: names)
+    let items = answer.leftOut == nil ? answer.value.items : answer.value.items.map {
+      HoursItem(thingName: plainHoursName($0.thingName), hoursPerDay: $0.hoursPerDay)
+    }
+    let unique = uniqueHours(items, names: names)
     let said = allDayHours(line: line, names: names, items: unique.items)
       .filter { !unique.conflicts.contains($0.thingName.lowercased()) }
     let deviceRules = answer.onDevice ? wattsRules.deviceReads : nil
@@ -104,14 +111,18 @@ extension AppModel {
     let guessed = said.filter { night.contains($0) || deviceGuesses.contains($0) }
     let checked = matchHours(said.filter { !guessed.contains($0) }, names: names)
     // The named things that got no hours are asked for on the screen.
-    let unread = unreadThings(line: line, names: names, items: checked.matched + checked.pick, conflicts: unique.conflicts)
+    var unread = unreadThings(line: line, names: names, items: checked.matched + checked.pick, conflicts: unique.conflicts)
     let unasked = guessed.filter { item in !unread.contains { $0.lowercased() == item.thingName.lowercased() } }
     let match = HoursMatch(matched: checked.matched, pick: checked.pick, refused: checked.refused + unique.refused + unasked)
-    var asked = unread
-    for item in deviceGuesses where !asked.contains(where: { $0.lowercased() == item.thingName.lowercased() }) {
-      asked.append(item.thingName)
+    var missing = deviceGuesses.map(\.thingName)
+    if let leftOut = answer.leftOut {
+      let fromSource = allDayHours(line: line, names: names, items: [])
+      missing += omittedHoursNames(leftOut, saidAllDay: fromSource) + match.refused.map(\.thingName)
     }
-    return WattsModelAnswer(value: WattsHoursRead(match: match, unread: asked), side: answer.side)
+    for name in missing where !name.isEmpty && !unread.contains(where: { $0.lowercased() == name.lowercased() }) {
+      unread.append(name)
+    }
+    return WattsModelAnswer(value: WattsHoursRead(match: match, unread: unread), side: answer.side)
   }
 
   func wattsHoursVars(_ line: String, names: [String]) -> [String: String] {
@@ -123,7 +134,9 @@ extension AppModel {
     guard let answer = try? result.get() else { return nil }
     let deviceRules = answer.onDevice ? wattsRules.deviceReads : nil
     guard !answer.onDevice || deviceRules != nil else { return nil }
-    return WattsModelAnswer(value: checkBill(text: text, answer: answer.value, deviceRules: deviceRules), side: answer.side)
+    let omissions = WattsDeviceAnswer.omittedFields(answer.leftOut ?? [])
+    let checked = checkBill(text: text, answer: answer.value, deviceRules: deviceRules, omittedFields: omissions)
+    return WattsModelAnswer(value: checked, side: answer.side, leftOut: answer.leftOut)
   }
 
   func wordWattsCuts(_ names: [String]) async -> WattsModelAnswer<CutText>? {
@@ -185,7 +198,8 @@ extension AppModel {
   nonisolated static func wattsSpec(_ feature: WattsFeature) -> FeatureSpec {
     FeatureSpec(id: feature.rawValue, mode: feature.mode,
                 allowedModes: feature.mode == .preferInCloud ? [.preferInCloud, .onlyOnDevice] : nil,
-                deviceAnswerTokens: 768, deviceAfterCloud: feature.mode != .preferInCloud)
+                deviceAnswerTokens: 768, deviceAfterCloud: feature.mode != .preferInCloud,
+                deviceSalvage: feature.deviceSalvage)
   }
 
   func wattsAnswer<Value: Decodable & Sendable>(_ spec: FeatureSpec, _ type: Value.Type,
@@ -229,33 +243,68 @@ extension AppModel {
     let decode: @Sendable (String, AnswerSource) -> Value? = { text, source in
       let onDevice = source == .onDevice
       guard let answerSchema = onDevice ? deviceSchema : schema else { return nil }
-      return WattsAnswerDecoder.decode(type, text: text, feature: feature.rawValue, onDevice: onDevice,
-                                       validate: answerSchema.isValid(json:))
+      return WattsAnswerDecoder.decode(type, text: text, validate: answerSchema.isValid(json:))
     }
     let runID = UUID()
-    let result = await AIService.$showCredentialWait.withValue({
+    let result: Result<WattsModelAnswer<Value>, HybridError> = await AIService.$showCredentialWait.withValue({
       self.credentialWaits[runID] = feature
     }) {
       defer { if credentialWaits[runID] != nil { credentialWaits.removeValue(forKey: runID) } }
-      return await ai.router.run(spec, prompt: sent, files: files, checkWithSource: { text, source in
+      if spec.deviceSalvage {
+        let reader = WattsDeviceAnswer.deviceReader(feature: feature.rawValue, billText: vars["text"] ?? "")
+        let result = await ai.router.runChecked(spec, prompt: sent, schema: schema, files: files, retype: reader) { json in
+          // The field checks still use the person's source after decoding, so good facts survive a refused field.
+          guard WattsDeviceAnswer.decode(type, json: json) != nil else {
+            return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
+          }
+          return .pass
+        }
+        return Self.wattsModelAnswer(result) { json, _ in WattsDeviceAnswer.decode(type, json: json) }
+      }
+      let result = await ai.router.run(spec, prompt: sent, files: files, checkWithSource: { text, source in
         guard decode(text, source) != nil else {
           return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
         }
         return .pass
       })
+      return Self.wattsModelAnswer(result, decode: decode)
     }
     await refreshLedger()
+    if case let .failure(error) = result, onDevice, error.kind == .timeout { onDeviceTimeout?() }
+    return result
+  }
+
+  private nonisolated static func wattsModelAnswer<Raw, Value: Sendable>(
+    _ result: RunOutcome<Raw>, decode: (Raw, AnswerSource) -> Value?
+  ) -> Result<WattsModelAnswer<Value>, HybridError> {
     switch result {
     case let .answer(answer):
       guard let value = decode(answer.value, answer.source) else {
         return .failure(HybridError(.badOutput))
       }
       let side: WattsThing.Side = !answer.sourceReported ? .none : (answer.source == .onDevice ? .device : .cloud)
-      return .success(WattsModelAnswer(value: value, side: side, onDevice: answer.source == .onDevice))
+      return .success(WattsModelAnswer(value: value, side: side, onDevice: answer.source == .onDevice,
+                                       leftOut: answer.leftOut))
     case let .failed(kind, details):
-      if onDevice, kind == .timeout { onDeviceTimeout?() }
       return .failure(HybridError(kind, details))
     }
+  }
+}
+
+private nonisolated func plainHoursName(_ name: String) -> String {
+  let plain = plainAnswer(name).trimmingCharacters(in: .whitespacesAndNewlines)
+  return plain.hasPrefix("•") ? String(plain.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines) : plain
+}
+
+private nonisolated func omittedHoursNames(_ omissions: [LeftOut], saidAllDay: [HoursItem]) -> [String] {
+  omissions.compactMap { entry in
+    guard let item = entry.path.wholeMatch(of: #//items/([0-9]+)/#), let index = Int(item.1) else { return nil }
+    let name = plainHoursName(entry.raw["thing_name"]?.stringValue ?? "")
+    if let words = entry.raw["hours_per_day"]?.stringValue,
+       isAllDayWords(words), saidAllDay.contains(where: { $0.thingName.lowercased() == name.lowercased() }) {
+      return nil
+    }
+    return name.isEmpty ? "#\(index + 1)" : name
   }
 }
 

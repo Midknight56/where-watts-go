@@ -5,16 +5,17 @@ struct ParityCountTests {
     private static let coverage = [
         labelFixtures.coverage, hoursFixtures.coverage, billFixtures.coverage, meterFixtures.coverage,
         rateFixtures.coverage, cutFixtures.coverage, noteFixtures.coverage, savingsFixtures.coverage,
-        recordFixtures.coverage, cardIdFixtures.coverage, allDayFixtures.coverage, phoneBillFixtures.coverage,
+        recordFixtures.coverage, cardIdFixtures.coverage, allDayFixtures.coverage,
     ]
 
-    /// Shared files the app test target replays instead, because they run through the kit and not through this package.
+    /// Shared files the app test target replays through the kit.
     /// personal_scan.json: the kit's send scan, replayed by WhereWattsGoTests/PersonalScanTests (all 41 cases).
-    private static let replayedByTheApp = ["logic/personal_scan.json"]
+    /// device-answer-sweep.json: all 16 cases, replayed by WhereWattsGoTests/Domain/PhoneAnswerRepairTests.
+    /// logic/phone_bills.json: all four cases, replayed by WhereWattsGoTests/Domain/PhoneBillTests.
+    private static let replayedByTheApp = ["logic/personal_scan.json", "device-answer-sweep.json", "logic/phone_bills.json"]
 
     private static let phoneMeterReplays = ["meter-phone-recount.json", "meter-serial-sweep.json"]
-    // This fixture exercises device answer repair, which has a separate port.
-    private static let deviceAnswerRepairFixtures = ["device-answer-sweep.json", "logic/device_reads.json"]
+    private static let deviceReadFixtures = ["logic/device_reads.json"]
 
     /// The recorded raw answers run through the browser request pipeline in web/tests/unit/app/phone-bank.test.ts.
     private static let browserPhoneBank = ["bill", "billphoto", "cuts", "hours", "label", "labelphoto", "meter", "note"]
@@ -24,7 +25,7 @@ struct ParityCountTests {
         let root = try sharedURL().appending(path: "fixtures")
         let files = try fixturePaths(under: root)
         let replayed = Self.coverage.map(\.path) + Self.replayedByTheApp + Self.phoneMeterReplays
-            + Self.deviceAnswerRepairFixtures + Self.browserPhoneBank
+            + Self.deviceReadFixtures + Self.browserPhoneBank
         #expect(replayed.sorted() == files)
     }
 

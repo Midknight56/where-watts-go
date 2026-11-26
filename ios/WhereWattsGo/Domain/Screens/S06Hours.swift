@@ -70,8 +70,10 @@ struct WattsHours: View {
       ForEach(Array(picks.enumerated()), id: \.offset) { index, item in
         if !dropped.contains(proposals.count + index) { pickRow(item, index: proposals.count + index) }
       }
-      // A thing the line names with no hours is shown and asked for, until its slider is moved.
-      ForEach(unread.filter { name in !app.wattsThings.contains { $0.name == name && moved.contains($0.id) } }, id: \.self) { name in
+      // Ask for each missing entry until its matching slider is moved.
+      ForEach(unread.filter { name in
+        !app.wattsThings.contains { $0.name.lowercased() == name.lowercased() && moved.contains($0.id) }
+      }, id: \.self) { name in
         WattsCard {
           Text(name).font(T.bodyBold).accessibilityIdentifier("S06.unread.\(name)")
           Text(S.t("hours_missing")).font(T.body)

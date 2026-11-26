@@ -19,4 +19,9 @@ struct PhoneReadingTests {
     #expect(await watts(#""900""#, line: "Kettle 1500 W") == nil)
     #expect(await watts(#""1,350.5""#, line: "Heater 1,350.5 W", source: .inCloud) == nil)
   }
+
+  @Test func aWrittenKilowattAmountIsNotConvertedDuringRepair() async {
+    #expect(await watts(#""1,2 kW""#, line: "Power: 1,2 kW  230V") == nil)
+    #expect(await watts(#""1200""#, line: "Power: 1,2 kW  230V") == 1200)
+  }
 }

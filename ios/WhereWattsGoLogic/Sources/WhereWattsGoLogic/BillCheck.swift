@@ -140,10 +140,7 @@ private let numericDate = try! NSRegularExpression(
 )
 
 private func quotedDate(_ text: String, _ fact: Quoted<String>) -> Bool {
-    guard isCalendarDate(fact.value), exactQuote(text, quote: fact.quote),
-          let year = Int(fact.value.prefix(4)),
-          let month = Int(fact.value.dropFirst(5).prefix(2)),
-          let day = Int(fact.value.suffix(2)) else { return false }
+    guard let (year, month, day) = billDateParts(fact.value), exactQuote(text, quote: fact.quote) else { return false }
 
     let quote = fact.quote.lowercased()
     let source = quote as NSString
@@ -164,6 +161,17 @@ private func quotedDate(_ text: String, _ fact: Quoted<String>) -> Bool {
     let namedDate = wordStart + "(?:\(name)\(spaces)\(dayWithSuffix)|\(dayWithSuffix)\(spaces)\(name))[ ,]+\(year)" + wordEnd
     return quote.range(of: namedDate, options: .regularExpression) != nil
         || datedByRange(text, quote: fact.quote, year: year, month: month, day: day)
+}
+
+private func billDateParts(_ date: String) -> (year: Int, month: Int, day: Int)? {
+    guard isCalendarDate(date), let year = Int(date.prefix(4)),
+          let month = Int(date.dropFirst(5).prefix(2)), let day = Int(date.suffix(2)) else { return nil }
+    return (year, month, day)
+}
+
+public func billRangeHasDate(_ text: String, _ date: String) -> Bool {
+    guard let (year, month, day) = billDateParts(date) else { return false }
+    return datedByRange(text, quote: text, year: year, month: month, day: day)
 }
 
 private let billDateRanges: [NSRegularExpression] = {
@@ -238,7 +246,9 @@ private func toCents(_ value: Double) -> Int? {
     return value < 0 ? -cents : cents
 }
 
-public func checkBill(text: String, answer: BillAnswer, deviceRules: DeviceReadRules? = nil) -> BillCheck {
+public func checkBill(
+    text: String, answer: BillAnswer, deviceRules: DeviceReadRules? = nil, omittedFields: [String] = []
+) -> BillCheck {
     var quotes: [String: String] = [:]
     var refused: [String] = []
 
@@ -272,6 +282,7 @@ public func checkBill(text: String, answer: BillAnswer, deviceRules: DeviceReadR
     let kind = read(.readingKind, answer.readingKind, check: { exactQuote($0, quote: $1.quote) }) { $0 } ?? .unknown
     let previous = read(.previousReading, answer.previousReading, check: quotesNumber, convert: nonnegative)
     let current = read(.currentReading, answer.currentReading, check: quotesNumber, convert: nonnegative)
+    refused += omittedFields.filter { BillAnswer.CodingKeys(rawValue: $0) != nil }
 
     func failure(_ reason: BillCheck.Reason) -> BillCheck {
         var partial = PartialBill(periodStart: start, periodEnd: end, kwhBilled: kwh, totalAmount: total,

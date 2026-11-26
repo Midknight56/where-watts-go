@@ -69,8 +69,7 @@ struct PhoneMeterTests {
         let schema = SchemaGuard(schema: try JSONValue(data: Data(contentsOf: url)))
         let rules = try JSONDecoder().decode(MeterPhotoRules.self, from: Data(contentsOf: root.appending(path: "rules/meter-photo.json")))
         let answer = WattsAnswerDecoder.decode(
-            MeterPhotoAnswer.self, text: sample.raw, feature: "f5_meter_device",
-            onDevice: true, validate: schema.isValid(json:)
+            MeterPhotoAnswer.self, text: sample.raw, validate: schema.isValid(json:)
         )
         let actual = answer.map { checkMeter($0, at: "2026-10-31", last: nil, rules: rules, onDevice: true) }
         switch sample.expected {
