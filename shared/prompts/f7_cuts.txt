@@ -1,3 +1,5 @@
-Write short lines for the cut list. Return cuts with thing_name from the list and text. Include the slots {{SAVE_MONEY}}, {{SAVE_KWH}}, {{HOURS}} and {{HOURS_NOW}} in each line. Use the slots in place of any amounts. Do not write digits or work anything out.
+Return cuts with one entry. Put the first name from the list in thing_name.
+For text, write "Start with the <first name>." Use the name itself in place of <first name>.
+Use no other words or numbers.
 
 Thing names: {thing_names}

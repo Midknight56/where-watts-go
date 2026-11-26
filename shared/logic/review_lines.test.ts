@@ -42,8 +42,8 @@ describe('cut line with the hours now (S09)', () => {
     });
   });
 
-  it('sends the new slot to the cloud wording request', () => {
-    expect(cloudCutsBody({ thing_names: ['Fan'] }).slots).toContain('{{HOURS_NOW}}');
+  it('sends the names in saving order for the cloud tip', () => {
+    expect(cloudCutsBody({ thing_names: ['A/C', 'Fan'] })).toEqual({ thing_names: ['A/C', 'Fan'] });
   });
 });
 

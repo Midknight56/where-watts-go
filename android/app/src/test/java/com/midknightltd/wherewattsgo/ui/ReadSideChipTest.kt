@@ -130,15 +130,14 @@ class ReadSideChipTest {
         assertTrue(world.core.saveBill(BillRecord("bill-1", "2026-10-01", "2026-10-31", 400.0, 15_000, kind = kind)))
 
     private fun cuts(name: String) {
-        val line = "Please run it {{HOURS}} hours a day instead of {{HOURS_NOW}} to save {{SAVE_KWH}} and {{SAVE_MONEY}}."
+        val line = "Start with the Fridge."
         open(Screen.Cuts, F7_CUTS, """{"cuts":[{"thing_name":"Fridge","text":"$line"}]}""") { savedBill(it) }
         rule.judgeTap(D("write"), scroll = true)
-        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Please run it", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        chipBetween("Fridge", "Please run it", "cuts-$name")
+        chipBetween(line, "Run it ", "cuts-$name")
     }
 
     private fun note(name: String) {
-        val body = """Hello, please check the bill dated {{BILL_DATE}} for account {{ACCOUNT}}.\n{{READINGS_TABLE}}\n{{NAME}}"""
+        val body = "Could you please check the estimated reading on my bill?"
         open(Screen.Note("bill-1", "estimated"), F8_NOTE, """{"subject":"Please check my bill","body":"$body"}""") {
             savedBill(it, "estimated")
             assertTrue(it.core.saveReading("2026-10-31", 1000.0))
@@ -146,8 +145,7 @@ class ReadSideChipTest {
         rule.judgeFill(D("note_name"), "Alex")
         rule.judgeFill(D("note_account"), "12345")
         rule.judgeTap(D("write"), scroll = true)
-        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Hello, please check", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        chipBetween("Please check my bill", "Hello, please check", "note-$name")
+        chipBetween(D("note_subject"), body, "note-$name")
     }
 
     /** The camera in these tests: it writes a picture where the app asked for one, as a camera app does. */

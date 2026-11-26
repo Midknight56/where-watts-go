@@ -174,7 +174,7 @@ describe('cloud and sync privacy', () => {
     ['hours', cloudHoursBody({ ...privateBill, line: 'Fan 4 hours', thing_names: ['Fan'] }), { line: 'Fan 4 hours', thing_names: ['Fan'] }],
     ['meter photo', cloudMeterBody({ ...privateBill, image: 'SAMPLE METER IMAGE' }, true), { image: 'SAMPLE METER IMAGE' }],
     ['rate schedule', cloudRateBody({ ...privateBill, schedule: 'Fixed charge $9.' }), { schedule: 'Fixed charge $9.' }],
-    ['cut wording', cloudCutsBody({ ...privateBill, thing_names: ['Fan'] }), { thing_names: ['Fan'], slots: ['{{SAVE_MONEY}}', '{{SAVE_KWH}}', '{{HOURS}}', '{{HOURS_NOW}}'] }],
+    ['cut wording', cloudCutsBody({ ...privateBill, thing_names: ['Fan'] }), { thing_names: ['Fan'] }],
     ['note wording', cloudNoteBody({ ...privateBill, kind: 'estimated' }), { kind: 'estimated' }],
   ])('builds only the allowed fields for %s', (_name, body, allowed) => {
     expect(body).toEqual(allowed);

@@ -47,11 +47,11 @@ internal val deviceExamples = mapOf(
     ),
     F5_METER to DeviceExample("""{"digits":"0739581"}"""),
     F7_CUTS to DeviceExample(
-        """{"cuts":[{"thing_name":"Jade kiln","text":"Run the jade kiln for {{HOURS}} hours instead of {{HOURS_NOW}} each day to save {{SAVE_KWH}} kWh and {{SAVE_MONEY}}."}]}""",
+        """{"cuts":[{"thing_name":"Jade kiln","text":"Start with the Jade kiln."}]}""",
         input = "Thing names: [\"Jade kiln\"]",
     ),
     F8_NOTE to DeviceExample(
-        """{"subject":"Could you review this meter reading?","body":"Hello, I am {{NAME}} and my account is {{ACCOUNT}}. Could you compare {{READINGS_TABLE}} with the reading on my bill dated {{BILL_DATE}}? Thank you."}""",
+        """{"subject":"Bill check","body":"Could you please check why my meter readings do not match the bill?"}""",
         input = "Kind of case: readings_differ",
     ),
 )

@@ -30,7 +30,8 @@ class JourneyTest {
         assertEquals(5, core.wattsSplit().slices.size)
         assertEquals("$61 of your $150", formatBillShare(core.wattsSplit().slices.first().cost!!, "USD"))
         assertEquals("Your list explains 204.6 of 400 kWh.", splitLine(core.wattsSplit()))
-        val cuts = core.writeCuts()
+        assertNull(core.writeCuts())
+        val cuts = cutCards(core.workspace.value)
         assertEquals(5, cuts.size)
         assertTrue(cuts.any { it.text.contains("20.25 kWh") && it.text.contains("$8") })
         repeat(2) { assertTrue(core.saveThing(ac)) }

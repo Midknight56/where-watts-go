@@ -124,7 +124,7 @@ const screenStrings = {
     'meter_photo_review'],
   S11: ['meter_compare', 'from_bill', 'from_meter', 'bill_check_title', 'bill_read', 'bill_estimated', 'bill_unknown', 'bill_readings_differ', 'open_note'],
   S12: ['writing', 'device_read_timeout', 'note_copied', 'note_title', 'note_name', 'note_account', 'note_readings', 'note_bill_date', 'note_subject_label',
-    'note_body_label', 'write', 'copy', 'share', 'note_fill_missing', 'note_subject', 'note_body_estimated', 'note_body_readings_differ'],
+    'note_body_label', 'write', 'copy', 'share', 'note_fill_missing', 'note_subject', 'note_body_request', 'note_body_estimated', 'note_body_readings_differ'],
   S20: ['model_still_none'],
   S21: features.map(({ answer }) => `up.feature_${answer}` as keyof typeof strings),
   S13: ['rate_file_error', 'rate_source', 'rate_public', 'read_schedule', 'queue_schedule', 'rate_no_cards', 'rate_failed', 'cloud_actions', 'rates_title', 'rates_add', 'rates_paste', 'rates_file', 'rates_empty', 'rates_energy_rate', 'rates_fixed_charge',

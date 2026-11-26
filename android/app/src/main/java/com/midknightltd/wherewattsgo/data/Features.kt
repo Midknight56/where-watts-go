@@ -95,7 +95,9 @@ private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt, r
     val example = deviceExamples.getValue(feature)
     val asked = example.prompt(wattsTemplate(feature), prompt)
     val devicePrompt = if (rule == null) asked else KitPrompt(rule + "\n\n" + asked.text, asked.image, asked.imageBytes, asked.pdf)
-    val result = decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), example.answer)
+    // These examples can also be valid requests for the current name or case. Their sentence checks decide.
+    val echo = if (feature == F7_CUTS || feature == F8_NOTE) null else example.answer
+    val result = decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), echo)
     return result.copy(deviceTimedOut = result.failure == FailureKind.TIMEOUT)
 }
 
@@ -243,9 +245,8 @@ suspend fun Core.writeNote(kind: String, onDeviceTimeout: () -> Unit = {}): Note
     val safeKind = if (kind == "estimated") kind else "readings_differ"
     val result = preferCloud(F8_NOTE, wattsPrompt(F8_NOTE, mapOf("kind" to safeKind)))
     if (result.deviceTimedOut) onDeviceTimeout()
-    val answer = result.answer
-    return if (answer == null) builtinNote(safeKind)
-    else NoteWords(plainName(answer.word("subject").orEmpty()), plainText(answer.word("body").orEmpty()), result.side?.name?.lowercase())
+    val request = result.answer?.word("body")?.takeIf { checkNoteRequest(it, safeKind) }
+    return builtinNote(safeKind, request).copy(side = result.side?.name?.lowercase().takeIf { request != null })
 }
 
 const val MODEL_TEST = "model_test"

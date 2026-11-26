@@ -66,13 +66,14 @@ export function builtinCut(thing_name: string): CutText {
   return { thing_name, text: strings.cut_builtin };
 }
 
-export function builtinNote(kind: NoteCase): NoteText {
-  const body = kind === 'estimated' ? strings.note_body_estimated : strings.note_body_readings_differ;
+export function builtinNote(kind: NoteCase, request?: string): NoteText {
+  const body = request ? strings.note_body_request.replace('{{REQUEST}}', request)
+    : kind === 'estimated' ? strings.note_body_estimated : strings.note_body_readings_differ;
   return { subject: strings.note_subject, body };
 }
 
 export function cloudCutsBody(input: { thing_names: readonly string[] }) {
-  return { thing_names: [...input.thing_names], slots: cutSlots.map(name => `{{${name}}}`) };
+  return { thing_names: [...input.thing_names] };
 }
 
 export function cloudNoteBody(input: { kind: NoteCase }) {

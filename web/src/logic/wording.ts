@@ -1,11 +1,12 @@
-import { builtinCut, builtinNote, fillCut, fillNote, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
+import { builtinCut, builtinNote, fillCut, fillNote, type NoteCase } from '@shared/logic/slots';
+import { checkNoteRequest } from '@shared/logic/writing';
 import { allInRate, periodDays, savings, type BillUse, type ThingUse } from '@shared/logic/watts';
 import { t } from '../app/strings';
 import { waitMessageKey } from '../ui/waitMessage';
 
 type CutThing = ThingUse & { name: string; id?: string };
 
-export function cutLines(things: CutThing[], bill: BillUse | null, currency: string, draft: CutText[] = []) {
+export function cutLines(things: CutThing[], bill: BillUse | null, currency: string) {
   const days = bill && periodDays(bill.period_start, bill.period_end);
   if (!days || !bill) return [];
   const rate = allInRate(bill);
@@ -13,21 +14,19 @@ export function cutLines(things: CutThing[], bill: BillUse | null, currency: str
   return things.flatMap((thing, index) => {
     const saving = savings(thing, { kind: 'one_hour_less' }, days, rate);
     if (!saving?.cost || !saving.kwh) return [];
-    const proposed = draft.find(cut => cut.thing_name === thing.name);
-    const suggested = proposed && fillCut(proposed, names, saving, currency);
-    const line = suggested?.ok ? suggested : fillCut(builtinCut(thing.name), names, saving, currency);
-    return line.ok ? [{ id: thing.id ?? String(index), thing_name: thing.name, text: line.text!, kwh: saving.kwh, usedDraft: !!suggested?.ok }] : [];
+    const line = fillCut(builtinCut(thing.name), names, saving, currency);
+    return line.ok ? [{ id: thing.id ?? String(index), thing_name: thing.name, text: line.text!, kwh: saving.kwh }] : [];
   }).sort((a, b) => b.kwh - a.kwh).slice(0, 5);
 }
 
-export function noteView(kind: NoteCase, draft: NoteText | null, values: Parameters<typeof fillNote>[1]) {
-  const fallback = builtinNote(kind);
-  const proposed = draft && fillNote(draft, values);
-  const filled = proposed?.ok ? proposed : fillNote(fallback, values);
+export function noteView(kind: NoteCase, request: string | null, values: Parameters<typeof fillNote>[1]) {
+  const accepted = request && checkNoteRequest(request, kind) ? request : undefined;
+  const template = builtinNote(kind, accepted);
+  const filled = fillNote(template, values);
   return {
-    subject: filled.ok ? filled.subject! : fallback.subject,
-    body: filled.ok ? filled.body! : fallback.body,
-    canCopy: filled.ok, canShare: filled.ok, usedDraft: !!proposed?.ok,
+    subject: template.subject,
+    body: filled.ok ? filled.body! : '',
+    canCopy: filled.ok, canShare: filled.ok, usedDraft: filled.ok && !!accepted,
     message: filled.ok ? null : t('note_fill_missing'),
   };
 }

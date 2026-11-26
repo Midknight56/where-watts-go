@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { CutText } from '@shared/logic/slots';
+import { checkCutTip } from '@shared/logic/writing';
 import { allInRate, formatWholeCost, periodDays, savings } from '@shared/logic/watts';
 import { app, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
@@ -12,7 +13,7 @@ import { Icon, ScreenHead } from '../ui/frame';
 export function CutList() {
   const { snap } = useWatts();
   const repo = app.repo;
-  const [draft, setDraft] = useState<CutText[]>([]);
+  const [draft, setDraft] = useState<CutText | null>(null);
   const [side, setSide] = useState<AnswerSide | null>(null);
   const [done, setDone] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -21,7 +22,9 @@ export function CutList() {
   const [watts, setWatts] = useState('');
   const bill = snap.bills[0] ?? null;
   const currency = String(snap.workspace?.currency ?? 'USD');
-  const lines = cutLines(snap.things, bill, currency, draft);
+  const lines = cutLines(snap.things, bill, currency);
+  const names = lines.map(line => line.thing_name);
+  const tip = draft && checkCutTip(draft, names) ? draft.text : null;
   const days = bill && periodDays(bill.period_start, bill.period_end);
   const swapThing = snap.things.find(row => row.id === swapId);
   const swap = bill && days && swapThing && watts ? savings(swapThing, { kind: 'lower_watts', watts: Number(watts) }, days, allInRate(bill)) : null;
@@ -35,15 +38,15 @@ export function CutList() {
   async function write() {
     setBusy(true);
     setMessage('');
-    const names = lines.map(line => line.thing_name);
+    setDraft(null);
+    setSide(null);
     try {
       let reported: AnswerSide | undefined;
       const proposed = await writeCuts(app.hybrid.router, names, await textOptions(names.join('\n')), source => { reported = source; }, setMessage);
-      const result = cutLines(snap.things, bill, currency, proposed);
-      const source = result.some(line => line.usedDraft) ? reported : 'builtin';
-      setDraft(proposed);
+      const source = proposed.length ? reported : 'builtin';
+      setDraft(proposed[0] ?? null);
       setSide(reported ?? null);
-      if (source && source !== 'unknown') app.telemetry.log('cut_write', { count: result.length, source });
+      if (source && source !== 'unknown') app.telemetry.log('cut_write', { count: lines.length, source });
     } finally { setBusy(false); }
   }
 
@@ -55,10 +58,10 @@ export function CutList() {
         <p class="small">{t('estimate_notice')}</p>
         <Button class="fit" disabled={busy} onClick={() => void guarded(write)}><Icon name="edit_note" />{t(busy ? 'writing' : 'write')}</Button>
         {message && <p role="status">{message}</p>}
+        {tip && <div class="stack"><p>{tip}</p><SourceChip source={side} /></div>}
         {lines.map(line => (
           <article key={line.id} class="stack card">
             <h2 class="card-head"><Icon name="content_cut" />{line.thing_name}</h2>
-            {line.usedDraft && <SourceChip source={side} />}
             <p>{line.text}</p>
             <Button kind="main" aria-pressed={done.includes(line.id)} onClick={async () => {
               const next = await guarded(() => repo.toggleCut(bill!.id, line.id));

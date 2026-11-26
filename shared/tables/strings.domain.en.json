@@ -99,6 +99,7 @@
   "share": "Share",
   "note_fill_missing": "Fill in the missing details before you copy or share.",
   "note_subject": "Please check my power bill",
+  "note_body_request": "Hello,\n\n{{REQUEST}}\n\nMy account is {{ACCOUNT}}. My bill is dated {{BILL_DATE}}. Here are my meter readings:\n\n{{READINGS_TABLE}}\n\nThank you,\n{{NAME}}",
   "note_body_estimated": "Hello,\n\nCould you please check the estimate on my bill dated {{BILL_DATE}}? My account is {{ACCOUNT}}. Here are my meter readings:\n\n{{READINGS_TABLE}}\n\nThank you,\n{{NAME}}",
   "note_body_readings_differ": "Hello,\n\nMy meter reading differs from my bill dated {{BILL_DATE}}. Could you please check it? My account is {{ACCOUNT}}. Here are my meter readings:\n\n{{READINGS_TABLE}}\n\nThank you,\n{{NAME}}",
   "rates_title": "Rates",

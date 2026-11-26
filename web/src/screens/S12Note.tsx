@@ -14,14 +14,14 @@ export function Note({ id }: { id?: string }) {
   const bill = id ? snap.bills.find(row => row.id === id) : snap.bills[0];
   const [name, setName] = useState('');
   const [account, setAccount] = useState('');
-  const [draft, setDraft] = useState<NoteText | null>(null);
+  const [draft, setDraft] = useState<{ id: string | undefined; request: string } | null>(null);
   const [manual, setManual] = useState<Partial<NoteText> | null>(null);
   const [message, setMessage] = useState('');
   const [side, setSide] = useState<AnswerSide | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(!!bill);
   const kind = bill && billCheckView(bill, snap.readings).differs ? 'readings_differ' : 'estimated';
-  const view = noteView(kind, draft, {
+  const view = noteView(kind, draft?.id === bill?.id ? draft?.request ?? null : null, {
     NAME: name, ACCOUNT: account, BILL_DATE: bill ? formatBillDate(bill) : undefined,
     READINGS_TABLE: formatReadingsTable(snap.readings, bill?.period_end),
   });
@@ -42,13 +42,14 @@ export function Note({ id }: { id?: string }) {
   async function write() {
     setBusy(true);
     setSide(null);
+    setDraft(null);
     setMessage('');
     try {
       const next = await writeProviderNote(app.hybrid.router, kind, cloudOpen() ? {} : { mode: 'ONLY_ON_DEVICE' }, setSide, words => {
         setMessage(words);
         setManual(current => current ?? {});
       });
-      setDraft(next);
+      setDraft(next ? { id: bill?.id, request: next } : null);
       if (next) setManual(null);
     } finally { setBusy(false); }
   }

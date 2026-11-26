@@ -31,7 +31,7 @@ it('keeps bill details out of the journal and every cloud request and asks befor
       async generate(input) {
         bodies.push(structuredClone(input));
         const output = input.prompt.includes('estimated')
-          ? { subject: 'Please check this bill', body: '{{NAME}} {{ACCOUNT}} {{READINGS_TABLE}} {{BILL_DATE}}' }
+          ? { subject: 'Bill check', body: 'Could you please check the estimated reading on my bill?' }
           : input.prompt.toLowerCase().includes('meter') ? { digits: '1234' } : { text: '120 W' };
         return { text: JSON.stringify(output), source: 'cloud', sourceReported: true };
       },

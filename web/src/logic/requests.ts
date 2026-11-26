@@ -6,7 +6,8 @@ import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
 import { checkMeter } from '@shared/logic/meterCheck';
 import { allDayHours, cloudHoursBody, matchHours, nightGuesses, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
 import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
-import { checkCutText, checkNoteText, cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
+import { cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
+import { checkCutTip, checkNoteRequest } from '@shared/logic/writing';
 import { personalHit } from '@shared/logic/personalScan';
 import { cardId } from '@shared/logic/cardId';
 import type { Reading } from '@shared/logic/watts';
@@ -177,25 +178,23 @@ export async function readRates(router: Router, schedule: string, opts: RunOptio
   return answer.ok ? { cards: checkRateCards(schedule, answer.value?.cards ?? []), side: sourceSide(answer) } : { reason: answer.reason, failure: answer.failure };
 }
 
-const plainCut = (cut: CutText) => ({ ...cut, thing_name: plainName(cut.thing_name), text: plainText(cut.text) });
-const plainNote = (note: NoteText) => ({ ...note, subject: plainName(note.subject), body: plainText(note.body) });
-
 export async function writeCuts(router: Router, names: string[], opts: RunOptions, onSide?: OnSide, onTimeout?: OnTimeout) {
   const body = cloudCutsBody({ thing_names: names });
   const answer = await router.runChecked<{ cuts: CutText[] }>('f7_cuts', {
     prompt: fill(f7, { thing_names: JSON.stringify(body.thing_names) }),
-  }, { opts, check: value => value.cuts.every(cut => checkCutText(plainCut(cut), names).ok) ? { ok: true } : { ok: false, reason: 'app_check' } });
+  }, { opts, check: ({ cuts }) => cuts.length === 1 && checkCutTip(cuts[0]!, names)
+    ? { ok: true } : { ok: false, reason: 'app_check' } });
   reportDeviceTimeout(answer, onTimeout);
   if (answer.ok && answer.value?.cuts.length) onSide?.(sourceSide(answer));
-  return answer.ok ? (answer.value?.cuts ?? []).map(plainCut) : [];
+  return answer.ok ? answer.value?.cuts ?? [] : [];
 }
 
 export async function writeProviderNote(router: Router, kind: NoteCase, opts?: RunOptions, onSide?: OnSide, onTimeout?: OnTimeout) {
   const answer = await router.runChecked<NoteText>('f8_note', { prompt: fill(f8, cloudNoteBody({ kind })) },
-    { opts, check: value => checkNoteText(plainNote(value)) });
+    { opts, check: value => checkNoteRequest(value.body, kind) ? { ok: true } : { ok: false, reason: 'app_check' } });
   reportDeviceTimeout(answer, onTimeout);
   if (answer.ok && answer.value) onSide?.(sourceSide(answer));
-  return answer.ok && answer.value ? plainNote(answer.value) : null;
+  return answer.ok ? answer.value?.body ?? null : null;
 }
 
 // The schedule queue keeps its jobs and payloads in the work table under their own prefix: apart from the shell's

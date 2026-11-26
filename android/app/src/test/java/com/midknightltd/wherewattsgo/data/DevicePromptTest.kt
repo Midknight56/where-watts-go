@@ -28,7 +28,8 @@ class DevicePromptTest {
 
     private fun picture() = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
     private fun fact(value: String, quote: String) = """{"value":$value,"quote":"$quote"}"""
-    private val cutLine = "Please run it {{HOURS}} hours a day instead of {{HOURS_NOW}} to save {{SAVE_KWH}} and {{SAVE_MONEY}}."
+    private val cutLine = "Start with the Fridge."
+    private val noteRequest = "Could you please check the estimated reading on my bill?"
     private val billText = "From 2026-10-01 To 2026-10-31 Energy used 400 kWh Total 150.00"
 
     private val cases = listOf(
@@ -50,14 +51,14 @@ class DevicePromptTest {
         Case(F5_METER, """{"digits":"1000"}""", null, "\"ok\":true") {
             core.readMeter(picture(), ByteArray(8), "2026-10-31").answer?.toString()
         },
-        Case(F7_CUTS, """{"cuts":[{"thing_name":"Fridge","text":"$cutLine"}]}""", "Fridge", "Please run it ") {
+        Case(F7_CUTS, """{"cuts":[{"thing_name":"Fridge","text":"$cutLine"}]}""", "Fridge", cutLine) {
             Seed.workspace(core)
             core.saveThing(ThingUse("Fridge", 150.0, null, null, null, 8.0, 100.0), "thing-1", "typed", "none", emptyMap(), null)
             core.saveBill(BillRecord("bill-1", "2026-10-01", "2026-10-31", 400.0, 15_000))
-            core.writeCuts().firstOrNull { it.side != null }?.text
+            core.writeCuts()?.text
         },
-        Case(F8_NOTE, """{"subject":"Please check my bill","body":"Hello, please check it."}""", "estimated", "Please check my bill") {
-            core.writeNote("estimated").takeIf { it.side != null }?.subject
+        Case(F8_NOTE, """{"subject":"Bill check","body":"$noteRequest"}""", "estimated", noteRequest) {
+            core.writeNote("estimated").takeIf { it.side != null }?.body
         },
     )
 
@@ -118,13 +119,12 @@ class DevicePromptTest {
         assertEquals(emptyList(), faults)
     }
 
-    /** The phone copies the example's wording: a line without the unit read "save 1.49 and $1" on a Pixel. */
-    @Test fun theCutExampleNamesTheEnergyUnit() = runTest {
-        val case = cases.single { it.feature == F7_CUTS }
-        val w = echoing(case)
-        case.read(w)
-        val prompt = w.engine.calls.first { it.spec.feature == F7_CUTS }.prompt
-        assertTrue("{{SAVE_KWH}} kWh" in assertNotNull(exampleAnswer(prompt)))
+    @Test fun theCutAndNoteExamplesPassTheSentenceChecks() {
+        val cut = deviceExamples.getValue(F7_CUTS).answer.getValue("cuts").jsonArray.single().jsonObject
+        assertTrue(checkCutTip(cut.getValue("thing_name").jsonPrimitive.content,
+            cut.getValue("text").jsonPrimitive.content, listOf("Jade kiln")))
+        val note = deviceExamples.getValue(F8_NOTE).answer.getValue("body").jsonPrimitive.content
+        assertTrue(checkNoteRequest(note, "readings_differ"))
     }
 
     @Test fun theCloudPromptHasNoExample() = runTest {

@@ -55,11 +55,9 @@ internal fun NoteScreen(core: Core, nav: NavState, id: String, kind: String) {
             scope.launch {
                 busy = true
                 deviceTimedOut = false
+                template = builtinNote(kind)
                 try {
-                    val proposed = core.writeNote(kind) { deviceTimedOut = true; manual = true }
-                    val markers = values.keys.associateWith { "x" }
-                    template = if (fillNote(proposed.subject, proposed.body, markers).word("body") != null) proposed
-                        else builtinNote(kind)
+                    template = core.writeNote(kind) { deviceTimedOut = true; manual = true }
                     if (template.side != null) {
                         manual = false
                         typedSubject = null

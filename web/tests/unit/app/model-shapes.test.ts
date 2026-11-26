@@ -27,16 +27,16 @@ describe('real phone answer shapes are read', () => {
     expect(out.matched.map((m) => m.thing_name)).toEqual(['Fridge']);
   });
   it('cut lines as a bare list in a fence', async () => {
-    const text = 'Run it {{HOURS}} hours a day instead of {{HOURS_NOW}} to save {{SAVE_KWH}} and {{SAVE_MONEY}}.';
+    const text = 'Start with the Fridge.';
     const router = await answer('```json\n[{"thing_name":"Fridge","text":"' + text + '"}]\n```');
     const { writeCuts } = await import('../../../src/logic/requests');
     expect(await writeCuts(router, ['Fridge'], device)).toEqual([{ thing_name: 'Fridge', text }]);
   });
   it('a provider note in a fence with words around it', async () => {
-    const body = 'Hello,\n\nPlease check the bill dated {{BILL_DATE}} for account {{ACCOUNT}}.\n\n{{READINGS_TABLE}}\n\nThank you,\n{{NAME}}';
+    const body = 'Could you please check the estimated reading on my bill?';
     const router = await answer(wrapped({ subject: 'Please check my bill', body }));
     const { writeProviderNote } = await import('../../../src/logic/requests');
-    expect(await writeProviderNote(router, 'estimated', device)).toEqual({ subject: 'Please check my bill', body });
+    expect(await writeProviderNote(router, 'estimated', device)).toBe(body);
   });
   it('a bad value in a fence is still refused', async () => {
     const router = await answer(wrapped({ watts: { value: 'seven', quote: 'Lamp rated 7.5 W' }, volts: null, amps: null, kwh_per_year: null }));

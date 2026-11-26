@@ -70,17 +70,20 @@ class ModelShapesTest {
     }
 
     @Test fun cutLinesAsABareList() = runTest {
-        val line = "Please run it {{HOURS}} hours a day instead of {{HOURS_NOW}} to save {{SAVE_KWH}} and {{SAVE_MONEY}}."
+        val line = "Start with the Fridge."
         val w = world(F7_CUTS, fenced("""[{"thing_name":"Fridge","text":"$line"}]"""))
         Seed.workspace(w.core)
         assertTrue(w.core.saveThing(ThingUse("Fridge", 150.0, null, null, null, 8.0, 100.0), "thing-1", "typed", "none", emptyMap(), null))
         assertTrue(w.core.saveBill(BillRecord("bill-1", "2026-10-01", "2026-10-31", 400.0, 15_000)))
-        assertTrue(w.core.writeCuts().single().text.startsWith("Please run it "))
+        assertEquals(CutTip("Fridge", line, "device"), w.core.writeCuts())
+        val event = w.core.telemetry.events.value.single { it.name == "cut_write" }
+        assertEquals(mapOf("count" to 1, "source" to "device"), event.params)
     }
 
     @Test fun aNoteInAFence() = runTest {
-        val note = world(F8_NOTE, wrapped("""{"subject":"Please check my bill","body":"Hello, please check it."}""")).core.writeNote("estimated")
-        assertEquals("Please check my bill", note.subject)
+        val body = "Could you please check the estimated reading on my bill?"
+        val note = world(F8_NOTE, wrapped("""{"subject":"Please check my bill","body":"$body"}""")).core.writeNote("estimated")
+        assertEquals(builtinNote("estimated", body).copy(side = "device"), note)
     }
 
     @Test fun aBadValueInAFenceIsStillRefused() = runTest {

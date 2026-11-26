@@ -1,3 +1,7 @@
-Write a short polite note asking the power provider to check the bill. Return subject and body. Keep {{NAME}}, {{ACCOUNT}}, {{READINGS_TABLE}} and {{BILL_DATE}} as slots in the note. Do not write digits or work anything out.
+Return subject and body. Use "Bill check" for subject.
+In body, write one polite sentence starting with "Could you please check".
+For estimated, ask about the estimated reading on the bill.
+For readings_differ, ask why the meter readings do not match the bill.
+Use no names, numbers, slots, brackets, greeting or sign off.
 
 Kind of case: {kind}
