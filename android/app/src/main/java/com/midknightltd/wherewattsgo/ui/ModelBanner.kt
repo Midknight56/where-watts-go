@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 fun gateLine(g: GateState): String = when (g) {
     GateState.Checking -> S("common.reading")
     GateState.Missing -> S("gate.phone_none")
+    is GateState.CheckFailed -> S("gate.check_failed")
     is GateState.CanDownload -> S("gate.downloadable")
     is GateState.Downloading -> S("gate.downloading", "pct" to downloadPct(g))
     is GateState.Ready -> S("gate.available")
@@ -51,8 +52,9 @@ fun ModelMissingCard(gate: GateState, cloud: Boolean, onType: () -> Unit, onClou
     if (gate is GateState.Ready || gate is GateState.Checking || gate is GateState.Downloading) return
     CardBox(modifier = Modifier.fillMaxWidth().testTag("model-missing")) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-            Text(text = S("gate.missing"), style = Type.bodyBold, color = Tokens.p.text)
-            Text(text = gateLine(gate), style = Type.small, color = Tokens.p.secondText)
+            val checkFailed = gate is GateState.CheckFailed
+            Text(text = if (checkFailed) gateLine(gate) else S("gate.missing"), style = Type.bodyBold, color = Tokens.p.text)
+            if (!checkFailed) Text(text = gateLine(gate), style = Type.small, color = Tokens.p.secondText)
             // Stacked: a button fills its row, so two on one row left Use the cloud with no width.
             PillButton(text = S("gate.type_it"), onClick = onType, modifier = Modifier.fillMaxWidth().testTag("model-type"))
             if (cloud) PillButton(text = S("gate.use_cloud"), kind = ActionKind.Second, onClick = onCloud, modifier = Modifier.fillMaxWidth().testTag("model-cloud"))
@@ -74,7 +76,7 @@ internal fun Core.readCloudAvailable(feature: String, prompt: () -> KitPrompt): 
 internal fun ReadModelMissing(core: Core, gate: GateState, onType: () -> Unit) {
     CardBox(modifier = Modifier.fillMaxWidth().testTag("model-missing")) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.gap)) {
-            Text(text = S("gate.not_ready"), style = Type.bodyBold, color = Tokens.p.text)
+            Text(text = if (gate is GateState.CheckFailed) gateLine(gate) else S("gate.not_ready"), style = Type.bodyBold, color = Tokens.p.text)
             PillButton(S("gate.type_it"), primary = false, onClick = onType, modifier = Modifier.testTag("model-type"))
             if (gate is GateState.CanDownload) {
                 PillButton(S("gate.get"), primary = false, modifier = Modifier.testTag("model-get"), onClick = {

@@ -57,8 +57,11 @@ class ReadModelMissingTest {
         }
     }
 
-    private fun open(screen: Screen, cloud: Boolean = false, answer: FakeAnswer? = null): DebugWorld {
-        val world = DebugWorld(scope, device = FakeDeviceControl(DeviceStatus.DOWNLOADABLE),
+    private fun open(
+        screen: Screen, cloud: Boolean = false, answer: FakeAnswer? = null, checkFails: Boolean = false,
+    ): DebugWorld {
+        val device = FakeDeviceControl(DeviceStatus.DOWNLOADABLE).apply { statusCheckFails = checkFails }
+        val world = DebugWorld(scope, device = device,
             world = FakeWorld(deviceAvailable = false), answers = listOfNotNull(answer))
         runBlocking { world.core.start() }
         Seed.workspace(world.core)
@@ -163,6 +166,24 @@ class ReadModelMissingTest {
     @Test fun ordinaryHoursReadAsksForPermissionBeforeSending() {
         val answer = FakeAnswer(F3_HOURS, side = "IN_CLOUD", text = """{"items":[{"thing_name":"TV","hours_per_day":4}]}""")
         val world = open(Screen.Hours, cloud = true, answer = answer)
+        rule.judgeFill(D("hours_title"), "TV for 4 hours")
+        approve(world, F3_HOURS, "read_hours")
+        rule.onNodeWithText("TV 4 h").assertExists()
+    }
+
+    @Test fun failedCheckInHoursShowsTheCheckLineAndKeepsTyping() {
+        open(Screen.Hours, checkFails = true)
+        rule.onNodeWithText("Could not check the on device model. Try again.").assertExists()
+        rule.onNodeWithText(S("gate.not_ready")).assertDoesNotExist()
+        rule.onNodeWithTag("model-type").assertIsEnabled()
+        rule.onNodeWithTag("model-get").assertDoesNotExist()
+        rule.onNodeWithTag("model-cloud").assertDoesNotExist()
+    }
+
+    @Test fun failedCheckInHoursKeepsTheOrdinaryCloudRead() {
+        val answer = FakeAnswer(F3_HOURS, side = "IN_CLOUD", text = """{"items":[{"thing_name":"TV","hours_per_day":4}]}""")
+        val world = open(Screen.Hours, cloud = true, answer = answer, checkFails = true)
+        assertTrue(world.core.gate.state.value is GateState.CheckFailed)
         rule.judgeFill(D("hours_title"), "TV for 4 hours")
         approve(world, F3_HOURS, "read_hours")
         rule.onNodeWithText("TV 4 h").assertExists()
