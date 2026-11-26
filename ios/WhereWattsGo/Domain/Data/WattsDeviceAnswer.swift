@@ -56,6 +56,17 @@ nonisolated enum WattsDeviceAnswer {
     }
   }
 
+  static func omittedLabelQuotes(_ omissions: [LeftOut]) -> [String: String] {
+    var quotes: [String: String] = [:]
+    for omission in omissions {
+      let field = omission.path.dropFirst()
+      guard !field.contains("/"), omission.raw["value"] == .null,
+            let quote = omission.raw["quote"]?.stringValue else { continue }
+      quotes[String(field)] = quote
+    }
+    return quotes
+  }
+
   static func decode<Value: Decodable>(_ type: Value.Type, json: JSONValue) -> Value? {
     try? JSONDecoder().decode(type, from: Data(json.serialized().utf8))
   }

@@ -69,6 +69,43 @@ public func labelDecimal(in words: String, field key: String) -> Double? {
     }
 }
 
+private func recoverLabelFact(text: String, quote: String, field: LabelAnswer.CodingKeys) -> Quoted<Double>? {
+    guard exactQuote(text, quote: quote) else { return nil }
+    let phrase = trimmed(quote)
+    let source = text as NSString
+    let full = NSRange(location: 0, length: source.length)
+    // Require a complete number and unit from the source, so "20 W" cannot be cut out of "20 Wh".
+    guard let match = labelNumber.matches(in: text, range: full).first(where: {
+        source.substring(with: $0.range).utf8.elementsEqual(phrase.utf8)
+    }) else { return nil }
+    let suffix = match.range(at: 2)
+    guard suffix.location != NSNotFound else { return nil }
+
+    let exponent: String
+    switch (field, source.substring(with: suffix).lowercased()) {
+    case (.watts, "kw"):
+        exponent = "e3"
+    case (.watts, "w"), (.volts, "v"), (.amps, "a"), (.kwhPerYear, "kwh"):
+        exponent = ""
+    default:
+        return nil
+    }
+
+    let written = source.substring(with: match.range(at: 1))
+    let parts = written.split(separator: ",")
+    let normalized: String
+    switch parts.count {
+    case 1:
+        normalized = written
+    case 2 where !written.contains("."):
+        normalized = parts.joined(separator: parts[1].count == 3 ? "" : ".")
+    default:
+        return nil
+    }
+    guard let value = Double(normalized + exponent), value.isFinite else { return nil }
+    return Quoted(value: value, quote: quote)
+}
+
 public func quotesNumber(_ text: String, fact: Quoted<Double>) -> Bool {
     quotesNumber(text, fact: fact, pattern: quotedNumber) { source, match in
         let number = source.substring(with: match.range).replacingOccurrences(of: ",", with: "")
@@ -136,11 +173,20 @@ public struct LabelCheck: Decodable, Equatable, Sendable {
     public let flag: String?
 }
 
-public func checkLabel(text: String, answer: LabelAnswer, limits: WattLimits, omittedFields: [String] = []) -> LabelCheck {
+public func checkLabel(
+    text: String, answer: LabelAnswer, limits: WattLimits, omittedFields: [String] = [],
+    nullValueQuotes: [String: String] = [:]
+) -> LabelCheck {
     var facts = LabelAnswer()
     var refused: [String] = []
+    var remainingOmissions = omittedFields.filter { LabelAnswer.CodingKeys(rawValue: $0) != nil }
 
     func read(_ key: LabelAnswer.CodingKeys, _ fact: Quoted<Double>?, inRange: (Double) -> Bool) -> Quoted<Double>? {
+        if fact == nil, let quote = nullValueQuotes[key.rawValue],
+           let recovered = recoverLabelFact(text: text, quote: quote, field: key), inRange(recovered.value) {
+            remainingOmissions.removeAll { $0 == key.rawValue }
+            return recovered
+        }
         guard let fact else { return nil }
         guard inRange(fact.value), quotesLabelNumber(text, fact: fact, field: key) else {
             refused.append(key.rawValue)
@@ -161,7 +207,7 @@ public func checkLabel(text: String, answer: LabelAnswer, limits: WattLimits, om
             flag = "check the label"
         }
     }
-    refused += omittedFields.filter { LabelAnswer.CodingKeys(rawValue: $0) != nil }
+    refused += remainingOmissions
     return LabelCheck(facts: facts, refused: refused, flag: flag)
 }
 
