@@ -25,10 +25,10 @@ struct WorkspaceFixture {
   private var folder: URL { FileManager.default.temporaryDirectory.appending(path: id) }
 
   func makeApp(steps: [FakeBackend.Step] = [], account: (any AccountRemote)? = nil, online: Bool = true,
-               shared: URL? = nil,
+               shared: URL? = nil, backend: (any ModelBackend)? = nil, credentialClock: any HybridKit.Clock = SystemClock(),
                finishedJobHandlers: [String: (CloudJob, Workspace) -> Workspace?] = [:]) -> AppModel {
     AppModel(shared: shared, folder: folder, defaults: UserDefaults(suiteName: id)!,
-             backend: FakeBackend(steps), online: online, account: account,
+             backend: backend ?? FakeBackend(steps), online: online, credentialClock: credentialClock, account: account,
              now: { "2026-11-22" }, finishedJobHandlers: finishedJobHandlers)
   }
 

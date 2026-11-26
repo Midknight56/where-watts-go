@@ -33,7 +33,7 @@ struct WattsMeter: View {
       }
       if pickPhoto { WattsPhotoControls { data in takePhoto(data) } }
       if editing { fields }
-      if busy { ReadingMark(word: S.t("common.reading")) }
+      if busy { ReadingMark(word: app.wattsCredentialWait(for: .meter) ?? S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
       if let side { SourceChip(side: side) }
       if editing { actions }

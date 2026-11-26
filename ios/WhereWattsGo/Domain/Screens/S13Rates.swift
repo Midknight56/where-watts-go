@@ -38,11 +38,15 @@ struct WattsRates: View {
       } else {
         WattsAction(key: "rates_add", id: "S13.add", style: .main) { add = true }
       }
-      if busy { ReadingMark(word: S.t("common.reading")) }
+      let credentialWait = app.wattsCredentialWait(for: .rates)
+      if let credentialWait { ReadingMark(word: credentialWait) }
+      else if busy { ReadingMark(word: S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
       if jobs.contains(.queued) {
-        WattsMessage(key: !app.online ? "rates_queued"
-          : app.wattsCloudBlock("") != nil ? "cloud_actions" : "rates_waiting_cloud")
+        if credentialWait == nil {
+          WattsMessage(key: !app.online ? "rates_queued"
+            : app.wattsCloudBlock("") != nil ? "cloud_actions" : "rates_waiting_cloud")
+        }
       } else if jobs.contains(.failed) {
         WattsMessage(key: "rate_failed", warning: true)
       }

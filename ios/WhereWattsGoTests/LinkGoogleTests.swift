@@ -4,6 +4,7 @@ import Testing
 
 @MainActor
 final class WorkspaceLinker: GoogleLinker {
+  var currentUID: String?
   var answer: LinkOut = .linked
   var other: OtherWorkspace? = OtherWorkspace(count: 3, savedAt: "2026-11-18T14:05:00.000Z")
   var accountWorkspace: JSONValue?

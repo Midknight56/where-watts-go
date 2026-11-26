@@ -27,7 +27,7 @@ struct WattsHours: View {
           wattsDismissKeyboard()
           Task { await read() }
         }
-        if busy { ReadingMark(word: S.t("common.reading")) }
+        if busy { ReadingMark(word: app.wattsCredentialWait(for: .hours) ?? S.t("common.reading")) }
         if let side { SourceChip(side: side) }
         suggestions
       }

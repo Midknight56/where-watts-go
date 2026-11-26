@@ -146,7 +146,7 @@ struct WattsAddThing: View {
           Task { await readLabel() }
         }
       }
-      if busy { ReadingMark(word: S.t("common.reading")) }
+      if busy { ReadingMark(word: app.wattsCredentialWait(for: .label, .labelPhoto) ?? S.t("common.reading")) }
       if let warning { WattsMessage(key: warning, warning: true) }
       if flag { WattsMessage(key: "check_label", warning: true) }
       if let side { SourceChip(side: side) }

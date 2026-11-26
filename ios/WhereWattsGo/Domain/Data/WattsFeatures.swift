@@ -54,6 +54,11 @@ nonisolated struct WattsModelAnswer<Value: Sendable>: Sendable {
 }
 
 extension AppModel {
+  func wattsCredentialWait(for features: WattsFeature...) -> String? {
+    guard credentialWaits.values.contains(where: { features.contains($0) }) else { return nil }
+    return linker?.currentUID == nil ? S.t("wait.sign_in") : S.t("wait.cloud_pending")
+  }
+
   var wattsCanUsePhoto: Bool {
     let key = "iphone_photo_cloud"
     let enabled = config.string(key) == nil || config.bool(key)
@@ -185,12 +190,18 @@ extension AppModel {
       WattsAnswerDecoder.decode(type, text: text, feature: feature.rawValue, onDevice: source == .onDevice,
                                 validate: { schema.isValid(json: $0) })
     }
-    let result = await ai.router.run(spec, prompt: sent, files: files, checkWithSource: { text, source in
-      guard decode(text, source) != nil else {
-        return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
-      }
-      return .pass
-    })
+    let runID = UUID()
+    let result = await AIService.$showCredentialWait.withValue({
+      self.credentialWaits[runID] = feature
+    }) {
+      defer { if credentialWaits[runID] != nil { credentialWaits.removeValue(forKey: runID) } }
+      return await ai.router.run(spec, prompt: sent, files: files, checkWithSource: { text, source in
+        guard decode(text, source) != nil else {
+          return .reject(reason: "schema", rule: "Return a JSON object matching the provided schema.")
+        }
+        return .pass
+      })
+    }
     await refreshLedger()
     switch result {
     case let .answer(answer):

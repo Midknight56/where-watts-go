@@ -21,7 +21,7 @@ struct WattsNote: View {
         wattsDismissKeyboard()
         Task { await write() }
       }
-      if busy { ReadingMark(word: S.t("writing")) }
+      if busy { ReadingMark(word: app.wattsCredentialWait(for: .note) ?? S.t("writing")) }
       if let draft = filled, let subject = draft.note.subject, let body = draft.note.body {
         WattsCard {
           Text(plainAnswer(subject)).font(T.title)
