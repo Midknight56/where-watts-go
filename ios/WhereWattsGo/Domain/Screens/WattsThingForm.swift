@@ -83,6 +83,7 @@ struct WattsThingInput {
 struct WattsThingForm: View {
   var prefix: String
   @Binding var input: WattsThingInput
+  var refusedLabelFields: [String] = []
   @State private var extras = false
   @Environment(AppModel.self) private var app
 
@@ -98,6 +99,11 @@ struct WattsThingForm: View {
       WattsField(key: "volts", id: "\(prefix).volts", text: $input.volts, keyboard: .decimalPad)
       WattsField(key: "amps", id: "\(prefix).amps", text: $input.amps, keyboard: .decimalPad)
       WattsField(key: "yearly_kwh", id: "\(prefix).yearly", text: $input.yearly, keyboard: .decimalPad)
+    }
+    .onChange(of: refusedLabelFields, initial: true) {
+      if refusedLabelFields.contains(where: { $0 == "volts" || $0 == "amps" || $0 == "kwh_per_year" }) {
+        extras = true
+      }
     }
   }
 }

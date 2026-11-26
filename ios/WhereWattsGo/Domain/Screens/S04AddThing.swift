@@ -15,6 +15,7 @@ struct WattsAddThing: View {
   @State private var form = WattsThingInput()
   @State private var label = ""
   @State private var warning: String?
+  @State private var refusedLabelFields: [String] = []
   @State private var side: SourceChip.Side?
   @State private var flag = false
   @State private var photo: Data?
@@ -161,7 +162,7 @@ struct WattsAddThing: View {
     if flag { WattsMessage(key: "check_label", warning: true) }
     if let side { SourceChip(side: side) }
     Group {
-      WattsThingForm(prefix: "S04", input: $form)
+      WattsThingForm(prefix: "S04", input: $form, refusedLabelFields: refusedLabelFields)
     }
     .id("S04.typed-form")
     WattsAction(key: "save", id: "S04.save", style: .main, held: busy, action: save)
@@ -226,10 +227,12 @@ struct WattsAddThing: View {
     side = nil
     defer { busy = false }
     guard let answer = await app.readWattsLabel(label) else {
+      refusedLabelFields = []
       warning = "no_model_label"
       return
     }
     let facts = answer.value.facts
+    refusedLabelFields = answer.value.refused
     if facts.watts == nil && facts.kwhPerYear == nil && (facts.volts == nil || facts.amps == nil) {
       warning = answer.value.refused.isEmpty ? "no_model_label" : "label_value_refused"
     } else {

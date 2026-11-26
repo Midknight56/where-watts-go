@@ -4,8 +4,7 @@ import HybridKitTesting
 import Testing
 @testable import WhereWattsGo
 
-/// DEVICE-READ-LIMIT: the gate screen's check is bounded. A ready check that never answers shows not ready after at
-/// most 5 s, and the next check reads again.
+/// The gate screen's check is bounded. A stalled check offers a retry after at most 5 s.
 @MainActor
 struct GateCheckTests {
   @Test func aStalledReadyCheckShowsNotReadyAndTheNextCheckReadsAgain() async {
@@ -19,7 +18,8 @@ struct GateCheckTests {
     let start = ContinuousClock.now
     await app.refreshGate()
     let took = start.duration(to: .now)
-    #expect(app.gateState == .missing(.unknown))
+    #expect(app.gateState == .checkFailed(timedOut: true))
+    #expect(ModelGate.defaultSentence(app.gateState) == "Could not check the on device model. Try again.")
     #expect(took < .seconds(7), "\(took)")
     backend.stall(.availability, on: false)
     await app.refreshGate()

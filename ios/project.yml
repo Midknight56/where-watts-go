@@ -82,6 +82,8 @@ targets:
     platform: iOS
     sources:
       - path: WhereWattsGoTests
+      - path: ../android/kit/src/test/resources/device-salvage/phone-answers.json
+        buildPhase: resources
     dependencies:
       - target: WhereWattsGo
       - package: WhereWattsGoLogic

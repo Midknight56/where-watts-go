@@ -82,6 +82,8 @@ public func cloudHoursBody(line: String, thingNames: [String]) -> CloudHoursBody
 // Port of shared/logic/hoursMatch.ts; shared/fixtures/logic/hours_all_day.json holds the cases.
 // Words that say a thing never stops.
 private let allDayWords = hoursRegex(#"\b(?:all day(?: long)?|all the time|always on|always plugged in|a?round the clock|day and night|non[- ]?stop)\b|\b24\s*/\s*7(?![\d/])"#)
+
+public func isAllDayWords(_ text: String) -> Bool { allDayWords.found(in: text) }
 // Words that say a thing runs through the night. They name no number of hours, so the person says.
 private let allNightWords = hoursRegex(#"\b(?:all night(?: long)?|over ?night|through the night)\b"#)
 // The all day words about some days or some times only, or turned round, say nothing about every day.
