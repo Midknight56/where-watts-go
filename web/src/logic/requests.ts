@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
 import { plainName, plainText } from '../ai/modelWords';
-import { deviceMeter } from '../ai/features';
 import { answerJson, createCloudQueue, HybridError, type Attachment, type CheckedResult, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
 import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
@@ -217,7 +216,7 @@ export async function readMeterPhoto(router: Router, image: Attachment, at: stri
   const device = opts.mode === 'ONLY_ON_DEVICE' ||
     (opts.mode === 'PREFER_ON_DEVICE' && !await router.willUseCloud('f5_meter', input, opts));
   const answer = device
-    ? await router.runChecked<MeterPhotoAnswer>(deviceMeter.id, {
+    ? await router.runChecked<MeterPhotoAnswer>('f5_meter_device', {
       ...input, prompt: fill(f5Device, { max_device_digits: String(meterPhoto.max_device_digits) }),
     })
     : await router.runChecked<MeterPhotoAnswer>('f5_meter', input, { opts });
