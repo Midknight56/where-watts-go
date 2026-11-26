@@ -19,7 +19,7 @@ const features = [
   { answer: 'f1_label_text', prompt: 'f1_label_photo' },
   { answer: 'f2_label', prompt: 'f2_label', fixture: 'f2_labels', count: 40 },
   { answer: 'f3_hours', prompt: 'f3_hours', fixture: 'f3_lines', count: 30 },
-  { answer: 'f4_bill', prompt: 'f4_bill', fixture: 'f4_bills', count: 15 },
+  { answer: 'f4_bill', prompt: 'f4_bill', fixture: 'f4_bills', count: 25 },
   { answer: 'f5_meter', prompt: 'f5_meter', fixture: 'f5_meter', count: 2 },
   { answer: 'f6_rates', prompt: 'f6_rates', fixture: 'f6_rates', count: 2 },
   { answer: 'f7_cuts', prompt: 'f7_cuts', fixture: 'f7_cuts', count: 2 },

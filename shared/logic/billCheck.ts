@@ -33,7 +33,55 @@ function quotedDate(text: string, fact: Quoted<string>): boolean {
   }
   const name = `${months[month - 1]}[a-z]*`;
   const d = `0?${day}(?:st|nd|rd|th)?`;
-  return new RegExp(`\\b(?:${name}\\s+${d}|${d}\\s+${name})[ ,]+${year}\\b`).test(quote);
+  return new RegExp(`\\b(?:${name}\\s+${d}|${d}\\s+${name})[ ,]+${year}\\b`).test(quote)
+    || datedByRange(text, fact.quote, year, month, day);
+}
+
+// A bill often writes the year once for the whole period: "Oct 1 to Oct 31, 2026", "1 Oct - 31 Oct 2026".
+const MONTH = `(?:${months.join('|')})[a-z]*\\.?`;
+const DAY = '\\d{1,2}(?:st|nd|rd|th)?';
+const TO = '\\s*(?:-|–|—|\\bto\\b|\\bthrough\\b|\\bthru\\b|\\buntil\\b)\\s*';
+const YEAR = '(?:,\\s*|\\s+)';
+const ranges = [
+  // The month first. The end may leave its month out: "October 1 to 31, 2026".
+  `\\b(${MONTH}\\s+${DAY})(?:${YEAR}(\\d{4}))?${TO}((?:${MONTH}\\s+)?${DAY})${YEAR}(\\d{4})\\b`,
+  // The day first. The start may leave its month out: "1 to 31 October 2026".
+  `\\b(${DAY}(?:\\s+${MONTH})?)(?:${YEAR}(\\d{4}))?${TO}(${DAY}\\s+${MONTH})${YEAR}(\\d{4})\\b`,
+];
+
+/**
+ * True when the source states this date as one end of a written range and the quote holds that end's own words. The
+ * year comes from the range: a start after the end belongs to the year before (Dec 15 to Jan 14, 2027).
+ */
+function datedByRange(text: string, quote: string, year: number, month: number, day: number): boolean {
+  const monthOf = (words: string) => months.findIndex((m) => new RegExp(`\\b${m}`, 'i').test(words)) + 1;
+  const dayOf = (words: string) => Number(/\d{1,2}/.exec(words)![0]);
+  const covered = (from: number, to: number) => {
+    for (let at = text.indexOf(quote); at !== -1; at = text.indexOf(quote, at + 1)) {
+      if (at <= from && at + quote.length >= to) return true;
+    }
+    return false;
+  };
+  return ranges.some((pattern) => [...text.matchAll(new RegExp(pattern, 'gi'))].some((found) => {
+    const [all, first, firstYear, last, lastYear] = found;
+    const startMonth = monthOf(first) || monthOf(last);
+    const endMonth = monthOf(last) || monthOf(first);
+    const endYear = Number(lastYear);
+    const startYear = firstYear ? Number(firstYear)
+      : startMonth * 100 + dayOf(first) <= endMonth * 100 + dayOf(last) ? endYear : endYear - 1;
+    const startAt = found.index!;
+    const endAt = startAt + all.lastIndexOf(last, all.length - lastYear.length - 1);
+    return (startYear === year && startMonth === month && dayOf(first) === day && covered(startAt, startAt + first.length))
+      || (endYear === year && endMonth === month && dayOf(last) === day && covered(endAt, endAt + last.length));
+  }));
+}
+
+/** The source's own words for a quote that differs from them only in capital letters. */
+function asWritten(text: string, quote: string): string {
+  if (text.includes(quote)) return quote;
+  const lower = text.toLowerCase();
+  const at = lower.length === text.length ? lower.indexOf(quote.toLowerCase()) : -1;
+  return at === -1 ? quote : text.slice(at, at + quote.length);
 }
 
 // Convert the copied major amount to cents by its decimal places, with no rounding.
@@ -53,9 +101,10 @@ export function checkBill(text: string, answer: BillAnswer) {
     convert: (value: V) => T | null,
   ): T | null {
     if (!fact) return null;
-    const value = check(text, fact) ? convert(fact.value) : null;
+    const said = { ...fact, quote: asWritten(text, fact.quote) };
+    const value = check(text, said) ? convert(said.value) : null;
     if (value === null) refused.push(field);
-    else quotes[field] = fact.quote;
+    else quotes[field] = said.quote;
     return value;
   }
 
@@ -71,21 +120,32 @@ export function checkBill(text: string, answer: BillAnswer) {
   const prev_reading = read('prev_reading', answer.prev_reading, quotesNumber, nonnegative);
   const curr_reading = read('curr_reading', answer.curr_reading, quotesNumber, nonnegative);
 
-  if (period_start === null || period_end === null || kwh_billed === null || total_amount === null) {
-    return { ok: false, reason: 'fields', refused } as const;
+  const found = { period_start, period_end, kwh_billed, total_amount, fixed_charges, reading_kind, prev_reading,
+    curr_reading, quotes };
+  // A refused read still gives every field that passed; a pair that disagrees is blank, for the person to fill.
+  function failed(reason: 'fields' | 'period' | 'reading_order', ...blank: Array<keyof BillAnswer>) {
+    const partial: PartialBill = { ...found, quotes: { ...quotes } };
+    for (const field of blank) {
+      Object.assign(partial, { [field]: null });
+      delete partial.quotes[field];
+    }
+    return { ok: false, reason, refused, partial } as const;
   }
-  if (period_end <= period_start) return { ok: false, reason: 'period', refused } as const;
+
+  if (period_start === null || period_end === null || kwh_billed === null || total_amount === null) return failed('fields');
+  if (period_end <= period_start) return failed('period', 'period_start', 'period_end');
   let flag: 'bill_kwh_mismatch' | null = null;
   if (prev_reading !== null && curr_reading !== null) {
-    if (curr_reading < prev_reading) return { ok: false, reason: 'reading_order', refused } as const;
+    if (curr_reading < prev_reading) return failed('reading_order', 'prev_reading', 'curr_reading');
     const tolerance = Math.max(curr_reading, kwh_billed) * Number.EPSILON;
     if (Math.abs(curr_reading - prev_reading - kwh_billed) > tolerance) flag = 'bill_kwh_mismatch';
   }
-  const bill: BillFields = {
-    period_start, period_end, kwh_billed, total_amount, fixed_charges, reading_kind, prev_reading, curr_reading, quotes,
-  };
+  const bill: BillFields = { ...found, period_start, period_end, kwh_billed, total_amount };
   return { ok: true, bill, refused, flag } as const;
 }
+
+/** What a refused read still gives: any of the four needed fields may be blank. */
+export type PartialBill = { [K in keyof BillFields]: K extends keyof BillUse ? BillFields[K] | null : BillFields[K] };
 
 interface BillLocalDetails {
   account_number?: string;

@@ -31,7 +31,7 @@ class PhoneBillTest {
 
     @Test fun thePhonesBillAnswersAreRead() = runTest {
         val cases = TestShared.cases(TestShared.fixture("logic/phone_bills.json"), "cases")
-        assertEquals(2, cases.size)
+        assertEquals(4, cases.size)
         val faults = cases.mapNotNull { case ->
             val answer = world(F4_BILL, case.str("raw")).core.readBill(case.str("line")).answer
             val bill = answer?.get("bill") as? JsonObject

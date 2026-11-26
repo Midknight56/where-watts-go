@@ -3,7 +3,7 @@ import type { Attachment } from '@kit';
 import { formatBillPeriod } from '@shared/logic/display';
 import { app, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
-import { billError, emptyBill, typedBill } from '../logic/bill';
+import { billError, billRead, emptyBill, typedBill } from '../logic/bill';
 import { filePhoto, photoUrl, readBill, type AnswerSide } from '../logic/requests';
 import { billAmount, energyNumber } from '../logic/watts';
 import { BottomAction, Button, Field, SourceChip, t, Select } from '../ui/parts';
@@ -49,19 +49,11 @@ export function Bills() {
     setBusy(true);
     setSide(null);
     try {
-      const result = await readBill(app.hybrid.router, text, photo);
-      if (!result?.ok) {
-        setMessage(result ? billError(result.reason) : t('no_model_bill'));
-        return;
-      }
-      setValues(Object.fromEntries(Object.entries(emptyBill).map(([key]) => {
-        const name = key as keyof typeof emptyBill;
-        const value = result.bill[name];
-        return [key, value === null ? '' : name === 'total_amount' || name === 'fixed_charges' ? String(Number(value) / 100) : String(value)];
-      })) as typeof emptyBill);
-      setQuotes(result.bill.quotes);
-      setSide(result.side);
-      setMessage(result.flag ? t(result.flag) : result.refused.length ? t('required_fields') : null);
+      const shown = billRead(await readBill(app.hybrid.router, text, photo));
+      if (shown.values) setValues(shown.values);
+      setQuotes(shown.quotes);
+      setSide(shown.side);
+      setMessage(shown.message);
     } catch {
       setMessage(t('no_model_bill'));
     } finally { setBusy(false); }

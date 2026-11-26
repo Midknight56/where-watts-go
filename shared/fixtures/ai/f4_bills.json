@@ -646,7 +646,25 @@
       "expect": {
         "ok": false,
         "reason": "reading_order",
-        "refused": []
+        "refused": [],
+        "partial": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read"
+          }
+        }
       }
     },
     {
@@ -691,7 +709,26 @@
         "reason": "fields",
         "refused": [
           "period_end"
-        ]
+        ],
+        "partial": {
+          "period_start": "2026-10-01",
+          "period_end": null,
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        }
       }
     },
     {
@@ -734,7 +771,25 @@
       "expect": {
         "ok": false,
         "reason": "period",
-        "refused": []
+        "refused": [],
+        "partial": {
+          "period_start": null,
+          "period_end": null,
+          "kwh_billed": 400,
+          "total_amount": 15000,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "kwh_billed": "Use 400 kWh",
+            "total_amount": "Total $150.00",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        }
       }
     },
     {
@@ -779,7 +834,26 @@
         "reason": "fields",
         "refused": [
           "total_amount"
-        ]
+        ],
+        "partial": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 400,
+          "total_amount": null,
+          "fixed_charges": 1234,
+          "reading_kind": "read",
+          "prev_reading": 600,
+          "curr_reading": 1000,
+          "quotes": {
+            "period_start": "From 2026-10-01",
+            "period_end": "To 2026-10-31",
+            "kwh_billed": "Use 400 kWh",
+            "fixed_charges": "Fixed $12.34",
+            "reading_kind": "Meter read",
+            "prev_reading": "Last 600",
+            "curr_reading": "Now 1,000"
+          }
+        }
       }
     },
     {
@@ -844,6 +918,479 @@
           "fixed_charges"
         ],
         "flag": null
+      }
+    },
+    {
+      "name": "a range that writes its year once",
+      "text": "Nova Power bill. Service from Oct 1 to Oct 31, 2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "Service from Oct 1"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "Oct 31"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "Service from Oct 1",
+            "period_end": "Oct 31",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "a quote with another capital letter",
+      "text": "Nova Power bill. Service from Oct 1, 2026 to Oct 31, 2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "Service from Oct 1, 2026"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "To Oct 31, 2026"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "Service from Oct 1, 2026",
+            "period_end": "to Oct 31, 2026",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "a range across the new year",
+      "text": "Service from Dec 15 to Jan 14, 2027. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-12-15",
+          "quote": "Service from Dec 15"
+        },
+        "period_end": {
+          "value": "2027-01-14",
+          "quote": "Jan 14, 2027"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-12-15",
+          "period_end": "2027-01-14",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "Service from Dec 15",
+            "period_end": "Jan 14, 2027",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "a dash range with no comma",
+      "text": "Service Oct 1 - Oct 31 2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "Oct 1"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "Oct 31 2026"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "Oct 1",
+            "period_end": "Oct 31 2026",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "the day before the month",
+      "text": "Service 1 Oct to 31 Oct 2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "1 Oct"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "31 Oct 2026"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "1 Oct",
+            "period_end": "31 Oct 2026",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "the month written once",
+      "text": "Service October 1 to 31, 2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "October 1"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "to 31, 2026"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "October 1",
+            "period_end": "to 31, 2026",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "two full number dates",
+      "text": "Service 10/01/2026 to 10/31/2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "10/01/2026"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "10/31/2026"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": true,
+        "bill": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_start": "10/01/2026",
+            "period_end": "10/31/2026",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        },
+        "refused": [],
+        "flag": null
+      }
+    },
+    {
+      "name": "a year the range does not give",
+      "text": "Service from Oct 1 to Oct 31, 2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2027-10-01",
+          "quote": "Service from Oct 1"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "Oct 31"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": false,
+        "reason": "fields",
+        "refused": [
+          "period_start"
+        ],
+        "partial": {
+          "period_start": null,
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_end": "Oct 31",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        }
+      }
+    },
+    {
+      "name": "a quote that names the other date",
+      "text": "Service from Oct 1 to Oct 31, 2026. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "Oct 31"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "Oct 31"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": false,
+        "reason": "fields",
+        "refused": [
+          "period_start"
+        ],
+        "partial": {
+          "period_start": null,
+          "period_end": "2026-10-31",
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "period_end": "Oct 31",
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        }
+      }
+    },
+    {
+      "name": "the year of another date is not borrowed",
+      "text": "Issued Nov 2, 2026. Service from Oct 1 to Oct 31. Energy used 412 kWh. Amount due $68.40.",
+      "answer": {
+        "period_start": {
+          "value": "2026-10-01",
+          "quote": "Service from Oct 1"
+        },
+        "period_end": {
+          "value": "2026-10-31",
+          "quote": "Oct 31"
+        },
+        "kwh_billed": {
+          "value": 412,
+          "quote": "Energy used 412 kWh"
+        },
+        "total_amount": {
+          "value": 68.4,
+          "quote": "Amount due $68.40"
+        },
+        "fixed_charges": null,
+        "reading_kind": null,
+        "prev_reading": null,
+        "curr_reading": null
+      },
+      "expect": {
+        "ok": false,
+        "reason": "fields",
+        "refused": [
+          "period_start",
+          "period_end"
+        ],
+        "partial": {
+          "period_start": null,
+          "period_end": null,
+          "kwh_billed": 412,
+          "total_amount": 6840,
+          "fixed_charges": null,
+          "reading_kind": "unknown",
+          "prev_reading": null,
+          "curr_reading": null,
+          "quotes": {
+            "kwh_billed": "Energy used 412 kWh",
+            "total_amount": "Amount due $68.40"
+          }
+        }
       }
     }
   ]

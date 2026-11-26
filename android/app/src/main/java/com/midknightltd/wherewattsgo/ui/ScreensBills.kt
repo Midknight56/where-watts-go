@@ -6,6 +6,9 @@ import com.midknightltd.wherewattsgo.data.*
 import com.midknightltd.wherewattsgo.logic.*
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Currency
@@ -74,24 +77,32 @@ private fun BillEditor(core: Core, nav: NavState) {
                 val answer = core.readBill(text, image?.bitmap, image?.jpeg?.size ?: 0)
                 val checked = answer.answer
                 val row = (checked?.get("bill") as? JsonObject)?.let(BillRecord::from)
+                // A refused read still fills the fields that passed; with none, the form is left as it was.
+                val got = (checked?.get(if (row != null) "bill" else "partial") as? JsonObject)
+                    ?.takeIf { (it["quotes"] as? JsonObject)?.isEmpty() == false }
                 photo = image
                 extracted = row
-                side = answer.side?.name?.lowercase().takeIf { row != null }
+                side = answer.side?.name?.lowercase().takeIf { got != null }
                 form = true
-                if (row != null) {
-                    periodStart = row.start
-                    periodEnd = row.end
-                    energy = fieldNumber(row.kwh)
-                    total = BigDecimal.valueOf(row.cents, 2).toPlainString()
-                    fixed = row.fixed?.let { BigDecimal.valueOf(it, 2).toPlainString() }.orEmpty()
-                    previous = row.previous?.let(::fieldNumber).orEmpty()
-                    current = row.current?.let(::fieldNumber).orEmpty()
-                    kind = row.kind
+                if (got != null) {
+                    fun words(key: String) = (got[key] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+                    fun figure(key: String) = (got[key] as? JsonPrimitive)?.doubleOrNull?.let(::fieldNumber).orEmpty()
+                    fun money(key: String) = (got[key] as? JsonPrimitive)?.longOrNull
+                        ?.let { BigDecimal.valueOf(it, 2).toPlainString() }.orEmpty()
+                    periodStart = words("period_start")
+                    periodEnd = words("period_end")
+                    energy = figure("kwh_billed")
+                    total = money("total_amount")
+                    fixed = money("fixed_charges")
+                    previous = figure("prev_reading")
+                    current = figure("curr_reading")
+                    kind = words("reading_kind").ifEmpty { "unknown" }
                 }
                 noticeKey = when {
                     checked?.word("reason") == "period" -> "bill_period_check"
                     checked?.word("reason") == "reading_order" -> "bill_reading_order"
-                    row == null -> "no_model_bill"
+                    got == null -> "no_model_bill"
+                    row == null -> "required_fields"
                     else -> checked.word("flag")
                 }
             } finally { busy = false }

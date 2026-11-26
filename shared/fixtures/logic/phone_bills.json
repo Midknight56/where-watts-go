@@ -29,6 +29,36 @@
         "prev_reading": null,
         "curr_reading": null
       }
+    },
+    {
+      "name": "a range that writes its year once",
+      "line": "Nova Power bill. Service from Oct 1 to Oct 31, 2026. Energy used 412 kWh. Amount due $68.40.",
+      "raw": "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-01\",\n\"quote\": \"Service from Oct 1\"\n},\n\"period_end\": {\n\"value\": \"2026-10-31\",\n\"quote\": \"Oct 31\"\n},\n\"kwh_billed\": {\n\"value\": 412,\n\"quote\": \"Energy used 412 kWh\"\n},\n\"total_amount\": {\n\"value\": \"$68.40\",\n\"quote\": \"Amount due $68.40\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```",
+      "expect": {
+        "period_start": "2026-10-01",
+        "period_end": "2026-10-31",
+        "kwh_billed": 412,
+        "total_amount": 6840,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null
+      }
+    },
+    {
+      "name": "a capital letter copied from the example",
+      "line": "Nova Power bill. Service from Oct 1, 2026 to Oct 31, 2026. Energy used 412 kWh. Amount due $68.40.",
+      "raw": "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-01\",\n\"quote\": \"Service from Oct 1, 2026\"\n},\n\"period_end\": {\n\"value\": \"2026-10-31\",\n\"quote\": \"To Oct 31, 2026\"\n},\n\"kwh_billed\": {\n\"value\": 412,\n\"quote\": \"Energy used 412 kWh\"\n},\n\"total_amount\": {\n\"value\": \"$68.40\",\n\"quote\": \"Amount due $68.40\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```",
+      "expect": {
+        "period_start": "2026-10-01",
+        "period_end": "2026-10-31",
+        "kwh_billed": 412,
+        "total_amount": 6840,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null
+      }
     }
   ]
 }

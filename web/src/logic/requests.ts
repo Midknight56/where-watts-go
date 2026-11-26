@@ -156,7 +156,7 @@ export async function readBill(router: Router, text: string, photo?: Attachment)
     [key, fact ? { ...fact, quote: plainText(fact.quote) } : fact])) as unknown as BillAnswer : answer.value;
   const quotes = Object.values(value).flatMap(fact => fact ? [fact.quote] : []);
   const result = checkBill(photo ? quotes.join('\n') : text, value);
-  return result.ok ? { ...result, side: sourceSide(answer) } : result;
+  return { ...result, side: sourceSide(answer) };
 }
 
 export async function readMeterPhoto(router: Router, image: Attachment, at: string, last: Reading | null, options: PhotoOptions = {}) {
