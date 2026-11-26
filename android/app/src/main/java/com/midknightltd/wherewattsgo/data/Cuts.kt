@@ -1,6 +1,7 @@
 package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.wherewattsgo.logic.*
+import com.midknightltd.hybridkit.core.Side
 import com.midknightltd.wherewattsgo.ui.S
 import kotlinx.serialization.json.*
 
@@ -30,7 +31,9 @@ suspend fun Core.writeCuts(onDeviceTimeout: () -> Unit = {}): CutTip? {
     val prompt = wattsPrompt(F7_CUTS, mapOf("thing_names" to JsonArray(names.map(::JsonPrimitive)).toString()))
     val result = preferCloud(F7_CUTS, prompt)
     if (result.deviceTimedOut) onDeviceTimeout()
-    val answer = (result.answer?.get("cuts") as? JsonArray)?.singleOrNull() as? JsonObject
+    val entries = (result.answer?.get("cuts") as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
+    val candidates = if (result.side == Side.DEVICE) entries.filter { it.word("thing_name") == names.first() } else entries
+    val answer = candidates.singleOrNull()
     val name = answer?.word("thing_name")
     val text = answer?.word("text")
     val tip = if (name != null && text != null && checkCutTip(name, text, names)) {

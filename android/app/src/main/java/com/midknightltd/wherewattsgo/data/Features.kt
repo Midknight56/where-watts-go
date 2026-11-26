@@ -193,8 +193,10 @@ suspend fun Core.readLabelPhoto(image: Bitmap, bytes: ByteArray): WattsAnswer =
 /** The line a second try carries: what the first answer broke (web readLabel). */
 private const val QUOTE_RULE = "Your last answer broke this rule: each quote is the exact words from the label that hold its number."
 
+internal fun labelReadPrompt(text: String): KitPrompt = wattsPrompt(F2_LABEL, mapOf("text" to text))
+
 suspend fun Core.readLabel(text: String): WattsAnswer {
-    val prompt = wattsPrompt(F2_LABEL, mapOf("text" to text))
+    val prompt = labelReadPrompt(text)
     fun WattsAnswer.checked() = copy(answer = answer?.let { checkLabel(text, it) })
     val first = preferDevice(F2_LABEL, prompt).checked()
     if ((first.answer?.get("refused") as? JsonArray).isNullOrEmpty()) return first
@@ -204,20 +206,24 @@ suspend fun Core.readLabel(text: String): WattsAnswer {
     return again.checked().takeIf { it.answer != null } ?: first
 }
 
-suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = preferDevice(
-    F3_HOURS, wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString())),
-).let {
+internal fun hoursReadPrompt(line: String, names: List<String>): KitPrompt =
+    wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString()))
+
+suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer = preferDevice(F3_HOURS, hoursReadPrompt(line, names)).let {
     it.copy(answer = (it.answer?.get("items") as? JsonArray)?.let { items ->
-        val said = allDayHours(line, names, items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) })
+        val unique = uniqueHours(items.plainEach { item -> item.plainAt("thing_name", change = ::plainName) }, names)
+        val said = JsonArray(allDayHours(line, names, unique.items).filterNot { item ->
+            (item as? JsonObject)?.word("thing_name")?.lowercase() in unique.conflicts
+        })
         // "All night" names no number, so the model's hours for that thing are not offered.
         val guessed = nightGuesses(line, names, said)
         val checked = matchHours(JsonArray(said.filterNot { item -> item in guessed }), names)
         val got = JsonArray(listOf("matched", "pick").flatMap { key -> checked.getValue(key).jsonArray })
         // The named things that got no hours are asked for on the screen.
-        val unread = unreadThings(line, names, got)
+        val unread = unreadThings(line, names, got, unique.conflicts)
         // A refused guess that no row asks about still brings the line that says to set the hours.
         val unasked = guessed.filterNot { item -> unread.any { it.equals((item as? JsonObject)?.word("thing_name"), true) } }
-        JsonObject(checked + ("refused" to JsonArray(checked.getValue("refused").jsonArray + unasked)) +
+        JsonObject(checked + ("refused" to JsonArray(checked.getValue("refused").jsonArray + unique.refused + unasked)) +
             ("unread" to JsonArray(unread.map(::JsonPrimitive))))
     })
 }
@@ -236,8 +242,9 @@ suspend fun Core.readBill(text: String, image: Bitmap? = null, bytes: Int = 0): 
 
 suspend fun Core.readMeter(image: Bitmap, bytes: ByteArray, date: String): WattsAnswer =
     preferDevice(F5_METER, wattsPrompt(F5_METER, image = image, bytes = bytes.size), S("meter_snap")).let {
-        it.copy(answer = it.answer?.word("digits")?.let { digits ->
-            checkMeter(digits, date, workspace.value.latestReading?.reading)
+        val raw = it.answer ?: return@let it
+        it.copy(answer = raw.word("digits")?.let { digits ->
+            checkMeter(digits, date, workspace.value.latestReading?.reading, raw.word("unit"), it.side == Side.DEVICE)
         })
     }
 

@@ -1,6 +1,6 @@
 // The "model missing" card (3a) and the waiting card for a used up cloud limit.
 import { t, Button } from './parts';
-import { useApp, cloudOpen } from '../app/core';
+import { app, useApp, cloudOpen } from '../app/core';
 import { time } from '../app/format';
 
 export function gateReason(kind: string): string {
@@ -33,4 +33,23 @@ export function WaitCard({ next, saved }: { next?: number; saved?: boolean }) {
   if (!s.online) return <div class="card wait" data-state="no-signal">{t('wait.signal')}</div>;
   const at = time(next ?? Date.now() + 3_600_000);
   return <div class="card wait" data-state="wait-cloud">{saved ? t('wait.cloud_saved', { time: at }) : t('wait.cloud', { time: at })}</div>;
+}
+
+export function ReadModelMissing({ onType }: { onType: () => void }) {
+  const { gate } = useApp();
+  async function get() {
+    if (app.hybrid.gate.current().kind !== 'downloadable') return;
+    app.telemetry.log('model_get_start', { platform: 'web' });
+    const result = await app.hybrid.gate.get();
+    app.telemetry.log('model_get_end', { platform: 'web', ok: result.kind === 'available' ? '1' : '0' });
+  }
+  return (
+    <div class="card" data-state="model-missing">
+      <strong>{t('gate.not_ready')}</strong>
+      <div class="row-btns">
+        <Button onClick={onType}>{t('gate.type_it')}</Button>
+        {gate.kind === 'downloadable' && <Button onClick={get}>{t('gate.get')}</Button>}
+      </div>
+    </div>
+  );
 }

@@ -2,6 +2,25 @@ package com.midknightltd.wherewattsgo.logic
 
 import kotlinx.serialization.json.*
 
+internal data class UniqueHours(val items: JsonArray, val conflicts: Set<String>, val refused: List<JsonObject>)
+
+internal fun uniqueHours(items: JsonArray, names: List<String>): UniqueHours {
+    val unique = mutableListOf<JsonObject>()
+    val conflicts = mutableSetOf<String>()
+    val refused = mutableListOf<JsonObject>()
+    val groups = items.filterIsInstance<JsonObject>().groupBy { it.word("thing_name").orEmpty().lowercase() }
+    for ((key, group) in groups) {
+        val first = group.first()
+        if (group.any { it.number("hours_per_day") != first.number("hours_per_day") }) {
+            conflicts += key
+            refused += group
+        } else {
+            unique += group.firstOrNull { it.word("thing_name") in names } ?: first
+        }
+    }
+    return UniqueHours(JsonArray(unique), conflicts, refused)
+}
+
 fun matchHours(items: JsonArray, names: List<String>): JsonObject {
     val matched = mutableListOf<JsonObject>()
     val pick = mutableListOf<JsonObject>()
@@ -90,7 +109,7 @@ fun nightGuesses(line: String, names: List<String>, items: JsonArray): List<Json
 }
 
 /** The listed things the line names that got no hours, so the screen can ask for them (web unreadThings). */
-fun unreadThings(line: String, names: List<String>, items: JsonArray): List<String> {
+fun unreadThings(line: String, names: List<String>, items: JsonArray, conflicts: Set<String> = emptySet()): List<String> {
     val listed = names.map { it.lowercase() }.toSet()
     val read = items.mapNotNull { (it as? JsonObject)?.word("thing_name")?.lowercase() }
     var rest = line
@@ -100,7 +119,7 @@ fun unreadThings(line: String, names: List<String>, items: JsonArray): List<Stri
         if (!said.containsMatchIn(rest)) return@filter false
         rest = said.replace(rest, " ")
         // Read under its own name, or under a longer typed name that is none of the things ("ceiling fan").
-        read.none { it == name.lowercase() || it !in listed && said.containsMatchIn(it) }
+        name.lowercase() in conflicts || read.none { it == name.lowercase() || it !in listed && said.containsMatchIn(it) }
     }.toSet()
     return names.distinct().filter { it in unread }
 }

@@ -3,6 +3,29 @@ export interface HoursItem {
   hours_per_day: number;
 }
 
+export function uniqueHours(items: readonly HoursItem[], names: readonly string[]) {
+  const groups = new Map<string, HoursItem[]>();
+  for (const item of items) {
+    const key = item.thing_name.toLowerCase();
+    const group = groups.get(key);
+    if (group) group.push(item);
+    else groups.set(key, [item]);
+  }
+  const unique: HoursItem[] = [];
+  const conflicts = new Set<string>();
+  const refused: HoursItem[] = [];
+  for (const [key, group] of groups) {
+    const first = group[0]!;
+    if (group.some(item => item.hours_per_day !== first.hours_per_day)) {
+      conflicts.add(key);
+      refused.push(...group);
+    } else {
+      unique.push(group.find(item => names.includes(item.thing_name)) ?? first);
+    }
+  }
+  return { unique, conflicts, refused };
+}
+
 export function matchHours(items: readonly HoursItem[], names: readonly string[]) {
   const known = new Set(names);
   const matched: HoursItem[] = [];
@@ -79,7 +102,7 @@ export function nightGuesses(line: string, names: readonly string[], items: read
 }
 
 /** The listed things the line names that got no hours, so the screen can ask for them. */
-export function unreadThings(line: string, names: readonly string[], items: readonly HoursItem[]): string[] {
+export function unreadThings(line: string, names: readonly string[], items: readonly HoursItem[], conflicts?: ReadonlySet<string>): string[] {
   const listed = new Set(names.map(name => name.toLowerCase()));
   const read = items.map(item => item.thing_name.toLowerCase());
   const unread = new Set<string>();
@@ -89,7 +112,8 @@ export function unreadThings(line: string, names: readonly string[], items: read
     if (!rest.match(called(name))) continue;
     rest = rest.replace(called(name), ' ');
     // Read under its own name, or under a longer typed name that is none of the things ("ceiling fan").
-    if (!read.some(typed => typed === name.toLowerCase() || !listed.has(typed) && typed.match(called(name)))) unread.add(name);
+    if (conflicts?.has(name.toLowerCase()) ||
+      !read.some(typed => typed === name.toLowerCase() || !listed.has(typed) && typed.match(called(name)))) unread.add(name);
   }
   return [...new Set(names)].filter(name => unread.has(name));
 }

@@ -10,7 +10,7 @@ private val cutStart by lazy { writingWords("cut").joinToString(" ").replaceFirs
 private val noteWords by lazy { writingWords("note").toSet() }
 private val numberWords by lazy { writingWords("numbers").toSet() }
 private val nameWord = Regex("""[\p{L}\p{M}\p{N}]+""")
-private val nameForm = Regex("""[\p{L}\p{M}]+(?:[ /'’\-][\p{L}\p{M}]+)*""")
+private val nameForm by lazy { Regex(Shared.json("rules/writing-words.json").getValue("cut_name_pattern").jsonPrimitive.content) }
 private val noteCharacters = Regex("[a-z ?.]+")
 private fun nameWords(name: String) = nameWord.findAll(name.lowercase()).map { it.value }.toList()
 

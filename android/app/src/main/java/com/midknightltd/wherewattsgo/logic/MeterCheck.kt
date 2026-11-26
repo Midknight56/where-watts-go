@@ -21,7 +21,13 @@ fun meterUse(reading: Reading, last: Reading?): JsonObject {
     }
 }
 
-fun checkMeter(digits: String, at: String, last: Reading?): JsonObject {
+fun checkMeter(digits: String, at: String, last: Reading?, unit: String? = null, device: Boolean = false): JsonObject {
+    if (device || unit != null) {
+        val rule = Shared.json("rules/meter-photo.json")
+        val units = rule.getValue("units").jsonArray.map { it.jsonPrimitive.content }
+        if (unit?.trim()?.lowercase() !in units) return failure("unit")
+        if (device && digits.length > rule.getValue("max_device_digits").jsonPrimitive.int) return failure("digits")
+    }
     if (!Regex("[0-9]+").matches(digits)) return failure("digits")
     val value = digits.trimStart('0').ifEmpty { "0" }.toLongOrNull()?.takeIf { it <= MAX_SAFE_INTEGER }
         ?: return failure("value")

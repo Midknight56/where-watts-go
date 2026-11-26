@@ -5,7 +5,7 @@ const cutStart = rules.cut.join(' ').replace(/^s/, 'S') + ' ';
 const noteWords = new Set(rules.note);
 const numberWords = new Set(rules.numbers);
 const nameWord = /[\p{L}\p{M}\p{N}]+/gu;
-const nameForm = /^[\p{L}\p{M}]+(?:[ /'’\-][\p{L}\p{M}]+)*$/u;
+const nameForm = new RegExp('^' + rules.cut_name_pattern + '$', 'u');
 const nameWords = (name: string) => name.toLowerCase().match(nameWord) ?? [];
 
 export function checkCutTip(cut: CutText, names: readonly string[]): boolean {
@@ -16,6 +16,12 @@ export function checkCutTip(cut: CutText, names: readonly string[]): boolean {
       || words.some(word => numberWords.has(word))) return false;
   const mentioned = ` the ${words.join(' ')} `;
   return names.slice(1).every(name => !mentioned.includes(` ${nameWords(name).join(' ')} `));
+}
+
+export function selectCutTip(cuts: readonly CutText[], names: readonly string[], device: boolean) {
+  const candidates = device ? cuts.filter(cut => cut.thing_name === names[0]) : cuts;
+  const [cut] = candidates;
+  return candidates.length === 1 && cut && checkCutTip(cut, names) ? cut : null;
 }
 
 export function checkNoteRequest(body: string, kind: NoteCase): boolean {

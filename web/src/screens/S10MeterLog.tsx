@@ -9,9 +9,10 @@ import { energyNumber } from '../logic/watts';
 import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
 import { useCamera } from './S04AddThing';
+import { ReadModelMissing } from '../ui/modelCard';
 
 export function MeterLog() {
-  const { snap, online } = useWatts();
+  const { snap, gate, online } = useWatts();
   const camera = useCamera();
   const cloud = online && cloudOpen();
   const file = useRef<HTMLInputElement>(null);
@@ -75,6 +76,8 @@ export function MeterLog() {
         {(camera || cloud) && <Button disabled={busy} onClick={() => file.current?.click()}>{t('meter_snap')}</Button>}
         <Button disabled={busy} onClick={() => { setOpen(true); setMessage(null); }}>{t('meter_type')}</Button>
       </div>
+      {gate.kind !== 'available' && !cloud &&
+        <ReadModelMissing onType={() => { setOpen(true); setMessage(null); }} />}
       <input ref={file} hidden type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
         onChange={e => { const image = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (image) void take(image); }} />
       {open && <form id="meter-form" class="stack" onSubmit={e => { e.preventDefault(); void save(); }}>

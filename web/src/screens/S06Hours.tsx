@@ -3,12 +3,14 @@ import type { HoursItem } from '@shared/logic/hoursMatch';
 import bounds from '@shared/schemas/domain_enums.json';
 import { app, cloudOpen, guarded } from '../app/core';
 import { go, useWatts } from '../app/route';
-import { readHours, textOptions, type AnswerSide } from '../logic/requests';
+import { readHours, textOptions, useTextReadUnavailable, type AnswerSide } from '../logic/requests';
 import { BottomAction, Button, Field, SourceChip, t } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
+import { ReadModelMissing } from '../ui/modelCard';
 
 export function Hours({ duty = false }: { duty?: boolean }) {
-  const { snap, gate, online } = useWatts();
+  const state = useWatts();
+  const { snap, gate, online } = state;
   const [line, setLine] = useState('');
   const [changes, setChanges] = useState<Record<string, number>>({});
   const [picks, setPicks] = useState<HoursItem[]>([]);
@@ -18,6 +20,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const canRead = !duty && (gate.kind === 'available' || online && cloudOpen());
+  const readUnavailable = useTextReadUnavailable([line, ...snap.things.map(row => row.name)].join('\n'), state);
   const field = duty ? 'duty_percent' : 'hours_per_day';
   const { minimum, maximum } = bounds.$defs[field];
 
@@ -60,6 +63,7 @@ export function Hours({ duty = false }: { duty?: boolean }) {
           <textarea id="hours-line" class="input" value={line} placeholder={t('hours_example')} onInput={e => setLine(e.currentTarget.value)} />
         </Field>
         <Button disabled={busy || !line.trim()} onClick={() => void read()}>{t('read_hours')}</Button>
+        {readUnavailable && <ReadModelMissing onType={() => document.getElementById(snap.things[0]!.id)?.focus()} />}
         <SourceChip source={side} />
         {suggestions.map(({ id, item }, index) => (
           <Button key={index} onClick={() => {
@@ -86,11 +90,13 @@ export function Hours({ duty = false }: { duty?: boolean }) {
         {unread.filter(name => !snap.things.some(row => row.name === name && changes[row.id] !== undefined)).map(name => (
           <article key={name} class="stack card" data-unread>
             <h2 class="pick-head">{name}</h2>
-            <p>{t('hours_missing')}</p>
+            <p>{t(readUnavailable ? 'hours_typed_fallback' : 'hours_missing')}</p>
           </article>
         ))}
       </>}
-      {message && <p role="status">{message}</p>}
+      {!canRead && !duty && snap.things.length > 0 && readUnavailable &&
+        <ReadModelMissing onType={() => document.getElementById(snap.things[0]!.id)?.focus()} />}
+      {message && !readUnavailable && <p role="status">{message}</p>}
       {!duty && snap.things.length > 0 && <p>{t('hours_typed_fallback')}</p>}
       {snap.things.map(row => (
         <Field key={row.id} id={row.id} label={row.name} hint={t(duty ? 'percent_value' : 'hour_value', {

@@ -5,9 +5,10 @@ import { app, cloudOpen, guarded, useApp } from '../app/core';
 import { go } from '../app/route';
 import type { Thing } from '../data/repo';
 import { labelOptions, readLabel, typicalSummary } from '../logic/label';
-import { deviceImageReady, filePhoto, isIOS, iphonePhotoEnabled, photoConsent, readLabelPhoto, textOptions, thingsLimit } from '../logic/requests';
+import { deviceImageReady, filePhoto, isIOS, iphonePhotoEnabled, photoConsent, readLabelPhoto, textOptions, thingsLimit, useTextReadUnavailable } from '../logic/requests';
 import { Button, Field, SourceChip, t, Select } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
+import { ReadModelMissing } from '../ui/modelCard';
 import { facts, ThingForm } from './S05Thing';
 
 const defaultDuty = (name: string) => duty.rows.find(row =>
@@ -40,11 +41,27 @@ export function AddThing() {
   const [message, setMessage] = useState<string | null>(null);
   const [side, setSide] = useState<'device' | 'cloud' | 'unknown' | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const { gate, online } = useApp();
+  const state = useApp();
+  const { gate, online } = state;
   const camera = useCamera();
   const iphone = isIOS();
   const cloudPhoto = iphone && online && cloudOpen() && iphonePhotoEnabled();
   const photo = labelOptions({ kind: camera ? 'available' : 'unavailable' }, cloudPhoto).includes('photo');
+  const textUnavailable = useTextReadUnavailable(words, state);
+  const readUnavailable = mode === 'type' ? textUnavailable : gate.kind !== 'available' && !(online && cloudOpen());
+
+  function openType() {
+    setMode('type');
+    setThing(blank());
+    refresh(version + 1);
+    setSide(null);
+    setMessage(null);
+  }
+
+  function typeManually() {
+    if (mode === 'type') document.getElementById('thing-name')?.focus();
+    else openType();
+  }
 
   async function take(image: File) {
     if (busy) return;
@@ -92,7 +109,7 @@ export function AddThing() {
       <ScreenHead title={t('thing_add_title')} back={() => go('home')} />
       <div class="row-btns">
         {photo && <Button disabled={busy} onClick={() => file.current?.click()}>{t('label_photo')}</Button>}
-        <Button disabled={busy} aria-pressed={mode === 'type'} onClick={() => { setMode('type'); setThing(blank()); refresh(version + 1); setSide(null); setMessage(null); }}>{t('label_type')}</Button>
+        <Button disabled={busy} aria-pressed={mode === 'type'} onClick={openType}>{t('label_type')}</Button>
         <Button disabled={busy} aria-pressed={mode === 'typical'} onClick={() => { setMode('typical'); setThing(blank()); refresh(version + 1); setSide(null); setMessage(null); }}>{t('label_typical')}</Button>
       </div>
       <input ref={file} hidden type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
@@ -106,6 +123,7 @@ export function AddThing() {
           <Button disabled={busy || !words.trim()} onClick={() => void read()}>{t(fromPhoto ? 'confirm' : 'read_label')}</Button>
         )}
       </>}
+      {readUnavailable && <ReadModelMissing onType={typeManually} />}
       {mode === 'typical' && <>
         <p>{typicalHeader()}</p>
         <p>{t('source_typical')}</p>
@@ -128,7 +146,7 @@ export function AddThing() {
         })()}
       </>}
       {busy && <p role="status">{t('common.reading')}</p>}
-      {message && <p role="status">{message}</p>}
+      {message && !(readUnavailable && message === t('label_value_refused')) && <p role="status">{message}</p>}
       <SourceChip source={side} />
       {!busy && (mode === 'type' || thing.source === 'typical') && <ThingForm key={version} thing={thing} defaultDuty={defaultDuty} onSave={async value => {
         const limit = thingsLimit();

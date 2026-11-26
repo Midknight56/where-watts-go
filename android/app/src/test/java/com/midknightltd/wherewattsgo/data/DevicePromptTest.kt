@@ -48,7 +48,7 @@ class DevicePromptTest {
                 """"kwh_billed":${fact("400", "Energy used 400 kWh")},"total_amount":${fact("150", "Total 150.00")},"fixed_charges":null,"reading_kind":null,"prev_reading":null,"curr_reading":null}""",
             billText, "\"ok\":true",
         ) { core.readBill(billText).answer?.toString() },
-        Case(F5_METER, """{"digits":"1000"}""", null, "\"ok\":true") {
+        Case(F5_METER, """{"digits":"1000","unit":"kWh"}""", null, "\"ok\":true") {
             core.readMeter(picture(), ByteArray(8), "2026-10-31").answer?.toString()
         },
         Case(F7_CUTS, """{"cuts":[{"thing_name":"Fridge","text":"$cutLine"}]}""", "Fridge", cutLine) {

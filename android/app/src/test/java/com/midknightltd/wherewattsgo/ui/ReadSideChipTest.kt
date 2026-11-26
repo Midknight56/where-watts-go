@@ -159,7 +159,7 @@ class ReadSideChipTest {
     }
 
     private fun meter(name: String) {
-        open(Screen.Meter, F5_METER, """{"digits":"1000"}""", owner = camera)
+        open(Screen.Meter, F5_METER, """{"digits":"1000","unit":"kWh"}""", owner = camera)
         rule.judgeTap(D("meter_snap"), scroll = true)
         // The chip sits under the reading the photo filled in.
         chipBetween(D("meter_value"), "", "meter-$name")

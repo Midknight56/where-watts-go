@@ -9,6 +9,7 @@ import { billAmount, energyNumber } from '../logic/watts';
 import { BottomAction, Button, Field, SourceChip, t, Select } from '../ui/parts';
 import { ListCard, ListRow, ScreenHead } from '../ui/frame';
 import { useCamera } from './S04AddThing';
+import { ReadModelMissing } from '../ui/modelCard';
 
 const fields = [
   { key: 'period_start', word: 'bill_period_start', type: 'date', required: true },
@@ -107,6 +108,7 @@ export function Bills() {
         <Button disabled={busy} aria-pressed={mode === 'paste'} onClick={() => open('paste')}>{t('bill_paste')}</Button>
         <Button disabled={busy} aria-pressed={mode === 'typed'} onClick={() => open('typed')}>{t('bill_type')}</Button>
       </div>
+      {mode !== 'paste' && gate.kind !== 'available' && <ReadModelMissing onType={() => open('typed')} />}
       <input ref={file} hidden type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
         onChange={e => { const photo = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (photo) void take(photo); }} />
       {mode === 'paste' && <>
@@ -115,6 +117,7 @@ export function Bills() {
         </Field>
         {gate.kind === 'available' ? <Button disabled={busy || !source.trim()} onClick={() => void read(source)}>{t('read_bill')}</Button>
           : <p>{t('no_model_bill')}</p>}
+        {gate.kind !== 'available' && <ReadModelMissing onType={() => open('typed')} />}
       </>}
       {mode === 'photo' && image && <img src={photoUrl(image)} alt={t('bill_on_device')} class="crop-preview" />}
       {busy && <p role="status">{t('common.reading')}</p>}

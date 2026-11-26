@@ -33,6 +33,7 @@ export function noteView(kind: NoteCase, request: string | null, values: Paramet
 
 export function rateJobLineKey(status: string, online: boolean, hasUser: boolean): string {
   if (status === 'running') return 'common.reading';
-  if (status === 'waiting' || status === 'waiting_quota') return waitMessageKey(online, hasUser);
+  // With no signal the line says what it waits for, as on Android and in the judges' steps.
+  if (status === 'waiting' || status === 'waiting_quota') return online ? waitMessageKey(online, hasUser) : 'rates_queued';
   return 'rate_failed';
 }

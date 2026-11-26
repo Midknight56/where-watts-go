@@ -37,7 +37,7 @@ You can take the tour, type your data, and see the split without signing in or p
 
 6. Press **Hours**. Enter `TV about 4 hours` in **Hours** and press **Read hours**. If **What goes up** opens, press **Send**. Press **Confirm** on the **TV** suggestion for **4 h**. The **A/C** stays at **8** hours. Press **Save**.
 7. Press **Add a bill**, then **Type the bill**. Enter `2026-10-01` in **Bill start date** and `2026-10-31` in **Bill end date**. Enter `400` in **Energy used** and `150.00` in **Total amount**. Choose **Estimated** under **How the bill got the reading**. Press **Save**, then **See the split**. Read “The A/C is $61 of your $150.” and “Your list explains 318 of 400 kWh.” The rest appears under **Unexplained**. A kWh is a unit of energy.
-8. Press **Back**, then **Cut list** and **Write**. If **What goes up** opens, press **Send**. The model writes the cuts and the app fills in the numbers. Press the first **Mark done**. It changes to **Mark as not done**.
+8. Press **Back**, then **Cut list** and **Write**. If **What goes up** opens, press **Send**. The app writes each cut from your numbers. The model says where to start. Press the first **Mark done**. It changes to **Mark as not done**.
 9. Press **Back**, then **Meter log** and **Type a reading**. Enter `2026-10-31` in **Date** and `1000` in **Reading**. Press **Save** and check that the reading is listed. Press **Bill check**. It says “The bill says it was estimated.” Press **Open note**. Enter `Alex Lee` in **Your name** and `12345` in **Account number**. Read the note about the Oct 31, 2026 bill. **Copy** is ready.
 10. Press **Back** three times to return to **Home**, then press **Rates**. In **Paste the schedule**, enter these two public rate lines.
 

@@ -2,9 +2,14 @@ package com.midknightltd.wherewattsgo.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.midknightltd.hybridkit.gate.GateState
 import com.midknightltd.wherewattsgo.data.*
 import com.midknightltd.wherewattsgo.logic.*
 import kotlinx.coroutines.launch
@@ -68,6 +73,13 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
     var photo by remember { mutableStateOf<WattsPhoto?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val manual = remember { BringIntoViewRequester() }
+    val gate by core.gate.state.collectAsState()
+    val readUnavailable = gate !is GateState.Ready && if (method == "text") {
+        !core.readCloudAvailable(F2_LABEL) { labelReadPrompt(text) }
+    } else {
+        !core.readCloudAvailable(F1_LABEL_TEXT) { wattsPrompt(F1_LABEL_TEXT) }
+    }
 
     val take = rememberWattsCamera { captured ->
         if (captured == null) noticeKey = "label_no_model" else scope.launch {
@@ -177,9 +189,13 @@ private fun ThingEditor(core: Core, nav: NavState, old: ThingRecord?) {
         if (busy) WattsText(S("common.reading"))
         // What the read said goes here, by the read button, as on the web: under the whole form it was off the screen.
         val readNotice = noticeKey?.takeIf { it != "required_fields" }
-        readNotice?.let { ErrorLine(D(it)) }
+        readNotice?.takeUnless { readUnavailable && it == "label_value_refused" }?.let { ErrorLine(D(it)) }
+        if (readUnavailable && (old == null || method == "text"))
+            ReadModelMissing(core, gate) { scope.launch { manual.bringIntoView() } }
         readSide?.let { SourceChip(it) }
-        WattsField(D("thing_name"), name, { name = it })
+        Box(Modifier.bringIntoViewRequester(manual)) {
+            WattsField(D("thing_name"), name, { name = it })
+        }
         WattsField(D("watts"), watts, { watts = it; clearFact("watts") }, numeric = true)
         WattsField(D("volts"), volts, { volts = it; clearFact("volts") }, numeric = true)
         WattsField(D("amps"), amps, { amps = it; clearFact("amps") }, numeric = true)

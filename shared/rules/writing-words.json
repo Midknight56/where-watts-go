@@ -1,5 +1,6 @@
 {
   "cut": ["start", "with", "the"],
+  "cut_name_pattern": "[\\p{L}\\p{M}\\p{Nd}]+(?:[ /'’\\-][\\p{L}\\p{M}\\p{Nd}]+)*",
   "note": [
     "could", "you", "please", "check", "compare", "review", "confirm",
     "the", "my", "a", "an", "this", "your",

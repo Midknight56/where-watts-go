@@ -1,1 +1,2 @@
-Copy the digits shown for the meter reading. Return only the digits field as text. Do not add punctuation, spaces or units. Do not work anything out. If you cannot read the meter, leave the field empty.
+Copy one cumulative electricity reading marked kWh or kilowatt-hours. If the meter shows separate peak or off-peak readings, use only the reading clearly marked total. Never join two readings or copy a serial number, model number, voltage or other marking.
+Put only the digits before the decimal point in the digits field. Copy the printed unit into the unit field. Both fields are text. If the reading or its electricity unit is unclear or missing, return empty text in both fields. Never guess or work anything out.

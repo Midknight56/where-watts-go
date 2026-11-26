@@ -3,19 +3,17 @@ import { resolve } from 'node:path';
 import labels from '../../../shared/fixtures/ai/f2_labels.json' with { type: 'json' };
 import hours from '../../../shared/fixtures/ai/f3_lines.json' with { type: 'json' };
 import rates from '../../../shared/fixtures/ai/f6_rates.json' with { type: 'json' };
-import cuts from '../../../shared/fixtures/ai/f7_cuts.json' with { type: 'json' };
 
 const label = labels.cases.find(entry => entry.name === 'air conditioner')!;
 const lamp = labels.cases.find(entry => entry.name === 'lamp')!;
 const hoursLine = hours.cases.find(entry => entry.name === 'TV about 4 hours')!;
 const schedule = rates.cases.find(entry => entry.name === 'two exact quotes')!;
-const cut = cuts.cases.find(entry => entry.name === 'local numbers fill the cut')!;
 
 const scripts = [
   { match: label.text, answer: label.answer },
   { match: lamp.text, answer: lamp.answer },
   { match: hoursLine.line, answer: hoursLine.answer },
-  { match: 'Write short lines for the cut list.', answer: cut.answer },
+  { match: 'Return cuts with one entry.', answer: { cuts: [{ thing_name: 'A/C', text: 'Start with the A/C.' }] } },
   { match: schedule.schedule, answer: schedule.answer },
 ].map(({ match, answer }) => ({ match, steps: [{ text: JSON.stringify(answer) }] }));
 
@@ -214,9 +212,11 @@ test('a judge can follow the web walk with Cloud help', async ({ page }, testInf
     await button('Cut list').click();
     await button('Write').click();
     await send();
+    // The app writes every cut from the numbers; the model's one sentence says where to start, with its side.
+    await expect(page.getByText('Start with the A/C.', { exact: true })).toBeVisible();
+    await expect(page.getByText('In the cloud', { exact: true })).toBeVisible();
     const fanCut = page.getByRole('article').filter({ has: heading('Fan') });
-    await expect(fanCut.getByText('In the cloud', { exact: true })).toBeVisible();
-    await expect(fanCut.getByText('At 7 hours a day instead of 8, save about 3 kWh and $1.', { exact: true })).toBeVisible();
+    await expect(fanCut.getByText('Run it 7 hours a day instead of 8 to save about 3 kWh and $1 a month.', { exact: true })).toBeVisible();
     const cuts = button('Mark done');
     await expect(cuts.first()).toBeVisible();
     const count = await cuts.count();

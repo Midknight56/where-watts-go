@@ -1,7 +1,11 @@
 import { meterUse, type Reading } from './watts';
+import photo from '../rules/meter-photo.json';
 
-export function checkMeter(answer: { digits: string }, at: string, last: Reading | null) {
-  if (!/^\d+$/.test(answer.digits)) return { ok: false, reason: 'digits' } as const;
+export function checkMeter(answer: { digits: string; unit?: string }, at: string, last: Reading | null, device = false) {
+  if ((device || answer.unit !== undefined) && !photo.units.includes(answer.unit?.trim().toLowerCase() ?? ''))
+    return { ok: false, reason: 'unit' } as const;
+  if (!answer.digits || /[^0-9]/.test(answer.digits)) return { ok: false, reason: 'digits' } as const;
+  if (device && answer.digits.length > photo.max_device_digits) return { ok: false, reason: 'digits' } as const;
   const value = Number(answer.digits);
   if (!Number.isSafeInteger(value)) return { ok: false, reason: 'value' } as const;
   const reading = { at, value };

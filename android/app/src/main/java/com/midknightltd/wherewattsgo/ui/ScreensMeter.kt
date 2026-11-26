@@ -2,6 +2,7 @@ package com.midknightltd.wherewattsgo.ui
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.midknightltd.hybridkit.gate.GateState
 import com.midknightltd.wherewattsgo.data.*
 import com.midknightltd.wherewattsgo.logic.*
 import kotlinx.coroutines.launch
@@ -10,6 +11,9 @@ import kotlinx.serialization.json.*
 @Composable
 internal fun MeterScreen(core: Core, nav: NavState) {
     val ws by core.workspace.collectAsState()
+    val gate by core.gate.state.collectAsState()
+    val readUnavailable = gate !is GateState.Ready &&
+        !core.readCloudAvailable(F5_METER) { wattsPrompt(F5_METER) }
     var date by rememberSaveable { mutableStateOf(core.today()) }
     var value by rememberSaveable { mutableStateOf("") }
     var form by rememberSaveable { mutableStateOf(false) }
@@ -24,6 +28,10 @@ internal fun MeterScreen(core: Core, nav: NavState) {
         if (captured == null) status = "meter_type" else scope.launch {
             busy = true
             side = null
+            if (photo != null) {
+                value = ""
+                photo = null
+            }
             try {
                 val answer = core.readMeter(captured.bitmap, captured.jpeg, date)
                 val checked = answer.answer
@@ -70,6 +78,7 @@ internal fun MeterScreen(core: Core, nav: NavState) {
         }) else null) {
         PillButton(D("meter_snap"), primary = false, enabled = !busy, onClick = take)
         PillButton(D("meter_type"), primary = false, enabled = !busy, onClick = { form = true; side = null })
+        if (readUnavailable) ReadModelMissing(core, gate) { form = true; side = null }
         if (busy) WattsText(S("common.reading"))
         if (ws.readings.isEmpty()) WattsText(D("meter_first"))
         if (form && !busy) {

@@ -51,6 +51,14 @@ describe('domain schemas and samples', () => {
     expectValid(schema, record);
   });
 
+  it('accepts the phone meter example, an empty read, and the legacy cloud shape', () => {
+    const schema = 'ai/f5_meter.schema.json';
+    expectValid(schema, { digits: '0739581', unit: 'kWh' });
+    expectValid(schema, { digits: '', unit: '' });
+    expectValid(schema, { digits: '01234' });
+    expect(ajv.validate(schema, { digits: '01234', unit: 1 })).toBe(false);
+  });
+
   it('the savings sample uses valid records and saved changes', () => {
     expectValid('thing.schema.json', savings.thing);
     expectValid('bill.schema.json', savings.bill);

@@ -1,0 +1,4 @@
+{
+  "units": ["kwh", "kilowatthours", "kilowatt-hours", "kilowatt hours", "kilowatthour", "kilowatt-hour", "kilowatt hour"],
+  "max_device_digits": 7
+}

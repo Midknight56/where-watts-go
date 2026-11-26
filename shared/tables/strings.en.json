@@ -123,6 +123,7 @@
   "gate.try_cloud": "Try cloud",
   "gate.bar": "Getting the on device model {pct}%",
   "gate.missing": "No on device model here.",
+  "gate.not_ready": "The on-device model is not ready.",
   "gate.phone_none": "This phone has no on device model.",
   "gate.type_it": "Type it in",
   "gate.use_cloud": "Use the cloud",

@@ -56,6 +56,22 @@ class ModelShapesTest {
         assertEquals(listOf("Fridge"), (answer?.get("matched") as? JsonArray).orEmpty().map { it.jsonObject.getValue("thing_name").jsonPrimitive.content })
     }
 
+    @Test fun differentHoursForTheSameThingAskThePerson() = runTest {
+        val text = """{"items":[{"thing_name":"TV","hours_per_day":3},{"thing_name":"TV","hours_per_day":8}]}"""
+        val answer = assertNotNull(world(F3_HOURS, text).core.readHours(
+            "tv 3 hours on weekdays and 8 on weekends", listOf("Fridge", "TV", "A/C", "Fan", "Light"),
+        ).answer)
+        assertEquals(emptyList(), answer.getValue("matched").jsonArray.toList())
+        assertEquals(emptyList(), answer.getValue("pick").jsonArray.toList())
+        assertEquals(listOf(JsonPrimitive("TV")), answer.getValue("unread").jsonArray.toList())
+    }
+
+    @Test fun equalHoursForTheSameThingCountOnce() = runTest {
+        val text = """{"items":[{"thing_name":"TV","hours_per_day":3},{"thing_name":"TV","hours_per_day":3}]}"""
+        val answer = assertNotNull(world(F3_HOURS, text).core.readHours("tv 3 hours", listOf("TV")).answer)
+        assertEquals(1, answer.getValue("matched").jsonArray.size)
+    }
+
     @Test fun aFencedBill() = runTest {
         fun fact(value: String, quote: String) = """{"value":$value,"quote":"$quote"}"""
         val bill = """{"period_start":${fact("\"2026-10-01\"", "From 2026-10-01")},"period_end":${fact("\"2026-10-31\"", "To 2026-10-31")},""" +
@@ -65,8 +81,32 @@ class ModelShapesTest {
     }
 
     @Test fun aFencedMeterReading() = runTest {
-        val out = world(F5_METER, fenced("""{"digits":"1000"}""")).core.readMeter(picture(), ByteArray(8), "2026-10-31")
+        val out = world(F5_METER, fenced("""{"digits":"1000","unit":"kWh"}""")).core.readMeter(picture(), ByteArray(8), "2026-10-31")
         assertEquals("true", out.answer?.get("ok")?.jsonPrimitive?.content)
+    }
+
+    @Test fun recordedWrongMeterAnswersStayOffScreen() = runTest {
+        val cases = mapOf(
+            "kWh above 01234.7" to "012347",
+            "TOTAL kWh 88213 and PEAK kWh 01120" to "8821301120",
+            "GAS METER, 03321 m3" to "03321",
+            "MODEL FOCUS AX, SERIAL 12345678" to "12345678",
+            "SN 884213, kWh, 00912, 240V" to "8842130091224060200",
+        )
+        for ((pictureLabel, digits) in cases) {
+            val out = world(F5_METER, """{"digits":"$digits"}""").core.readMeter(picture(), ByteArray(8), "2026-10-31")
+            assertFalse(out.answer?.get("ok")?.jsonPrimitive?.booleanOrNull == true, pictureLabel)
+        }
+    }
+
+    @Test fun meterNeedsThePrintedUnitAndAllowsLeadingZeroes() = runTest {
+        val cases = listOf(Triple("01234", "kWh", 1234), Triple("45598", "kWh", 45598), Triple("07210", "KILOWATTHOURS", 7210))
+        for ((digits, unit, expected) in cases) {
+            val out = world(F5_METER, """{"digits":"$digits","unit":"$unit"}""").core.readMeter(picture(), ByteArray(8), "2026-10-31")
+            assertEquals(expected, out.answer?.get("reading")?.jsonObject?.get("value")?.jsonPrimitive?.intOrNull)
+        }
+        val gas = world(F5_METER, """{"digits":"03321","unit":"m3"}""").core.readMeter(picture(), ByteArray(8), "2026-10-31")
+        assertFalse(gas.answer?.get("ok")?.jsonPrimitive?.booleanOrNull == true)
     }
 
     @Test fun cutLinesAsABareList() = runTest {
@@ -78,6 +118,44 @@ class ModelShapesTest {
         assertEquals(CutTip("Fridge", line, "device"), w.core.writeCuts())
         val event = w.core.telemetry.events.value.single { it.name == "cut_write" }
         assertEquals(mapOf("count" to 1, "source" to "device"), event.params)
+    }
+
+    private fun DebugWorld.seedCuts(names: List<String>) {
+        Seed.workspace(core)
+        names.forEachIndexed { index, name ->
+            assertTrue(core.saveThing(ThingUse(name, 150.0 - index, null, null, null, 8.0, 100.0),
+                "thing-$index", "typed", "none", emptyMap(), null))
+        }
+        assertTrue(core.saveBill(BillRecord("bill-1", "2026-10-01", "2026-10-31", 400.0, 15_000)))
+    }
+
+    @Test fun recordedCutListKeepsTheFirstNamedThing() = runTest {
+        val names = listOf("A/C", "Fridge", "Fan", "TV", "Light", "Kettle", "Iron", "Dryer")
+        val cuts = names.joinToString(",") { """{"thing_name":"$it","text":"Start with the $it."}""" }
+        val w = world(F7_CUTS, """{"cuts":[$cuts]}""")
+        w.seedCuts(names)
+        assertEquals(CutTip("A/C", "Start with the A/C.", "device"), w.core.writeCuts())
+    }
+
+    @Test fun aNumberInTheExactThingNameCanBeShown() = runTest {
+        val name = "PlayStation 5"
+        val text = "Start with the PlayStation 5."
+        val w = world(F7_CUTS, """{"cuts":[{"thing_name":"$name","text":"$text"}]}""")
+        w.seedCuts(listOf(name))
+        assertEquals(CutTip(name, text, "device"), w.core.writeCuts())
+    }
+
+    @Test fun shortenedNamesAndAddedNumbersAreStillRefused() = runTest {
+        val cases = mapOf(
+            "AC 12000 BTU" to "Start with the AC.",
+            "My brother's upstairs window air conditioner 12000 BTU" to "Start with the My.",
+            "PlayStation 5" to "Start with the PlayStation 5. Save 10.",
+        )
+        for ((name, text) in cases) {
+            val w = world(F7_CUTS, """{"cuts":[{"thing_name":"$name","text":"$text"}]}""")
+            w.seedCuts(listOf(name))
+            assertNull(w.core.writeCuts(), name)
+        }
     }
 
     @Test fun aNoteInAFence() = runTest {

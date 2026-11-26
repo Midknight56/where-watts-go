@@ -1,8 +1,12 @@
 package com.midknightltd.wherewattsgo.ui
 
 import androidx.compose.material3.Slider
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import com.midknightltd.hybridkit.gate.GateState
 import com.midknightltd.wherewattsgo.data.*
 import com.midknightltd.wherewattsgo.logic.*
 import kotlinx.coroutines.launch
@@ -21,6 +25,11 @@ internal fun HoursScreen(core: Core, nav: NavState) {
     var deviceTimedOut by remember { mutableStateOf(false) }
     var dropped by remember { mutableStateOf(emptySet<Int>()) }
     val scope = rememberCoroutineScope()
+    val firstSlider = remember { BringIntoViewRequester() }
+    val gate by core.gate.state.collectAsState()
+    val names = things.map { it.use.name }
+    val readUnavailable = gate !is GateState.Ready &&
+        !core.readCloudAvailable(F3_HOURS) { hoursReadPrompt(line, names) }
 
     fun changeHours(id: String, value: Double) { manual[id] = value }
     ScreenFrame(D("hours_title"), onBack = { nav.back() },
@@ -36,7 +45,7 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                     busy = true
                     deviceTimedOut = false
                     try {
-                        val answer = core.readHours(line, things.map { it.use.name })
+                        val answer = core.readHours(line, names)
                         deviceTimedOut = answer.deviceTimedOut
                         matches = answer.answer
                         // The chip only when the answer named something to take (web S6).
@@ -51,8 +60,9 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                 }
             })
             if (busy) WattsText(S("common.reading"))
-            if (deviceTimedOut) WattsText(D("device_read_timeout"))
+            if (deviceTimedOut && !readUnavailable) WattsText(D("device_read_timeout"))
             if (fallback) WattsText(D("hours_typed_fallback"))
+            if (readUnavailable) ReadModelMissing(core, gate) { scope.launch { firstSlider.bringIntoView() } }
             side?.let { SourceChip(it) }
             matches?.let { checked ->
                 val matched = (checked["matched"] as? JsonArray).orEmpty()
@@ -83,15 +93,16 @@ internal fun HoursScreen(core: Core, nav: NavState) {
                     .filterNot { name -> things.any { it.use.name == name && it.id in manual } }
                     .forEach { name ->
                         WattsText(name, bold = true)
-                        WattsText(D("hours_missing"))
+                        WattsText(D(if (readUnavailable) "hours_typed_fallback" else "hours_missing"))
                     }
                 if (refused.isNotEmpty()) WattsText(D("hours_typed_fallback"))
             }
-            for (thing in things) {
+            for ((index, thing) in things.withIndex()) {
                 val hours = manual[thing.id] ?: thing.use.hours
                 WattsText(thing.use.name, bold = true)
                 WattsText(D("hour_value", "hours" to wattsNumber(hours)))
-                Slider(value = hours.toFloat(), onValueChange = { changeHours(thing.id, it.toDouble()) }, valueRange = 0f..24f)
+                Slider(value = hours.toFloat(), onValueChange = { changeHours(thing.id, it.toDouble()) }, valueRange = 0f..24f,
+                    modifier = if (index == 0) Modifier.bringIntoViewRequester(firstSlider) else Modifier)
             }
         }
     }

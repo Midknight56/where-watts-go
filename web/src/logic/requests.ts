@@ -1,13 +1,14 @@
+import { useEffect, useState } from 'preact/hooks';
 import { plainName, plainText } from '../ai/modelWords';
 import { createCloudQueue, HybridError, type Attachment, type CheckedResult, type JobHandler, type CallInput, type PayloadDescription, type PreviewDecision, type Router, type RunOptions } from '@kit';
 import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
 import { checkMeter } from '@shared/logic/meterCheck';
-import { allDayHours, cloudHoursBody, matchHours, nightGuesses, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
+import { allDayHours, cloudHoursBody, matchHours, nightGuesses, uniqueHours, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
 import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
 import { cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
-import { checkCutTip, checkNoteRequest } from '@shared/logic/writing';
+import { selectCutTip, checkNoteRequest } from '@shared/logic/writing';
 import { personalHit } from '@shared/logic/personalScan';
 import { cardId } from '@shared/logic/cardId';
 import type { Reading } from '@shared/logic/watts';
@@ -15,10 +16,11 @@ import f1 from '@shared/prompts/f1_label_photo.txt?raw';
 import f3 from '@shared/prompts/f3_hours.txt?raw';
 import f4 from '@shared/prompts/f4_bill.txt?raw';
 import f5 from '@shared/prompts/f5_meter.txt?raw';
+import meterPhoto from '@shared/rules/meter-photo.json';
 import f6 from '@shared/prompts/f6_rates.txt?raw';
 import f7 from '@shared/prompts/f7_cuts.txt?raw';
 import f8 from '@shared/prompts/f8_note.txt?raw';
-import { app, askUp, cloudOpen } from '../app/core';
+import { app, askUp, cloudOpen, type AppState } from '../app/core';
 import { sourceSide } from '../ai/jobNote';
 import { createKvJobStore, queuePolicy } from '../ai/hybrid';
 import type { OwnerStore } from '../data/ownerStore';
@@ -34,6 +36,27 @@ export async function textOptions(text: string): Promise<RunOptions> {
   const deny = bills.flatMap(row => [row?.account_number, row?.customer_name, row?.service_address])
     .filter((value): value is string => typeof value === 'string');
   return cloudOpen() && repo === app.repo && !personalHit(text, deny) ? {} : { mode: 'ONLY_ON_DEVICE' };
+}
+
+// Use the read's own privacy check to decide whether the missing-model card is needed.
+export function useTextReadUnavailable(text: string, { gate, online }: Pick<AppState, 'gate' | 'online'>) {
+  const { repo } = app;
+  const { bills } = repo.snap();
+  const cloud = online && cloudOpen();
+  const missing = gate.kind !== 'available';
+  const [blocked, setBlocked] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    if (missing && cloud && text) {
+      void textOptions(text).then(opts => {
+        if (active) setBlocked(opts.mode === 'ONLY_ON_DEVICE' ? text : null);
+      }).catch(() => {
+        if (active) setBlocked(text);
+      });
+    } else setBlocked(null);
+    return () => { active = false; };
+  }, [text, missing, cloud, repo, bills]);
+  return missing && (!cloud || blocked === text);
 }
 
 async function publicSchedule(text: string, name: string) {
@@ -134,12 +157,14 @@ export async function readHours(router: Router, line: string, names: string[], o
   }, { opts });
   reportDeviceTimeout(answer, onTimeout);
   const items = (answer.ok ? answer.value?.items ?? [] : []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
-  const said = answer.ok ? allDayHours(line, names, items) : items;
+  const { unique, conflicts, refused } = uniqueHours(items, names);
+  const said = answer.ok ? allDayHours(line, names, unique).filter(item => !conflicts.has(item.thing_name.toLowerCase())) : unique;
   // "All night" names no number, so the model's hours for that thing are not offered.
   const guessed = answer.ok ? nightGuesses(line, names, said) : [];
   const checked = matchHours(said.filter(item => !guessed.includes(item)), names);
   // The named things that got no hours are asked for on the screen.
-  const unread = answer.ok ? unreadThings(line, names, [...checked.matched, ...checked.pick]) : [];
+  const unread = answer.ok ? unreadThings(line, names, [...checked.matched, ...checked.pick], conflicts) : [];
+  checked.refused.push(...refused);
   // A refused guess that no row asks about still brings the line that says to set the hours.
   checked.refused.push(...guessed.filter(item => !unread.some(name => name.toLowerCase() === item.thing_name.toLowerCase())));
   return { ...checked, unread, side: answer.ok ? sourceSide(answer) : null };
@@ -163,8 +188,10 @@ export async function readMeterPhoto(router: Router, image: Attachment, at: stri
   const input = { prompt: f5.trim(), attachments: [image] };
   const opts = await photoRunOptions(router, 'f5_meter', input, 'PREFER_ON_DEVICE', options);
   if (!opts) return null;
-  const answer = await router.runChecked<{ digits: string }>('f5_meter', input, { opts });
-  const result = answer.ok && answer.value ? checkMeter(answer.value, at, last) : null;
+  if (opts.mode === 'ONLY_ON_DEVICE')
+    input.prompt += `\nAllow at most ${meterPhoto.max_device_digits} digits before the decimal point. If there are more, leave both fields empty.`;
+  const answer = await router.runChecked<{ digits: string; unit?: string }>('f5_meter', input, { opts });
+  const result = answer.ok && answer.value ? checkMeter(answer.value, at, last, answer.source === 'device') : null;
   if (result?.ok && answer.ok) options.onSide?.(sourceSide(answer));
   return result;
 }
@@ -180,13 +207,30 @@ export async function readRates(router: Router, schedule: string, opts: RunOptio
 
 export async function writeCuts(router: Router, names: string[], opts: RunOptions, onSide?: OnSide, onTimeout?: OnTimeout) {
   const body = cloudCutsBody({ thing_names: names });
-  const answer = await router.runChecked<{ cuts: CutText[] }>('f7_cuts', {
-    prompt: fill(f7, { thing_names: JSON.stringify(body.thing_names) }),
-  }, { opts, check: ({ cuts }) => cuts.length === 1 && checkCutTip(cuts[0]!, names)
+  const prompt = fill(f7, { thing_names: JSON.stringify(body.thing_names) });
+  const answer = await router.runChecked<{ cuts: CutText[] }>('f7_cuts', { prompt },
+    { opts, check: ({ cuts }) => selectCutTip(cuts, names, opts.mode !== 'ONLY_IN_CLOUD')
     ? { ok: true } : { ok: false, reason: 'app_check' } });
   reportDeviceTimeout(answer, onTimeout);
-  if (answer.ok && answer.value?.cuts.length) onSide?.(sourceSide(answer));
-  return answer.ok ? answer.value?.cuts ?? [] : [];
+  if (!answer.ok || !answer.value) return [];
+  const cut = selectCutTip(answer.value.cuts, names, answer.source === 'device');
+  if (cut) {
+    onSide?.(sourceSide(answer));
+    return [cut];
+  }
+  // The kit only exposes the answering side after the check. Keep the cloud's one retry when its first answer had extras.
+  if (answer.source !== 'cloud' || answer.tries !== 1 || answer.value.cuts.length <= 1) return [];
+  try {
+    const retry = await router.run<{ cuts: CutText[] }>('f7_cuts', {
+      prompt: 'Your last answer broke this rule: give exactly one tip for the first name.\n\n' + prompt,
+    }, { ...opts, mode: 'ONLY_IN_CLOUD', consentGiven: true, modelIndex: answer.modelIndex ?? undefined });
+    const retried = selectCutTip(retry.value?.cuts ?? [], names, false);
+    if (!retried) return [];
+    onSide?.(sourceSide(retry));
+    return [retried];
+  } catch {
+    return [];
+  }
 }
 
 export async function writeProviderNote(router: Router, kind: NoteCase, opts?: RunOptions, onSide?: OnSide, onTimeout?: OnTimeout) {

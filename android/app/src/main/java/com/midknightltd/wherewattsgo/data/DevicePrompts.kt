@@ -1,6 +1,7 @@
 package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.hybridkit.ai.KitPrompt
+import com.midknightltd.wherewattsgo.logic.Shared
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -29,7 +30,7 @@ internal class DeviceExample(answerJson: String, private val input: String? = nu
 
 // An example shows every field with the shape it takes. On a Pixel (25 Nov 2026) a field the example did not show
 // came back as words in quotes, which the shape refuses; a field it showed came back as a number.
-internal val deviceExamples = mapOf(
+internal val deviceExamples by lazy { mapOf(
     F1_LABEL_TEXT to DeviceExample("""{"text":"Kestrel QX-73 137 W"}"""),
     F2_LABEL to DeviceExample(
         """{"watts":{"value":137,"quote":"137 W"},"volts":{"value":119,"quote":"119 V"},"amps":{"value":1.15,"quote":"1.15 A"},"kwh_per_year":{"value":263,"quote":"263 kWh per year"}}""",
@@ -45,7 +46,10 @@ internal val deviceExamples = mapOf(
         input = "Bill: From 2025-02-03 To 2025-03-05 Previous reading 41730 Present reading 42019 Estimated Energy used 289 kWh Fixed charge 12.60 Total 83.42",
         fields = "Use null for a missing field.",
     ),
-    F5_METER to DeviceExample("""{"digits":"0739581"}"""),
+    F5_METER to DeviceExample(
+        """{"digits":"0739581","unit":"kWh"}""",
+        fields = "Allow at most ${Shared.json("rules/meter-photo.json").getValue("max_device_digits")} digits before the decimal point. If there are more, leave both fields empty.",
+    ),
     F7_CUTS to DeviceExample(
         """{"cuts":[{"thing_name":"Jade kiln","text":"Start with the Jade kiln."}]}""",
         input = "Thing names: [\"Jade kiln\"]",
@@ -54,4 +58,4 @@ internal val deviceExamples = mapOf(
         """{"subject":"Bill check","body":"Could you please check why my meter readings do not match the bill?"}""",
         input = "Kind of case: readings_differ",
     ),
-)
+) }

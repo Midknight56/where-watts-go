@@ -2,6 +2,7 @@ package com.midknightltd.wherewattsgo.ui
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.midknightltd.hybridkit.gate.GateState
 import com.midknightltd.wherewattsgo.data.*
 import com.midknightltd.wherewattsgo.logic.*
 import kotlinx.coroutines.launch
@@ -48,6 +49,7 @@ private fun shownCents(cents: Long, code: String) = NumberFormat.getCurrencyInst
 
 @Composable
 private fun BillEditor(core: Core, nav: NavState) {
+    val gate by core.gate.state.collectAsState()
     var periodStart by rememberSaveable { mutableStateOf("") }
     var periodEnd by rememberSaveable { mutableStateOf("") }
     var energy by rememberSaveable { mutableStateOf("") }
@@ -151,6 +153,7 @@ private fun BillEditor(core: Core, nav: NavState) {
         }
         if (busy) WattsText(S("common.reading"))
         noticeKey?.let { ErrorLine(D(it)) }
+        if (gate !is GateState.Ready) ReadModelMissing(core, gate) { form = true }
         side?.let { SourceChip(it) }
         if (form && !busy) {
             photo?.let { WattsPhotoPreview(it, D("label_photo")) }
