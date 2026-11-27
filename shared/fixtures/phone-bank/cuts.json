@@ -1,0 +1,160 @@
+[
+  {
+    "id": "wwg-cuts-01",
+    "input": {
+      "names": [
+        "PlayStation 5"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"PlayStation 5\",\"text\":\"Start with the PlayStation 5.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "PlayStation 5",
+      "text": "Start with the PlayStation 5."
+    }
+  },
+  {
+    "id": "wwg-cuts-02",
+    "input": {
+      "names": [
+        "Réfrigérateur"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Réfrigérateur\",\"text\":\"Start with the Réfrigérateur.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "Réfrigérateur",
+      "text": "Start with the Réfrigérateur."
+    }
+  },
+  {
+    "id": "wwg-cuts-03",
+    "input": {
+      "names": [
+        "TV",
+        "TV 2"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"TV\",\"text\":\"Start with the TV.\"},{\"thing_name\":\"TV 2\",\"text\":\"Start with the TV 2.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "TV",
+      "text": "Start with the TV."
+    }
+  },
+  {
+    "id": "wwg-cuts-04",
+    "input": {
+      "names": [
+        "Dryer (old, noisy)"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Dryer (old, noisy)\",\"text\":\"Start with the Dryer.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-05",
+    "input": {
+      "names": [
+        "Fan 🌀"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Fan 🌀\",\"text\":\"Start with the Fan 🌀.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-06",
+    "input": {
+      "names": [
+        "My brother's upstairs window air conditioner 12000 BTU"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"My brother's upstairs window air conditioner 12000 BTU\",\"text\":\"Start with the My.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-07",
+    "input": {
+      "names": [
+        "AC 12000 BTU"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"AC 12000 BTU\",\"text\":\"Start with the AC.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-08",
+    "input": {
+      "names": [
+        "KETTLE"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"KETTLE\",\"text\":\"Start with the KETTLE.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "KETTLE",
+      "text": "Start with the KETTLE."
+    }
+  },
+  {
+    "id": "wwg-cuts-09",
+    "input": {
+      "names": [
+        "pc",
+        "xbox",
+        "router"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"pc\",\"text\":\"Start with the pc.\"},{\"thing_name\":\"xbox\",\"text\":\"Start with the xbox.\"},{\"thing_name\":\"router\",\"text\":\"Start with the router.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "pc",
+      "text": "Start with the pc."
+    }
+  },
+  {
+    "id": "wwg-cuts-10",
+    "input": {
+      "names": [
+        "A/C",
+        "Fridge",
+        "Fan",
+        "TV",
+        "Light",
+        "Kettle",
+        "Iron",
+        "Dryer"
+      ]
+    },
+    "raw": [
+      "```json\n{\n  \"cuts\": [\n    {\n      \"thing_name\": \"A/C\",\n      \"text\": \"Start with the A/C.\"\n    },\n    {\n      \"thing_name\": \"Fridge\",\n      \"text\": \"Start with the Fridge.\"\n    },\n    {\n      \"thing_name\": \"Fan\",\n      \"text\": \"Start with the Fan.\"\n    },\n    {\n      \"thing_name\": \"TV\",\n      \"text\": \"Start with the TV.\"\n    },\n    {\n      \"thing_name\": \"Light\",\n      \"text\": \"Start with the Light.\"\n    },\n    {\n      \"thing_name\": \"Kettle\",\n      \"text\": \"Start with the Kettle.\"\n    },\n    {\n      \"thing_name\": \"Iron\",\n      \"text\": \"Start with the Iron.\"\n    },\n    {\n      \"thing_name\": \"Dryer\",\n      \"text\": \"Start with the Dryer.\"\n    }\n  ]\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "A/C",
+      "text": "Start with the A/C."
+    }
+  }
+]

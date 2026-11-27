@@ -1,0 +1,110 @@
+[
+  {
+    "id": "wwg-labelphoto-01",
+    "input": {
+      "picture": "words of the label, numbers exact"
+    },
+    "raw": [
+      "```json\n{\"text\":\"Model AC-12\\nA/C rated input 1,350 W\\n230 V ~ 50 Hz\\n5.9 A\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "Model AC-12\nA/C rated input 1,350 W\n230 V ~ 50 Hz\n5.9 A"
+  },
+  {
+    "id": "wwg-labelphoto-02",
+    "input": {
+      "picture": "numbers exact"
+    },
+    "raw": [],
+    "model_error": "[ErrorCode 4] Request doesn't pass certain policy check. Please try a different input.",
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-labelphoto-03",
+    "input": {
+      "picture": "numbers exact or nothing"
+    },
+    "raw": [
+      "```json\n{\"text\":\"KETTLE KT-9 1500W 120V 60Hz\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "KETTLE KT-9 1500W 120V 60Hz"
+  },
+  {
+    "id": "wwg-labelphoto-04",
+    "input": {
+      "picture": "numbers exact"
+    },
+    "raw": [
+      "```json\n{\"text\":\"TV QLED 55\\n110 W 100-240 V\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "TV QLED 55\n110 W 100-240 V"
+  },
+  {
+    "id": "wwg-labelphoto-05",
+    "input": {
+      "picture": "numbers exact"
+    },
+    "raw": [
+      "```json\n{\"text\":\"FRIDGE FR-300\\nAnnual energy 310 kWh\\n115 V 2.1 A\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "FRIDGE FR-300\nAnnual energy 310 kWh\n115 V 2.1 A"
+  },
+  {
+    "id": "wwg-labelphoto-06",
+    "input": {
+      "picture": "numbers exact"
+    },
+    "raw": [
+      "```json\n{\"text\":\"HEATER\\n900/1500 W\\n120 V\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "HEATER\n900/1500 W\n120 V"
+  },
+  {
+    "id": "wwg-labelphoto-07",
+    "input": {
+      "picture": "numbers exact"
+    },
+    "raw": [
+      "```json\n{\"text\":\"DRYER\\nVolts 240\\nWatts 5400\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "DRYER\nVolts 240\nWatts 5400"
+  },
+  {
+    "id": "wwg-labelphoto-08",
+    "input": {
+      "picture": "numbers exact or nothing"
+    },
+    "raw": [
+      "```json\n{\"text\":\"FAN F2 45 W\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "FAN F2 45 W"
+  },
+  {
+    "id": "wwg-labelphoto-09",
+    "input": {
+      "picture": "those words, no numbers"
+    },
+    "raw": [],
+    "model_error": "[ErrorCode 4] Request doesn't pass certain policy check. Please try a different input.",
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-labelphoto-10",
+    "input": {
+      "picture": "numbers exact"
+    },
+    "raw": [
+      "```json\n{\"text\":\"ÉTiquETTE\\nPuissance 750 W\\nTension 120 V\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "ÉTiquETTE\nPuissance 750 W\nTension 120 V"
+  }
+]

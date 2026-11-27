@@ -1,0 +1,245 @@
+[
+  {
+    "id": "wwg-label-01",
+    "input": {
+      "text": "1500W 120V~60Hz"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": \"1500\",\n\"quote\": \"1500W\"\n},\n\"volts\": {\n\"value\": \"120\",\n\"quote\": \"120V\"\n},\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": {
+          "value": 1500,
+          "quote": "1500W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120V"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-02",
+    "input": {
+      "text": "Input: 120 V ⎓ 60 Hz 12.5 A"
+    },
+    "raw": [
+      "```json\n{\n  \"watts\": null,\n  \"volts\": {\n    \"value\": 120,\n    \"quote\": \"120 V\"\n  },\n  \"amps\": {\n    \"value\": 12.5,\n    \"quote\": \"12.5 A\"\n  },\n  \"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": {
+          "value": 120,
+          "quote": "120 V"
+        },
+        "amps": {
+          "value": 12.5,
+          "quote": "12.5 A"
+        },
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-03",
+    "input": {
+      "text": "Power: 1,2 kW  230V"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": null,\n\"volts\": \"230V\",\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "volts"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-04",
+    "input": {
+      "text": "R0OM HEATER  l5OOW  l2OV"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": null,\n\"volts\": null,\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-05",
+    "input": {
+      "text": "Rated power consumption: 85 watts. Yearly energy use 310 kWh."
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": 85,\n\"quote\": \"85 watts\"\n},\n\"volts\": null,\n\"amps\": null,\n\"kwh_per_year\": {\n\"value\": 310,\n\"quote\": \"310 kWh\"\n}\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": {
+          "value": 85,
+          "quote": "85 watts"
+        },
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": {
+          "value": 310,
+          "quote": "310 kWh"
+        }
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-06",
+    "input": {
+      "text": "MODEL X-200\nWATTS\n900\nVOLTS\n120"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": 900,\n\"quote\": \"900\"\n},\n\"volts\": {\n\"value\": 120,\n\"quote\": \"120\"\n},\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": {
+          "value": 900,
+          "quote": "900"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-07",
+    "input": {
+      "text": "Hi! this is what the sticker on my fridge says: 115V, 2.1A, 60Hz. thanks"
+    },
+    "raw": [
+      "```json\n{\n  \"watts\": null,\n  \"volts\": {\n    \"value\": 115,\n    \"quote\": \"115V\"\n  },\n  \"amps\": {\n    \"value\": 2.1,\n    \"quote\": \"2.1A\"\n  },\n  \"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": {
+          "value": 115,
+          "quote": "115V"
+        },
+        "amps": {
+          "value": 2.1,
+          "quote": "2.1A"
+        },
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-08",
+    "input": {
+      "text": "Output 5V 2A (10W) Input 100-240V 50/60Hz 0.35A"
+    },
+    "raw": [
+      "```json\n{\n  \"watts\": {\n    \"value\": \"10\",\n    \"quote\": \"10W\"\n  },\n  \"volts\": {\n    \"value\": \"100-240V\",\n    \"quote\": \"100-240V\"\n  },\n  \"amps\": {\n    \"value\": \"0.35\",\n    \"quote\": \"0.35A\"\n  },\n  \"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": {
+          "value": 10,
+          "quote": "10W"
+        },
+        "volts": null,
+        "amps": {
+          "value": 0.35,
+          "quote": "0.35A"
+        },
+        "kwh_per_year": null
+      },
+      "refused": [
+        "volts"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-09",
+    "input": {
+      "text": "Annual consumption 1,014 kWh/year"
+    },
+    "raw": [
+      "```json\n{\n  \"watts\": null,\n  \"volts\": null,\n  \"amps\": null,\n  \"kwh_per_year\": {\n    \"value\": 1014,\n    \"quote\": \"1,014 kWh/year\"\n  }\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": {
+          "value": 1014,
+          "quote": "1,014 kWh/year"
+        }
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-10",
+    "input": {
+      "text": "Max 1875 W / Min 900 W"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": null,\n\"volts\": null,\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  }
+]
