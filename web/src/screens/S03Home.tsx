@@ -29,7 +29,9 @@ export function Home() {
   }, [online, snap.workspace?.id, freshFetch, account, consent.cloud_help_on]);
 
   useEffect(() => {
-    if (!fake && snap.workspace && canSync()) void app.repo.pullChildren(app.remote).catch(() => undefined);
+    const repo = app.repo;
+    const current = () => repo === app.repo && canSync();
+    if (!fake && snap.workspace && current()) void repo.pullChildren(app.remote, current).catch(() => undefined);
   }, [fake, snap.workspace?.id, online, account, consent.sync_on, route.name]);
 
   // The shell sends all routes outside its own screen list to Home.

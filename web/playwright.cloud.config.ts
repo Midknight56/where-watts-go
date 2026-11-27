@@ -1,4 +1,4 @@
-// Delete my data on the local emulators (npm run e2e:cloud): the real Firebase code against Auth (9101) and Firestore
+// Browser tests on the local emulators (npm run e2e:cloud): the real Firebase code against Auth (9101) and Firestore
 // (8081) with firebase/firestore.rules, demo project only, so nothing here reaches the live project. Headless, muted.
 import { execFileSync } from 'node:child_process';
 import { defineConfig, devices } from '@playwright/test';
@@ -28,18 +28,19 @@ export default defineConfig({
     {
       command: 'npx --no-install firebase --config ../firebase.json emulators:start --only auth,firestore --project demo-where-watts-go',
       url: 'http://127.0.0.1:8081',
-      reuseExistingServer: true,
+      reuseExistingServer: false,
       timeout: 120_000,
       env: java ? { JAVA_HOME: java, PATH: join(java, 'bin') + delimiter + (process.env.PATH ?? process.env.Path ?? '') } : {},
     },
     {
-      command: `npx --no-install vite --port ${PORT} --strictPort --host 127.0.0.1`,
+      command: `npx --no-install vite build --outDir build/cloud-e2e && npx --no-install vite preview --outDir build/cloud-e2e --port ${PORT} --strictPort --host 127.0.0.1`,
       url: `http://127.0.0.1:${PORT}`,
       reuseExistingServer: false,
-      timeout: 60_000,
+      timeout: 120_000,
       env: {
         VITE_FIREBASE_API_KEY: 'demo-key', VITE_FIREBASE_PROJECT_ID: 'demo-where-watts-go', VITE_FIREBASE_APP_ID: '1:1:web:1',
-        VITE_FIREBASE_AUTH_DOMAIN: 'demo-where-watts-go.firebaseapp.com', VITE_APPCHECK_DEBUG_TOKEN: '', VITE_USE_EMULATORS: '1',
+        VITE_FIREBASE_AUTH_DOMAIN: 'demo-where-watts-go.firebaseapp.com', VITE_FIREBASE_MESSAGING_SENDER_ID: '1',
+        VITE_RECAPTCHA_ENTERPRISE_SITE_KEY: 'demo-site-key', VITE_APPCHECK_DEBUG_TOKEN: '', VITE_USE_EMULATORS: '1',
       },
     },
   ],

@@ -85,6 +85,7 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
   const subscribers = new Set<(value: DomainSnapshot) => void>();
   let nextLoad = 0;
   let publishedLoad = 0;
+  let childPull = Promise.resolve();
 
   async function load() {
     const loadNumber = ++nextLoad;
@@ -343,27 +344,33 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
       const tree = await remote.tree(uid);
       if (tree) await savePull(tree.workspace, tree.children ?? [], () => true);
     },
-    async pullChildren(remote: TreeRemote, stillCurrent: () => boolean = () => true) {
-      const workspace = snapshot.workspace;
-      if (!workspace || !remote.children || !childCollections().length) return;
-      const prefix = workspacePath(workspace.id) + '/';
-      const baseline = await store.tx(['records', 'changes', 'meta'], async (tx) => {
-        const rows = new Map<string, string>();
-        for (const path of await tx.keys('records')) {
-          if (path.startsWith(prefix) && syncPath(path)?.domain) rows.set(path, canonical(await tx.get('records', path)));
-        }
-        const pending = new Set<string>();
-        for (const key of await tx.keys('changes')) {
-          const change = await tx.get<Change>('changes', key);
-          if (change) pending.add(change.path);
-        }
-        return { rows, pending, seq: await tx.get<number>('meta', 'seq') };
+    pullChildren(remote: TreeRemote, stillCurrent: () => boolean = () => true) {
+      // Firestore can share a response between overlapping reads of one collection. Finish the older
+      // pull before taking a new baseline, so a pre-save response cannot remove an upload we just acknowledged.
+      const pull = childPull.catch(() => undefined).then(async () => {
+        const workspace = snapshot.workspace;
+        if (!workspace || !remote.children || !childCollections().length || !stillCurrent()) return;
+        const prefix = workspacePath(workspace.id) + '/';
+        const baseline = await store.tx(['records', 'changes', 'meta'], async (tx) => {
+          const rows = new Map<string, string>();
+          for (const path of await tx.keys('records')) {
+            if (path.startsWith(prefix) && syncPath(path)?.domain) rows.set(path, canonical(await tx.get('records', path)));
+          }
+          const pending = new Set<string>();
+          for (const key of await tx.keys('changes')) {
+            const change = await tx.get<Change>('changes', key);
+            if (change) pending.add(change.path);
+          }
+          return { rows, pending, seq: await tx.get<number>('meta', 'seq') };
+        });
+        const rows = await remote.children(workspace.id);
+        if (rows.length === 0 && remote.isFreshEmptyMemoryRemote?.()) return;
+        // If anything was journaled during the read, retry on the next sync instead of applying an old snapshot.
+        await savePull(workspace, rows.filter(({ path }) => !baseline.pending.has(path)), stillCurrent,
+          new Map([...baseline.rows].filter(([path]) => !baseline.pending.has(path))), baseline.seq);
       });
-      const rows = await remote.children(workspace.id);
-      if (rows.length === 0 && remote.isFreshEmptyMemoryRemote?.()) return;
-      // If anything was journaled during the read, retry on the next sync instead of applying an old snapshot.
-      await savePull(workspace, rows.filter(({ path }) => !baseline.pending.has(path)), stillCurrent,
-        new Map([...baseline.rows].filter(([path]) => !baseline.pending.has(path))), baseline.seq);
+      childPull = pull;
+      return pull;
     },
   };
 }
