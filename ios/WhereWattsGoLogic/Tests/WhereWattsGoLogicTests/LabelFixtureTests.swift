@@ -25,6 +25,23 @@ struct LabelFixtureTests {
         #expect(checked.refused.isEmpty)
     }
 
+    @Test(arguments: [
+        ("Rated 230V", "Rated 230 V", true),
+        ("Rated 230 V", "Rated 230V", true),
+        ("Rated 230V", "Rated 230 volts", false),
+        ("Rated 230Volts", "Rated 230 V", false),
+        ("Rated 230V", "Rated 230 v", false),
+        ("Rated 230V", "Rated 230  V", false),
+        ("Rated 230V", "Rated 230\tV", false),
+        ("Rated  230V", "Rated 230 V", false),
+    ])
+    func labelQuoteAllowsOnlyOneSpaceBetweenNumberAndUnit(text: String, quote: String, accepted: Bool) throws {
+        let limits = try DomainData(shared: sharedURL()).wattLimits
+        let fact = Quoted(value: 230.0, quote: quote)
+        let checked = checkLabel(text: text, answer: LabelAnswer(volts: fact), limits: limits)
+        #expect(checked.facts.volts == (accepted ? fact : nil))
+    }
+
     @Test func aValueMissingFromTheLabelStaysBlank() throws {
         let data = try DomainData(shared: sharedURL())
         let result = checkLabel(

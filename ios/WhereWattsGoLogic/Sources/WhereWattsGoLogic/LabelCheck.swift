@@ -33,6 +33,48 @@ private let labelNumber = try! NSRegularExpression(
     options: .caseInsensitive
 )
 
+private func labelQuoteWithDifferentUnitSpace(_ quote: String) -> NSRegularExpression? {
+    let source = quote as NSString
+    let full = NSRange(location: 0, length: source.length)
+    let alternatives = labelNumber.matches(in: quote, range: full).compactMap { number -> String? in
+        let unit = number.range(at: 2)
+        guard unit.location != NSNotFound else { return nil }
+        let numberEnd = NSMaxRange(number.range(at: 1))
+        let gap = source.substring(with: NSRange(location: numberEnd, length: unit.location - numberEnd))
+        guard gap.isEmpty || gap == " " else { return nil }
+
+        let prefix = NSRegularExpression.escapedPattern(for: source.substring(to: numberEnd))
+        let symbol = NSRegularExpression.escapedPattern(for: source.substring(with: unit))
+        let suffix = NSRegularExpression.escapedPattern(for: source.substring(from: NSMaxRange(unit)))
+        // Change one space and require a complete unit symbol at that position in the source.
+        return prefix + (gap.isEmpty ? " " : "") + symbol + "(?![A-Za-z])" + suffix
+    }
+    guard !alternatives.isEmpty else { return nil }
+    // Capture the quote in a lookahead so overlapping occurrences can also supply evidence.
+    return try? NSRegularExpression(pattern: "(?=(" + alternatives.joined(separator: "|") + "))")
+}
+
+private func matchQuote<Value>(
+    in source: NSString, quote: String, allowUnitSpace: Bool, check: (NSRange) -> Value?
+) -> Value? {
+    guard !trimmed(quote).isEmpty else { return nil }
+    var start = 0
+    while start < source.length {
+        let range = NSRange(location: start, length: source.length - start)
+        let found = source.range(of: quote, options: .literal, range: range)
+        guard found.location != NSNotFound else { break }
+        if let value = check(found) { return value }
+        start = found.location + 1
+    }
+
+    guard allowUnitSpace, let pattern = labelQuoteWithDifferentUnitSpace(quote) else { return nil }
+    let full = NSRange(location: 0, length: source.length)
+    for found in pattern.matches(in: source as String, range: full) {
+        if let value = check(found.range(at: 1)) { return value }
+    }
+    return nil
+}
+
 private let groupedLabelNumber = try! NSRegularExpression(
     pattern: #"\A[+-]?[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?\z"#
 )
@@ -70,13 +112,16 @@ public func labelDecimal(in words: String, field key: String) -> Double? {
 }
 
 private func recoverLabelFact(text: String, quote: String, field: LabelAnswer.CodingKeys) -> Quoted<Double>? {
-    guard exactQuote(text, quote: quote) else { return nil }
-    let phrase = trimmed(quote)
     let source = text as NSString
     let full = NSRange(location: 0, length: source.length)
+    let numbers = labelNumber.matches(in: text, range: full)
     // Require a complete number and unit from the source, so "20 W" cannot be cut out of "20 Wh".
-    guard let match = labelNumber.matches(in: text, range: full).first(where: {
-        source.substring(with: $0.range).utf8.elementsEqual(phrase.utf8)
+    guard let match = matchQuote(in: source, quote: quote, allowUnitSpace: true, check: { found in
+        let phrase = trimmed(source.substring(with: found))
+        return numbers.first {
+            NSIntersectionRange(found, $0.range) == $0.range
+                && source.substring(with: $0.range).utf8.elementsEqual(phrase.utf8)
+        }
     }) else { return nil }
     let suffix = match.range(at: 2)
     guard suffix.location != NSNotFound else { return nil }
@@ -114,7 +159,7 @@ public func quotesNumber(_ text: String, fact: Quoted<Double>) -> Bool {
 }
 
 private func quotesLabelNumber(_ text: String, fact: Quoted<Double>, field: LabelAnswer.CodingKeys) -> Bool {
-    quotesNumber(text, fact: fact, pattern: labelNumber) { source, match in
+    quotesNumber(text, fact: fact, pattern: labelNumber, allowUnitSpace: true) { source, match in
         let suffix = match.range(at: 2)
         let kilowatts = field == .watts && suffix.location != NSNotFound
             && source.substring(with: suffix).lowercased() == "kw"
@@ -124,7 +169,7 @@ private func quotesLabelNumber(_ text: String, fact: Quoted<Double>, field: Labe
 }
 
 private func quotesNumber(
-    _ text: String, fact: Quoted<Double>, pattern: NSRegularExpression,
+    _ text: String, fact: Quoted<Double>, pattern: NSRegularExpression, allowUnitSpace: Bool = false,
     matchingRange: (NSString, NSTextCheckingResult) -> NSRange?
 ) -> Bool {
     guard fact.value.isFinite, !trimmed(fact.quote).isEmpty else { return false }
@@ -133,16 +178,9 @@ private func quotesNumber(
     let numbers = pattern.matches(in: text, range: full).compactMap { matchingRange(source, $0) }
     guard !numbers.isEmpty else { return false }
 
-    var start = 0
-    while start < source.length {
-        let quote = source.range(of: fact.quote, options: .literal, range: NSRange(location: start, length: source.length - start))
-        guard quote.location != NSNotFound else { return false }
-        if numbers.contains(where: { $0.location >= quote.location && NSMaxRange($0) <= NSMaxRange(quote) }) {
-            return true
-        }
-        start = quote.location + 1
-    }
-    return false
+    return matchQuote(in: source, quote: fact.quote, allowUnitSpace: allowUnitSpace) { found in
+        numbers.first { NSIntersectionRange(found, $0) == $0 }
+    } != nil
 }
 
 public struct LabelAnswer: Decodable, Equatable, Sendable {

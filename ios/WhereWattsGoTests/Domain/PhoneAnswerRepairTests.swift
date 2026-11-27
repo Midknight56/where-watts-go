@@ -38,6 +38,29 @@ struct PhoneAnswerRepairTests {
     #expect(cloud == nil)
   }
 
+  @Test func deviceLabelKeepsOnlyVoltsWhenOtherQuotesAreAbsent() async throws {
+    let raw = #"{"amps":{"quote":"1.15 A","value":1.15},"kwh_per_year":{"quote":"263 kWh per year","value":263},"volts":{"quote":"230 V","value":230},"watts":{"quote":"1,200 W","value":1200}}"#
+    let read = try #require(await replay(raw) { await $0.readWattsLabel("Power: 1,2 kW  230V") })
+    #expect(read.value.facts.volts?.value == 230)
+    #expect(read.value.facts.watts == nil)
+    #expect(read.value.facts.amps == nil)
+    #expect(read.value.facts.kwhPerYear == nil)
+    #expect(Set(read.value.refused) == ["watts", "amps", "kwh_per_year"])
+  }
+
+  @Test func deviceLabelKeepsExactlyQuotedKilowattsAndVolts() async throws {
+    let raw = #"{"amps":{"quote":"","value":null},"kwh_per_year":{"quote":"","value":null},"volts":{"quote":"230V","value":230},"watts":{"quote":"1,2 kW","value":1200}}"#
+    try await checkLabelRead(raw: raw, source: "Power: 1,2 kW  230V",
+                             values: .object(["watts": .number(1200), "volts": .number(230)]),
+                             blank: ["amps", "kwh_per_year"])
+  }
+
+  @Test func deviceLabelRecoversMissingValuesAcrossUnitSpacing() async throws {
+    let raw = labelWithNullValues(watts: "1,2kW", volts: "230 V")
+    try await checkLabelRead(raw: raw, source: "Power: 1,2 kW  230V",
+                             values: .object(["watts": .number(1200), "volts": .number(230)]), blank: [])
+  }
+
   @Test func labelRecoversThousandsFromWattsQuote() async throws {
     try await checkLabelRead(raw: labelWithNullValues(watts: "1,200 W"), source: "Rated 1,200 W",
                              values: .object(["watts": .number(1200)]), blank: [])
