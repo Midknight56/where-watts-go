@@ -50,7 +50,7 @@
   },
   "payload": {
     "schema_version": 1,
-    "prompt": "Name three common shapes.",
+    "prompt": "Name three things in a home that use power.",
     "attachments": []
   },
   "payload_log": {
@@ -61,7 +61,7 @@
     "prompt_version": 1,
     "payload_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
     "content_bytes": 24,
-    "display_text": "Name three common shapes."
+    "display_text": "Name three things in a home that use power."
   },
   "prefs": {
     "schema_version": 1,
