@@ -95,13 +95,16 @@ public final class FirebaseBackend: ModelBackend {
     request.files.map { InlineDataPart(data: $0.data, mimeType: $0.mimeType) } + [request.prompt]
   }
 
-  /// The device answer cap. A cloud route keeps the model's own limits.
+  /// Device reads use greedy sampling so the same text gives the same answer every time.
   private func options(_ request: ModelRequest) -> any GenerationOptionsRepresentable {
-    // Device reads use greedy sampling so the same text gives the same answer every time.
     if request.route == .device {
-      return FirebaseAI.GenerationOptions(sampling: .greedy, maximumResponseTokens: request.deviceAnswerTokens)
+      return Self.deviceOptions(cap: request.deviceAnswerTokens)
     }
     return ResponseGenerationOptions.default
+  }
+
+  static func deviceOptions(cap: Int?) -> FirebaseAI.GenerationOptions {
+    FirebaseAI.GenerationOptions(sampling: .greedy, maximumResponseTokens: cap)
   }
 
   private func session(_ request: ModelRequest) -> GenerativeModelSession {
