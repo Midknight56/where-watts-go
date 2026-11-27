@@ -78,6 +78,21 @@ nonisolated enum WattsDeviceAnswer {
     }
   }
 
+  static func nonblankLabelOmissions(_ omissions: [LeftOut]) -> [LeftOut] {
+    func isBlank(_ value: JSONValue?) -> Bool {
+      guard let value, value != .null else { return true }
+      return value.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true
+    }
+
+    // The model can express a missing rating as an empty fact instead of a JSON null.
+    return omissions.filter { omission in
+      if let fields = omission.raw.objectValue {
+        return !isBlank(fields["value"]) || !isBlank(fields["quote"])
+      }
+      return !isBlank(omission.raw)
+    }
+  }
+
   static func omittedLabelQuotes(_ omissions: [LeftOut]) -> [String: String] {
     var quotes: [String: String] = [:]
     for omission in omissions {

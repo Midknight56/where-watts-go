@@ -6,6 +6,29 @@ import WhereWattsGoLogic
 
 @MainActor
 struct PhoneAnswerRepairTests {
+  @Test(arguments: [
+    ("null", "null", "null", "Lamp", [String]()),
+    (#"{"value":null,"quote":""}"#, #"{"value":null,"quote":null}"#, #""""#, "lamp", []),
+    (#"{"value":"","quote":" "}"#, #""""#, #"{"quote":""}"#, "Lamp rated", []),
+    (#"{"value":120,"quote":"120 V"}"#, "null", "null", "a lamp", ["volts"]),
+  ])
+  func lampReadDistinguishesBlankFieldsFromRefusedValues(
+    volts: String, amps: String, yearly: String, name: String, refused: [String]
+  ) async throws {
+    let label = "Lamp rated 7.5 W"
+    let raw = """
+    {"watts":{"value":"7.5 W","quote":"Lamp rated 7.5 W"},
+     "volts":\(volts),"amps":\(amps),"kwh_per_year":\(yearly),"thing_name":"\(name)"}
+    """
+    let read = try #require(await replay(raw) { await $0.readWattsLabel(label) })
+    var form = WattsThingInput()
+    form.use(read.value.facts, side: read.side)
+    #expect(form.watts == "7.5")
+    #expect(form.volts.isEmpty && form.amps.isEmpty && form.yearly.isEmpty)
+    #expect(read.side == .device)
+    #expect(read.value.refused == refused)
+  }
+
   @Test func recordedLabelsKeepQuotedFactsAndLeaveBlankFields() async throws {
     for row in try Self.sharedCases("label") {
       let args = try #require(row["args"])
@@ -25,7 +48,7 @@ struct PhoneAnswerRepairTests {
     }
   }
 
-  @Test func fencedLabelRecoversDecimalKilowattsAndAsksForEmptyQuotes() async throws {
+  @Test func fencedLabelRecoversDecimalKilowattsAndLeavesEmptyFactsBlank() async throws {
     let raw = """
     ```json
     {"watts":{"quote":"1,2 kW","value":null},"volts":{"quote":"230V","value":230},"amps":{"quote":"","value":null},"kwh_per_year":{"quote":"","value":null}}
@@ -33,7 +56,7 @@ struct PhoneAnswerRepairTests {
     """
     let source = "Power: 1,2 kW  230V"
     try await checkLabelRead(raw: raw, source: source, values: .object(["watts": .number(1200), "volts": .number(230)]),
-                             blank: ["amps", "kwh_per_year"])
+                             blank: [])
     let cloud = await replay(raw, source: .inCloud) { await $0.readWattsLabel(source) }
     #expect(cloud == nil)
   }
@@ -52,7 +75,7 @@ struct PhoneAnswerRepairTests {
     let raw = #"{"amps":{"quote":"","value":null},"kwh_per_year":{"quote":"","value":null},"volts":{"quote":"230V","value":230},"watts":{"quote":"1,2 kW","value":1200}}"#
     try await checkLabelRead(raw: raw, source: "Power: 1,2 kW  230V",
                              values: .object(["watts": .number(1200), "volts": .number(230)]),
-                             blank: ["amps", "kwh_per_year"])
+                             blank: [])
   }
 
   @Test func deviceLabelRecoversMissingValuesAcrossUnitSpacing() async throws {
