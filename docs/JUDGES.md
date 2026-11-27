@@ -77,4 +77,5 @@ Source: https://developer.chrome.com/docs/ai/prompt-api (last updated October 21
 
 - Android. Follow the web steps on the phone. On Android, **Save** on a new thing goes straight back to **Home**, so skip the **Back** after it in step 5. In step 6, press **TV 4 h**, then **Save**. Open **More**, then **On device model** to check the phone’s model. Press **Get the model** if offered. If the phone has no model, it says “This device has no on device model.”
 - iPhone. Build it from this repo (**iPhone** in `README.md`). Open **More**, then **On device model** to check whether
-  the phone can use its own model.
+  the phone can use its own model. On iPhone, label and meter photos (**Photo**) are read in the cloud, so they need a
+  connection and **Cloud help**. A typed label is read on the phone, also with no signal.

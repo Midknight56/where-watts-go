@@ -188,7 +188,7 @@
   "app.tour.1.title": "See where your power goes",
   "app.tour.1.line": "See what each thing in your home costs on your power bill.",
   "app.tour.2.title": "Works with no signal",
-  "app.tour.2.line": "Read or type a label on your device, even with no signal.",
+  "app.tour.2.line": "Type a label and your device reads it, even with no signal.",
   "app.tour.3.title": "You choose what syncs",
   "app.tour.3.line": "Saved here and synced to your own account (turn sync off in More). Nothing goes to a cloud model unless you say so.",
   "model_still_none": "Still no on device model here. Type the values yourself, or turn on Cloud help in More."
