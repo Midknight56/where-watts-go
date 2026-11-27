@@ -132,6 +132,32 @@ public struct BillCheck: Decodable, Equatable, Sendable {
     public let flag: String?
 }
 
+/// Prepare the written value for the unit reader. The bill check still verifies the original quote.
+public func billNumberWords(_ words: String, money: Bool, quote: String = "") -> String {
+    var value = trimmed(words)
+    if money {
+        value = value.replacingOccurrences(of: #"^([+-]?)(?:CA|US|C)(?=\$)"#, with: "$1",
+                                           options: [.regularExpression, .caseInsensitive])
+        value = value.replacingOccurrences(of: #"^([+-]?\$?[+-]?[0-9]+),([0-9]{2})(?!\d|[.,]\d)"#,
+                                           with: "$1.$2", options: .regularExpression)
+    }
+    if let match = leadingSpaceNumber.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)),
+       let group = Range(match.range(at: 1), in: value) {
+        let digits = value[group]
+        let labelled = [value, quote].contains { text in
+            let source = text as NSString
+            return spaceNumberRanges(in: text).contains { range in
+                let written = source.substring(with: range)
+                return written.drop(while: { $0 == "+" || $0 == "-" }) == digits
+            }
+        }
+        if labelled {
+            value.replaceSubrange(group, with: removeGroupingSpaces(String(digits)))
+        }
+    }
+    return value
+}
+
 private let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 private let wordStart = #"(?<![a-zA-Z0-9_])"#
 private let wordEnd = #"(?![a-zA-Z0-9_])"#
@@ -274,16 +300,19 @@ public func checkBill(
         }
         return quotedDate(source, fact)
     }
+    func money(_ source: String, _ fact: Quoted<Double>) -> Bool {
+        quotesNumber(source, fact: fact, money: true)
+    }
     func fixedCharge(_ source: String, _ fact: Quoted<Double>) -> Bool {
         if let deviceRules, fact.quote.range(of: deviceRules.otherService, options: [.regularExpression, .caseInsensitive]) != nil {
             return false
         }
-        return quotesNumber(source, fact)
+        return money(source, fact)
     }
     let start = read(.periodStart, answer.periodStart, check: periodDate) { $0 }
     let end = read(.periodEnd, answer.periodEnd, check: periodDate) { $0 }
     let kwh = read(.kwhBilled, answer.kwhBilled, check: quotesNumber, convert: nonnegative)
-    let total = read(.totalAmount, answer.totalAmount, check: quotesNumber, convert: toCents)
+    let total = read(.totalAmount, answer.totalAmount, check: money, convert: toCents)
     let fixed = read(.fixedCharges, answer.fixedCharges, check: fixedCharge, convert: toCents)
     let kind = read(.readingKind, answer.readingKind, check: { exactQuote($0, quote: $1.quote) }) { $0 } ?? .unknown
     let previous = read(.previousReading, answer.previousReading, check: quotesNumber, convert: nonnegative)

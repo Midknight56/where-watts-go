@@ -7,6 +7,35 @@ import WhereWattsGoLogic
 
 @MainActor
 struct ThingStoreTests {
+  @Test func theThingRouteShowsTheSavedFridge() throws {
+    let rig = Rig()
+    defer { rig.fixture.cleanUp() }
+    let app = rig.app
+    let nav = WattsNavigation()
+    nav.open(.addThing)
+    let earlierThings = app.wattsThings
+    var form = WattsThingInput()
+    form.name = "Fridge"
+    form.watts = "100"
+    form.hours = "24"
+    form.duty = "100"
+    let record = try #require(form.record(rules: app.wattsRules))
+    try #require(app.saveWattsThing(record))
+    nav.replace(.thing(record.id))
+    let route = try #require(nav.path.last)
+    guard case let .thing(id) = route else { Issue.record("Expected the thing route"); return }
+    let shown = try #require(app.wattsThings.first { $0.id == id })
+    #expect(earlierThings.isEmpty)
+    #expect(shown.name == "Fridge")
+    #expect(shown.watts == 100)
+    #expect(shown.hoursPerDay == 24)
+    #expect(shown.dutyPercent == 100)
+    #expect(energyPerDay(shown.use).kwh == 2.4)
+    nav.back()
+    #expect(nav.path.isEmpty)
+    #expect(app.wattsThings == [record])
+  }
+
   @Test(arguments: ["things", "bills", "readings", "cards"])
   func recordPathsReachTheWorkspaceJournal(_ kind: String) {
     let rig = Rig()

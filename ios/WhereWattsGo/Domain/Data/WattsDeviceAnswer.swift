@@ -33,7 +33,7 @@ nonisolated enum WattsDeviceAnswer {
     case "f3_hours":
       return { path, text in
         guard path.wholeMatch(of: #//items/[0-9]+/hours_per_day/#) != nil else { return nil }
-        // Clock windows and minutes do not state a number of hours.
+        // Unit conversions that need the item's name are checked with its original row.
         return ValueReaders.number(text, allowedUnits: hoursUnits).map(JSONValue.number)
       }
     case "f4_bill":
@@ -41,11 +41,33 @@ nonisolated enum WattsDeviceAnswer {
         if path == "/period_start/value" || path == "/period_end/value" {
           return billDate(text, source: billText).map(JSONValue.string)
         }
-        guard let units = billUnits[path] else { return nil }
-        return ValueReaders.number(text, allowedUnits: units).map(JSONValue.number)
+        return billNumber(path, text).map(JSONValue.number)
       }
     default:
       return nil
+    }
+  }
+
+  private static func billNumber(_ path: String, _ text: String, quote: String = "") -> Double? {
+    guard let units = billUnits[path] else { return nil }
+    return ValueReaders.number(billNumberWords(text, money: units.contains("$"), quote: quote), allowedUnits: units)
+  }
+
+  /// A grouped value may need the label in its own quote, which the field reader does not receive.
+  static func recoverBillNumbers(_ answer: inout BillAnswer, from omissions: [LeftOut]) -> [LeftOut] {
+    let fields: [String: WritableKeyPath<BillAnswer, Quoted<Double>?>] = [
+      "/kwh_billed": \.kwhBilled,
+      "/prev_reading": \.previousReading,
+      "/curr_reading": \.currentReading,
+      "/total_amount": \.totalAmount,
+      "/fixed_charges": \.fixedCharges,
+    ]
+    return omissions.filter { omission in
+      guard let field = fields[omission.path], let words = omission.raw["value"]?.stringValue,
+            let quote = omission.raw["quote"]?.stringValue, !quote.isEmpty,
+            let number = billNumber(omission.path + "/value", words, quote: quote) else { return true }
+      answer[keyPath: field] = Quoted(value: number, quote: quote)
+      return false
     }
   }
 

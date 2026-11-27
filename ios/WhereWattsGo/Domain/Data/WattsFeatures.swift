@@ -99,15 +99,19 @@ extension AppModel {
     let result = await wattsAnswer(Self.wattsSpec(.hours), WattsHoursAnswer.self,
                                    vars: wattsHoursVars(line, names: names))
     guard let answer = try? result.get() else { return nil }
+    let deviceRules = answer.onDevice ? wattsRules.deviceReads : nil
+    guard !answer.onDevice || deviceRules != nil else { return nil }
     // "All day" is 24 hours whatever the model read; "all night" names no number, so its hours are not offered.
-    let items = answer.leftOut == nil ? answer.value.items : answer.value.items.map {
+    var items = answer.leftOut == nil ? answer.value.items : answer.value.items.map {
       HoursItem(thingName: plainHoursName($0.thingName), hoursPerDay: $0.hoursPerDay)
+    }
+    var leftOut = answer.leftOut
+    if let deviceRules, let omissions = leftOut {
+      leftOut = recoverHours(&items, from: omissions, line: line, names: names, rules: deviceRules)
     }
     let unique = uniqueHours(items, names: names)
     let said = allDayHours(line: line, names: names, items: unique.items)
       .filter { !unique.conflicts.contains($0.thingName.lowercased()) }
-    let deviceRules = answer.onDevice ? wattsRules.deviceReads : nil
-    guard !answer.onDevice || deviceRules != nil else { return nil }
     let deviceGuesses = deviceRules.map { deviceHoursGuesses(line: line, names: names, items: said, rules: $0) } ?? []
     let night = nightGuesses(line: line, names: names, items: said)
     let guessed = said.filter { night.contains($0) || deviceGuesses.contains($0) }
@@ -117,7 +121,7 @@ extension AppModel {
     let unasked = guessed.filter { item in !unread.contains { $0.lowercased() == item.thingName.lowercased() } }
     let match = HoursMatch(matched: checked.matched, pick: checked.pick, refused: checked.refused + unique.refused + unasked)
     var missing = deviceGuesses.map(\.thingName)
-    if let leftOut = answer.leftOut {
+    if let leftOut {
       let fromSource = allDayHours(line: line, names: names, items: [])
       missing += omittedHoursNames(leftOut, saidAllDay: fromSource) + match.refused.map(\.thingName)
     }
@@ -136,9 +140,11 @@ extension AppModel {
     guard let answer = try? result.get() else { return nil }
     let deviceRules = answer.onDevice ? wattsRules.deviceReads : nil
     guard !answer.onDevice || deviceRules != nil else { return nil }
-    let omissions = WattsDeviceAnswer.omittedFields(answer.leftOut ?? [])
-    let checked = checkBill(text: text, answer: answer.value, deviceRules: deviceRules, omittedFields: omissions)
-    return WattsModelAnswer(value: checked, side: answer.side, leftOut: answer.leftOut)
+    var value = answer.value
+    let leftOut = answer.leftOut.map { WattsDeviceAnswer.recoverBillNumbers(&value, from: $0) }
+    let omissions = WattsDeviceAnswer.omittedFields(leftOut ?? [])
+    let checked = checkBill(text: text, answer: value, deviceRules: deviceRules, omittedFields: omissions)
+    return WattsModelAnswer(value: checked, side: answer.side, leftOut: leftOut)
   }
 
   func wordWattsCuts(_ names: [String]) async -> Result<WattsModelAnswer<CutText>, HybridError> {
@@ -301,9 +307,35 @@ private nonisolated func plainHoursName(_ name: String) -> String {
   return plain.hasPrefix("•") ? String(plain.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines) : plain
 }
 
+/// Restore source-checked minutes and number words in the original order of the answer.
+private nonisolated func recoverHours(
+  _ items: inout [HoursItem], from omissions: [LeftOut], line: String, names: [String], rules: DeviceReadRules
+) -> [LeftOut] {
+  let mentioned = names.map(plainHoursName) + items.map(\.thingName) + omissions.compactMap {
+    omittedHoursIndex($0.path) == nil ? nil : $0.raw["thing_name"]?.stringValue.map(plainHoursName)
+  }
+  var stillMissing = 0
+  return omissions.filter { omission in
+    guard let index = omittedHoursIndex(omission.path) else { return true }
+    let name = plainHoursName(omission.raw["thing_name"]?.stringValue ?? "")
+    let position = index - stillMissing
+    guard !name.isEmpty, let words = omission.raw["hours_per_day"]?.stringValue, (0...items.count).contains(position),
+          let hours = readWrittenHours(words, line: line, name: name, names: mentioned, rules: rules) else {
+      stillMissing += 1
+      return true
+    }
+    items.insert(HoursItem(thingName: name, hoursPerDay: hours), at: position)
+    return false
+  }
+}
+
+private nonisolated func omittedHoursIndex(_ path: String) -> Int? {
+  path.wholeMatch(of: #//items/([0-9]+)/#).flatMap { Int($0.1) }
+}
+
 private nonisolated func omittedHoursNames(_ omissions: [LeftOut], saidAllDay: [HoursItem]) -> [String] {
   omissions.compactMap { entry in
-    guard let item = entry.path.wholeMatch(of: #//items/([0-9]+)/#), let index = Int(item.1) else { return nil }
+    guard let index = omittedHoursIndex(entry.path) else { return nil }
     let name = plainHoursName(entry.raw["thing_name"]?.stringValue ?? "")
     if let words = entry.raw["hours_per_day"]?.stringValue,
        isAllDayWords(words), saidAllDay.contains(where: { $0.thingName.lowercased() == name.lowercased() }) {

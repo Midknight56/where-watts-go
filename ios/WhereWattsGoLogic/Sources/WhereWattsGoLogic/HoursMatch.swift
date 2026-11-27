@@ -49,15 +49,21 @@ public func uniqueHours(_ items: [HoursItem], names: [String])
 }
 
 public func matchHours(_ items: [HoursItem], names: [String]) -> HoursMatch {
-    let known = Set(names.map { Array($0.utf8) })
+    let known = Dictionary(names.map { (Array($0.utf8), $0) }, uniquingKeysWith: { first, _ in first })
+    let folded = Dictionary(grouping: known.values) {
+        Array($0.lowercased().utf8)
+    }
     var matched: [HoursItem] = []
     var pick: [HoursItem] = []
     var refused: [HoursItem] = []
     for item in items {
+        let matches = folded[Array(item.thingName.lowercased().utf8)]
         if !item.hoursPerDay.isFinite || !(0...24).contains(item.hoursPerDay) {
             refused.append(item)
-        } else if known.contains(Array(item.thingName.utf8)) {
+        } else if known[Array(item.thingName.utf8)] != nil {
             matched.append(item)
+        } else if let matches, matches.count == 1 {
+            matched.append(HoursItem(thingName: matches[0], hoursPerDay: item.hoursPerDay))
         } else {
             pick.append(item)
         }
@@ -138,7 +144,8 @@ private func longestFirst(_ names: [String]) -> [String] {
 private func thingsSaid(_ line: String, names: [String], items: [HoursItem], wanted: (String) -> Bool) -> Set<String> {
     let candidates = longestFirst(names + items.map(\.thingName))
     func stated(_ part: String) -> Bool {
-        aDigit.found(in: candidates.reduce(allDayWords.blanked(part)) { rest, name in called(name).blanked(rest) })
+        let words = candidates.reduce(allDayWords.blanked(part)) { rest, name in called(name).blanked(rest) }
+        return aDigit.found(in: words) || !wordDurations(words).isEmpty
     }
     var found = Set<String>()
     for clause in clauseBreak.pieces(line) {
@@ -247,6 +254,86 @@ private func hoursPhrases(_ line: String, names: [String], aliases: [[String]]) 
     return phrases
 }
 
+private let hourCounts = [
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+    "twenty one", "twenty two", "twenty three", "twenty four",
+]
+private let wordCounts = Dictionary(uniqueKeysWithValues: hourCounts.enumerated().map { ($0.element, Double($0.offset + 1)) })
+// Match the whole number phrase so "five" cannot match the end of "twenty five".
+private let numberToken = "(?:" + hourCounts.prefix(20).joined(separator: "|")
+    + "|zero|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|minus|negative)"
+private let wordAmount = numberToken + #"(?:(?:[\s–—-]+|\s+(?:and|to|or)\s+)"# + numberToken + ")*"
+private let wordWithUnit = "(" + wordAmount + #")\s+(hours?|hrs?|h|minutes?|mins?|m)"#
+private let writtenWordDuration = hoursRegex("^" + wordWithUnit + "$")
+private let sourceWordDuration = hoursRegex(
+    #"(?<![\p{L}\p{N}_+–—-])"# + wordWithUnit + #"(?![\p{L}\p{N}_])(\s*(?:in total|total|a day|per day|daily)\b|\s*/\s*day\b)?"#
+)
+private let writtenMinutes = hoursRegex(#"^([0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)\s*(?:minutes?|mins?)$"#)
+private let countSpace = hoursRegex(#"[\s-]+"#)
+
+private struct Duration {
+    let amount: Double
+    let unit: String
+    let daily: Bool
+
+    var hours: Double { amount / (unit.hasPrefix("m") ? 60 : 1) }
+}
+
+private func decimalAmount(_ digits: String) -> Double? {
+    Double(digits.replacingOccurrences(of: ",", with: "."))
+}
+
+private func numberWordAmount(_ words: String) -> Double? {
+    wordCounts[countSpace.blanked(words.lowercased())]
+}
+
+private func durations(
+    _ part: String, pattern: NSRegularExpression, amount: (String) -> Double?
+) -> [Duration] {
+    let source = part as NSString
+    return pattern.matches(in: part, range: NSRange(location: 0, length: source.length)).compactMap { match in
+        guard let value = amount(source.substring(with: match.range(at: 1))), value.isFinite else { return nil }
+        let unit = source.substring(with: match.range(at: 2)).lowercased()
+        let daily = match.numberOfRanges > 3 && match.range(at: 3).location != NSNotFound
+        return Duration(amount: value, unit: unit, daily: daily)
+    }
+}
+
+private func wordDurations(_ part: String) -> [Duration] {
+    durations(part, pattern: sourceWordDuration, amount: numberWordAmount)
+}
+
+/// Minutes and number words need the same duration for the same thing in the person's line.
+public func readWrittenHours(_ words: String, line: String, name: String, names: [String], rules: DeviceReadRules) -> Double? {
+    let written = trimmed(words)
+    let source = written as NSString
+    let minutes = writtenMinutes.firstMatch(in: written, range: NSRange(location: 0, length: source.length))
+        .flatMap { decimalAmount(source.substring(with: $0.range(at: 1))) }
+    let spelt = durations(written, pattern: writtenWordDuration, amount: numberWordAmount).first
+    guard minutes != nil || spelt != nil else { return nil }
+
+    let parts = hoursPhrases(line, names: names + [name], aliases: rules.hoursAliases)[hoursName(name)] ?? []
+    let vaguePeriod = hoursRegex(rules.vaguePeriod)
+    let frequency = hoursRegex(rules.frequency)
+    let duration = hoursRegex(rules.duration)
+    for part in parts where !vaguePeriod.found(in: part) {
+        let hasFrequency = frequency.found(in: part)
+        if let minutes,
+           durations(part, pattern: duration, amount: decimalAmount).contains(where: {
+               $0.unit.hasPrefix("m") && $0.amount == minutes && ($0.daily || !hasFrequency)
+           }) {
+            return minutes / 60
+        }
+        if let spelt, wordDurations(part).contains(where: {
+            $0.amount == spelt.amount && $0.unit == spelt.unit && ($0.daily || !hasFrequency)
+        }) {
+            return spelt.hours
+        }
+    }
+    return nil
+}
+
 /// Ask when the person's words do not support the device's reading.
 public func deviceHoursGuesses(line: String, names: [String], items: [HoursItem], rules: DeviceReadRules) -> [HoursItem] {
     let phrases = hoursPhrases(line, names: names + items.map(\.thingName), aliases: rules.hoursAliases)
@@ -264,13 +351,9 @@ public func deviceHoursGuesses(line: String, names: [String], items: [HoursItem]
         }
         if precise.count == parts.count && !precise.contains(where: { frequency.found(in: $0) }) { return false }
         return !precise.contains { part in
-            let words = part as NSString
-            return duration.matches(in: part, range: NSRange(location: 0, length: words.length)).contains { match in
-                let daily = match.range(at: 3).location != NSNotFound
-                guard daily || !frequency.found(in: part),
-                      let amount = Double(words.substring(with: match.range(at: 1)).replacingOccurrences(of: ",", with: ".")) else { return false }
-                let unit = words.substring(with: match.range(at: 2))
-                return amount / (unit.hasPrefix("m") ? 60 : 1) == item.hoursPerDay
+            let hasFrequency = frequency.found(in: part)
+            return (durations(part, pattern: duration, amount: decimalAmount) + wordDurations(part)).contains {
+                ($0.daily || !hasFrequency) && $0.hours == item.hoursPerDay
             }
         }
     }
