@@ -25,20 +25,18 @@ Put your Firebase Android settings file at `configs/where-watts-go/google-servic
 To use a different directory, pass `-Pwherewattsgo.configs=<absolute-directory>` to Gradle.
 Keep these local settings files out of Git.
 
-From the app checkout, run Gradle through the build lock helper in your kit checkout.
+Build the debug app from the `android` folder.
 
 ```sh
-kit="/path/to/hybrid-kit"
 cd android
-node "$kit/tools/build_lock.mjs" run --owner "where-watts-go debug" -- sh ./gradlew :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
-In PowerShell, use the Windows Gradle script from the `android` folder.
+In PowerShell, use the Windows Gradle script.
 
 ```powershell
-$kit = $env:HYBRID_KIT  # the hybrid-kit folder
 Set-Location android
-node "$kit/tools/build_lock.mjs" run --owner "where-watts-go debug" -- cmd.exe /d /c gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:assembleDebug
 ```
 
 Run `npm run test:shared`, `npm run typecheck`, and `npm run test:rules` from the app root to check the shared code and access rules.
