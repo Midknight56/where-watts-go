@@ -11,7 +11,7 @@ const schedule = rates.cases.find(entry => entry.name === 'two exact quotes')!;
 
 const scripts = [
   { match: label.text, answer: label.answer },
-  { match: lamp.text, answer: lamp.answer },
+  { match: lamp.text, answer: { ...lamp.answer, volts: { value: null, quote: '' } } },
   { match: hoursLine.line, answer: hoursLine.answer },
   { match: 'Return cuts with one entry.', answer: { cuts: [{ thing_name: 'A/C', text: 'Start with the A/C.' }] } },
   { match: schedule.schedule, answer: schedule.answer },
@@ -97,6 +97,7 @@ test('a judge can read a label on the device before turning on Cloud help', asyn
     await button('Read label').click();
     await expect(words('On this device')).toBeVisible();
     await expect(field('Watts')).toHaveValue('7.5');
+    await expect(words('This value is missing from the label.')).toHaveCount(0);
     await expect(preview).toHaveCount(0);
     await picture();
     await button('Back').click();

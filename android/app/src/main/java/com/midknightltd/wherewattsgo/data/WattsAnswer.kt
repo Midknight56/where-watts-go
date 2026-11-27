@@ -58,8 +58,16 @@ internal fun decodeWattsAnswer(
 private fun JsonObject.withRefused(fields: List<JsonPrimitive>): JsonObject =
     if (fields.isEmpty()) this else JsonObject(this + ("refused" to JsonArray(getValue("refused").jsonArray + fields)))
 
+private fun JsonElement?.isBlankLabelPart(): Boolean =
+    this == null || this == JsonNull || (this is JsonPrimitive && isString && content.isBlank())
+
+internal fun WattsAnswer.omittedLabelFields(): List<JsonPrimitive> = omittedFields(leftOut.filter { (_, raw) ->
+    if (raw is JsonObject) !raw["value"].isBlankLabelPart() || !raw["quote"].isBlankLabelPart()
+    else !raw.isBlankLabelPart()
+}, labelFields)
+
 internal fun WattsAnswer.checkedLabel(text: String): WattsAnswer =
-    copy(answer = answer?.let { checkLabel(text, it).withRefused(omittedFields(leftOut, labelFields)) })
+    copy(answer = answer?.let { checkLabel(text, it).withRefused(omittedLabelFields()) })
 
 internal fun WattsAnswer.checkedHours(line: String, names: List<String>): WattsAnswer =
     copy(answer = (answer?.get("items") as? JsonArray)?.let { items ->

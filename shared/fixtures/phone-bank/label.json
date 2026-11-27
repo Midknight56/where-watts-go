@@ -310,12 +310,7 @@
         "amps": null,
         "kwh_per_year": null
       },
-      "refused": [
-        "watts",
-        "volts",
-        "amps",
-        "kwh_per_year"
-      ],
+      "refused": [],
       "flag": false
     }
   },
@@ -496,11 +491,7 @@
         "amps": null,
         "kwh_per_year": null
       },
-      "refused": [
-        "watts",
-        "amps",
-        "kwh_per_year"
-      ],
+      "refused": [],
       "flag": false
     }
   },
@@ -520,12 +511,7 @@
         "amps": null,
         "kwh_per_year": null
       },
-      "refused": [
-        "watts",
-        "volts",
-        "amps",
-        "kwh_per_year"
-      ],
+      "refused": [],
       "flag": false
     }
   },
@@ -545,12 +531,7 @@
         "amps": null,
         "kwh_per_year": null
       },
-      "refused": [
-        "watts",
-        "volts",
-        "amps",
-        "kwh_per_year"
-      ],
+      "refused": [],
       "flag": false
     }
   },
@@ -644,12 +625,7 @@
         "amps": null,
         "kwh_per_year": null
       },
-      "refused": [
-        "watts",
-        "volts",
-        "amps",
-        "kwh_per_year"
-      ],
+      "refused": [],
       "flag": false
     }
   },
@@ -669,12 +645,7 @@
         "amps": null,
         "kwh_per_year": null
       },
-      "refused": [
-        "watts",
-        "volts",
-        "amps",
-        "kwh_per_year"
-      ],
+      "refused": [],
       "flag": false
     }
   },

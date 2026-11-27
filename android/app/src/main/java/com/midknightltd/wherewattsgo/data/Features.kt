@@ -159,7 +159,7 @@ suspend fun Core.readLabel(text: String): WattsAnswer {
     val prompt = labelReadPrompt(text)
     val raw = preferDevice(F2_LABEL, prompt)
     val first = raw.checkedLabel(text)
-    val shapeOmissions = omittedFields(raw.leftOut, labelFields)
+    val shapeOmissions = raw.omittedLabelFields()
     val refused = (first.answer?.get("refused") as? JsonArray).orEmpty()
     if (refused.none { it !in shapeOmissions }) return first
     // A value whose quote lacks its number is asked for once more, on the side that answered.
