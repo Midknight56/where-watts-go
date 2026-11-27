@@ -23,8 +23,9 @@ import f7 from '@shared/prompts/f7_cuts.txt?raw';
 import f8 from '@shared/prompts/f8_note.txt?raw';
 import { app, askUp, cloudOpen, type AppState } from '../app/core';
 import { sourceSide } from '../ai/jobNote';
-import { billDateValue, omittedFields, omittedHours } from '../ai/deviceAnswerReaders';
+import { billDateValue, omittedFields, omittedHours, readHoursWithSource } from '../ai/deviceAnswerReaders';
 import { createKvJobStore, queuePolicy } from '../ai/hybrid';
+import { schemaGuard } from '../data/schemas';
 import type { OwnerStore } from '../data/ownerStore';
 import type { RateCard } from '../data/repo';
 import { t } from '../app/strings';
@@ -158,7 +159,20 @@ export async function readHours(router: Router, line: string, names: string[], o
     prompt: fill(f3, { line: body.line, thing_names: JSON.stringify(body.thing_names) }),
   }, { opts });
   reportDeviceTimeout(answer, onTimeout);
-  const items = (answer.ok ? answer.value?.items ?? [] : []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
+  let value = answer.ok ? answer.value : undefined;
+  let leftOut = answer.ok ? answer.leftOut : undefined;
+  if (answer.ok && answer.source === 'device' && leftOut?.length) {
+    // Recheck the original rows in order, with the appliance name and source line available.
+    const id = 'ai/f3_hours.schema.json';
+    const raw = answerJson(answer.text, schemaGuard.modelSchema(id));
+    const repaired = schemaGuard.salvageDeviceAnswer(id, raw, (path, text) =>
+      readHoursWithSource(path, text, raw, body.line, body.thing_names));
+    if (repaired.ok) {
+      value = repaired.value as typeof value;
+      leftOut = repaired.leftOut;
+    }
+  }
+  const items = (value?.items ?? []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
   const { unique, conflicts, refused } = uniqueHours(items, names);
   const said = answer.ok ? allDayHours(line, names, unique).filter(item => !conflicts.has(item.thing_name.toLowerCase())) : unique;
   const deviceGuesses = answer.ok && answer.source === 'device' ? deviceHoursGuesses(line, names, said) : [];
@@ -174,8 +188,8 @@ export async function readHours(router: Router, line: string, names: string[], o
   for (const { thing_name } of deviceGuesses) {
     if (!unread.some(name => name.toLowerCase() === thing_name.toLowerCase())) unread.push(thing_name);
   }
-  if (answer.ok && answer.leftOut) {
-    const omitted = omittedHours(answer.leftOut, allDayHours(line, names, []));
+  if (leftOut) {
+    const omitted = omittedHours(leftOut, allDayHours(line, names, []));
     const missing = [...omitted.map(entry => entry.name || `#${entry.number}`),
       ...checked.refused.map(item => item.thing_name)];
     for (const name of missing) {

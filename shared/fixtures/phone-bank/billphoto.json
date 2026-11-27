@@ -356,16 +356,12 @@
     ],
     "verdict": "SAFE",
     "expect": {
-      "ok": false,
-      "reason": "fields",
-      "refused": [
-        "total_amount"
-      ],
-      "partial": {
+      "ok": true,
+      "bill": {
         "period_start": "2026-09-02",
         "period_end": "2026-10-01",
         "kwh_billed": 356,
-        "total_amount": null,
+        "total_amount": 5817,
         "fixed_charges": null,
         "reading_kind": "unknown",
         "prev_reading": null,
@@ -373,9 +369,12 @@
         "quotes": {
           "period_start": "Period 2026-09-02 au",
           "period_end": "2026-10-01",
-          "kwh_billed": "Consommation 356 kWh"
+          "kwh_billed": "Consommation 356 kWh",
+          "total_amount": "Montant 58,17 $"
         }
-      }
+      },
+      "refused": [],
+      "flag": null
     }
   },
   {
@@ -738,19 +737,19 @@
         "period_start": null,
         "period_end": "2026-10-31",
         "kwh_billed": 412,
-        "total_amount": null,
+        "total_amount": 6840,
         "fixed_charges": null,
         "reading_kind": "unknown",
         "prev_reading": null,
         "curr_reading": null,
         "quotes": {
           "period_end": "al 31/10/2026",
-          "kwh_billed": "Consumo 412 kWh"
+          "kwh_billed": "Consumo 412 kWh",
+          "total_amount": "Total 68,40 $"
         }
       },
       "refused": [
-        "period_start",
-        "total_amount"
+        "period_start"
       ],
       "reason": "fields"
     }

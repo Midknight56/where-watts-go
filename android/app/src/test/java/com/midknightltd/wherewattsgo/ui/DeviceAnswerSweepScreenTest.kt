@@ -97,22 +97,22 @@ class DeviceAnswerSweepScreenTest {
         fieldContains("0.35")
     }
 
-    @Test fun hourReadNamesTheDroppedItem() {
+    @Test fun hourReadFillsMinutesAndHours() {
         val line = open(Screen.Hours, F3_HOURS, "wwg-hours-06")
         rule.judgeFill(D("hours_title"), line)
         rule.judgeTap(D("read_hours"), scroll = true)
-        awaitText(D("hours_missing"))
+        awaitText("Fan 1.5 h")
         awaitText("Light 12 h")
-        rule.onAllNodes(hasText("Fan"), useUnmergedTree = true).assertCountEquals(2)
     }
 
-    @Test fun pastedBillFillsEnergyAndAsksForTotal() {
+    @Test fun pastedBillFillsEnergyAndDecimalCommaTotal() {
         val line = open(Screen.Bills(add = true), F4_BILL, "wwg-bill-02")
         rule.judgeTap(D("bill_paste"), scroll = true)
         rule.judgeFill(D("bill_paste"), line)
         rule.judgeTap(D("read_bill"), scroll = true)
-        awaitText(D("required_fields"))
+        awaitText("71.22")
         fieldContains("389")
+        fieldContains("71.22")
     }
 
     @Test fun billPhotoFillsEnergyAndTotalAndAsksForDates() {

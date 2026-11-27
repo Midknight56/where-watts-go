@@ -6,9 +6,32 @@ import kotlin.math.abs
 fun exactQuote(text: String, quote: String): Boolean = quote.isNotBlank() && quote in text
 
 private val numericToken = Regex("""[+-]?(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?|\.[0-9]+)""")
-fun quotesNumber(text: String, value: Double, quote: String): Boolean {
+private val moneyToken = Regex("""(?<![\d.,])[+-]?\d+,\d{2}(?!\d|[.,]\d)|${numericToken.pattern}""")
+private val decimalComma = Regex("""[+-]?\d+,\d{2}""")
+private val spaceToken = Regex("""(?<![\d.,])[+-]?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:\.\d+)?(?!\d|[.,]\d)""")
+private val readingLabel = Regex(
+    """(?:\p{Sc}|\b(?:total(?:[ \t]+(?:kwh|amount|due))?|amount(?:[ \t]+due)?|balance(?:[ \t]+due)?|montant|fixed[ \t]+charges|(?:previous|current)[ \t]+reading|kwh|watts|volts|amps))[ \t]*:?[ \t]*$""",
+    RegexOption.IGNORE_CASE,
+)
+private val currencyAfter = Regex("""^[ \t\u00a0\u202f]*\p{Sc}""")
+private val groupingSpaces = Regex("""[ \u00a0\u202f]""")
+
+internal fun spaceNumbers(text: String) = spaceToken.findAll(text).filter {
+    readingLabel.containsMatchIn(text.substring(0, it.range.first)) ||
+        currencyAfter.containsMatchIn(text.substring(it.range.last + 1))
+}.toList()
+
+fun quotesNumber(text: String, value: Double, quote: String, money: Boolean = false): Boolean {
     if (!value.isFinite() || !exactQuote(text, quote)) return false
-    val tokens = numericToken.findAll(text).filter { it.value.replace(",", "").toDoubleOrNull() == value }.toList()
+    val grouped = spaceNumbers(text)
+    val ordinary = (if (money) moneyToken else numericToken).findAll(text).filter { token ->
+        grouped.none { token.range.first in it.range }
+    }
+    val tokens = (grouped.asSequence() + ordinary).filter {
+        val digits = if (money && decimalComma.matches(it.value)) it.value.replace(',', '.')
+            else groupingSpaces.replace(it.value, "").replace(",", "")
+        digits.toDoubleOrNull() == value
+    }.toList()
     var start = text.indexOf(quote)
     while (start >= 0) {
         if (tokens.any { it.range.first >= start && it.range.last < start + quote.length }) return true

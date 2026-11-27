@@ -167,6 +167,18 @@ function hoursPhrases(line: string, names: readonly string[]) {
   return phrases;
 }
 
+/** A written minute value needs the same minutes for the same thing in the person's line. */
+export function readMinutes(words: string, line: string, name: string, names: readonly string[]): number | undefined {
+  const written = /^(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:minutes?|mins?)$/iu.exec(words.trim());
+  if (!written) return;
+  const minutes = Number(written[1]!.replace(',', '.'));
+  const parts = hoursPhrases(line, [...names, name]).get(hoursName(name)) ?? [];
+  if (parts.some(part => !vaguePeriod.test(part) &&
+    [...part.matchAll(duration)].some(([, amount, unit, daily]) =>
+      unit!.startsWith('m') && Number(amount!.replace(',', '.')) === minutes &&
+      (daily || !frequency.test(part))))) return minutes / 60;
+}
+
 /** Ask when the person's words do not support the device's reading. */
 export function deviceHoursGuesses(line: string, names: readonly string[], items: readonly HoursItem[]): HoursItem[] {
   const phrases = hoursPhrases(line, [...names, ...items.map(item => item.thing_name)]);

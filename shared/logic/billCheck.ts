@@ -1,4 +1,4 @@
-import { exactQuote, quotesNumber, type Quoted } from './labelCheck';
+import { exactQuote, quotesNumber, spaceNumbers, type Quoted } from './labelCheck';
 import { isCalendarDate, type BillSplit, type BillUse, type ReadingKind } from './watts';
 import deviceReads from '../rules/device-reads.json';
 
@@ -24,6 +24,20 @@ interface BillFields extends BillUse {
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const nonPeriodDate = new RegExp(deviceReads.nonPeriodDate, 'iu');
 const otherService = new RegExp(deviceReads.otherService, 'iu');
+
+/** Prepare a written bill value for the unit reader. The original quote still has to pass the source check. */
+export function billNumberWords(words: string, money: boolean, quote = ''): string {
+  let value = words.trim();
+  if (money) {
+    value = value.replace(/^([+-]?)(?:CA|US|C)(?=\$)/i, '$1');
+    value = value.replace(/^([+-]?\$?[+-]?\d+),(\d{2})(?!\d|[.,]\d)/, '$1.$2');
+  }
+  const group = /^[+-]?\$?[+-]?(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:\.\d+)?)(?!\d|[.,]\d)/.exec(value)?.[1];
+  if (group && [value, quote].some(text => spaceNumbers(text).some(([number]) => number.replace(/^[+-]/, '') === group))) {
+    value = value.replace(group, group.replace(/[ \u00a0\u202f]/g, ''));
+  }
+  return value;
+}
 
 function quotedDate(text: string, fact: Quoted<string>): boolean {
   if (!isCalendarDate(fact.value) || !exactQuote(text, fact.quote)) return false;
@@ -122,12 +136,13 @@ export function checkBill(text: string, answer: BillAnswer, onDevice = false) {
   const nonnegative = (value: number) => value >= 0 ? value : null;
   const periodDate = (source: string, fact: Quoted<string>) =>
     !(onDevice && nonPeriodDate.test(fact.quote)) && quotedDate(source, fact);
+  const money = (source: string, fact: Quoted<number>) => quotesNumber(source, fact, true);
   const fixedCharge = (source: string, fact: Quoted<number>) =>
-    !(onDevice && otherService.test(fact.quote)) && quotesNumber(source, fact);
+    !(onDevice && otherService.test(fact.quote)) && money(source, fact);
   const period_start = read('period_start', answer.period_start, periodDate, keep);
   const period_end = read('period_end', answer.period_end, periodDate, keep);
   const kwh_billed = read('kwh_billed', answer.kwh_billed, quotesNumber, nonnegative);
-  const total_amount = read('total_amount', answer.total_amount, quotesNumber, toCents);
+  const total_amount = read('total_amount', answer.total_amount, money, toCents);
   const fixed_charges = read('fixed_charges', answer.fixed_charges, fixedCharge, toCents);
   const reading_kind = read('reading_kind', answer.reading_kind,
     (source, fact) => exactQuote(source, fact.quote), keep) ?? 'unknown';

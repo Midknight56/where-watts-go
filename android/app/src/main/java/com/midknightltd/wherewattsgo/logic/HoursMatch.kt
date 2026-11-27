@@ -177,6 +177,24 @@ private fun hoursPhrases(line: String, names: List<String>): Map<String, List<St
     return phrases
 }
 
+private val writtenMinutes = Regex("""(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:minutes?|mins?)""", RegexOption.IGNORE_CASE)
+
+/** A written minute value needs the same minutes for the same thing in the person's line. */
+internal fun readMinutes(words: String, line: String, name: String, names: List<String>): Double? {
+    val minutes = writtenMinutes.matchEntire(words.trim())?.groupValues?.get(1)
+        ?.replace(',', '.')?.toDoubleOrNull() ?: return null
+    val parts = hoursPhrases(line, names + name)[hoursName(name)].orEmpty()
+    return (minutes / 60).takeIf {
+        parts.any { part ->
+            !vaguePeriod.containsMatchIn(part) && duration.findAll(part).any { match ->
+                val (amount, unit, daily) = match.destructured
+                unit.startsWith("m") && amount.replace(',', '.').toDoubleOrNull() == minutes &&
+                    (daily.isNotEmpty() || !frequency.containsMatchIn(part))
+            }
+        }
+    }
+}
+
 /** Ask when the person's words do not support the device's reading. */
 fun deviceHoursGuesses(line: String, names: List<String>, items: JsonArray): List<JsonObject> {
     val rows = items.filterIsInstance<JsonObject>()

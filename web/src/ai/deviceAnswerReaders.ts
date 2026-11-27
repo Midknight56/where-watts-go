@@ -1,6 +1,6 @@
 import { date, number, type CallInput, type LeftOut } from '@kit';
-import { billRangeHasDate } from '@shared/logic/billCheck';
-import { isAllDayWords, type HoursItem } from '@shared/logic/hoursMatch';
+import { billNumberWords, billRangeHasDate } from '@shared/logic/billCheck';
+import { isAllDayWords, readMinutes, type HoursItem } from '@shared/logic/hoursMatch';
 import billPrompt from '@shared/prompts/f4_bill.txt?raw';
 import { plainName } from './modelWords';
 
@@ -35,6 +35,18 @@ export function readHoursValue(path: string, text: string) {
   if (/^\/items\/\d+\/hours_per_day$/.test(path)) return number(text, hoursUnits);
 }
 
+export function readHoursWithSource(path: string, text: string, answer: unknown, line: string, names: string[]) {
+  const hours = readHoursValue(path, text);
+  const item = /^\/items\/(\d+)\/hours_per_day$/.exec(path);
+  if (hours !== undefined || !item) return hours;
+  const items = (answer as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) return;
+  const name = items[Number(item[1])]?.thing_name;
+  if (typeof name !== 'string') return;
+  const mentioned = items.map(row => row?.thing_name).filter((value): value is string => typeof value === 'string');
+  return readMinutes(text, line, plainName(name), [...names, ...mentioned].map(plainName));
+}
+
 export const billDatePath = (path: string) => /^\/period_(start|end)\/value$/.test(path);
 
 function dateWords(text: string) {
@@ -63,8 +75,11 @@ export function readBillValue(path: string, text: string, input: CallInput) {
       ? input.prompt.slice(billPrefix.length) : '';
     return billDateValue(text, source);
   }
+}
+
+export function readBillNumber(path: string, text: string, quote?: string) {
   const units = unitsAt(billUnits, path);
-  if (units) return number(text, units);
+  if (units) return number(billNumberWords(text, units.includes('$'), quote), units);
 }
 
 export function omittedFields<T extends object>(omissions: LeftOut[] | undefined, fields: T) {

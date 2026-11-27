@@ -2,8 +2,10 @@ package com.midknightltd.wherewattsgo.data
 
 import com.midknightltd.hybridkit.guard.LeftOut
 import com.midknightltd.hybridkit.guard.ValueReaders
+import com.midknightltd.wherewattsgo.logic.billNumberWords
 import com.midknightltd.wherewattsgo.logic.billRangeHasDate
 import com.midknightltd.wherewattsgo.logic.isAllDayWords
+import com.midknightltd.wherewattsgo.logic.readMinutes
 import com.midknightltd.wherewattsgo.logic.word
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -26,7 +28,7 @@ private val billUnits = mapOf(
 )
 private val hoursUnits = listOf("h", "hr", "hrs", "hour", "hours", "h/day", "hr/day", "hrs/day", "hour/day",
     "hours/day", "hours per day")
-private val hoursPath = Regex("""/items/\d+/hours_per_day""")
+private val hoursPath = Regex("""/items/(\d+)/hours_per_day""")
 private val billDatePath = Regex("""/period_(start|end)/value""")
 private val spacedDate = Regex("""(\d{1,2})\s+(\d{1,2}),?\s+(\d{4})""")
 private val yearLastDate = Regex("""(\d{1,2})([/.-])(\d{1,2})\2(\d{4})""")
@@ -45,14 +47,27 @@ private fun billDateValue(text: String, source: String): String? {
     return setOf("$year-$first-$second", "$year-$second-$first").filter { billRangeHasDate(source, it) }.singleOrNull()
 }
 
-internal fun readDeviceValue(feature: String, path: String, text: String, billText: String = "", bill: JsonObject? = null): JsonPrimitive? {
+internal data class HoursSource(val line: String, val names: List<String>)
+
+internal fun readDeviceValue(feature: String, path: String, text: String, billText: String = "",
+    answer: JsonObject? = null, hoursSource: HoursSource? = null,
+): JsonPrimitive? {
     // Only a written number of hours is read. A clock window ("10PM-6AM") is left for the person: working the hours
     // out would give a number the model never wrote.
-    if (feature == F3_HOURS && hoursPath.matches(path)) {
-        return ValueReaders.number(text, hoursUnits)?.let(::JsonPrimitive)
+    val hour = if (feature == F3_HOURS) hoursPath.matchEntire(path) else null
+    if (hour != null) {
+        ValueReaders.number(text, hoursUnits)?.let { return JsonPrimitive(it) }
+        val source = hoursSource ?: return null
+        val items = answer?.get("items") as? JsonArray ?: return null
+        val index = hour.groupValues[1].toIntOrNull() ?: return null
+        val name = (items.getOrNull(index) as? JsonObject)?.word("thing_name") ?: return null
+        val mentioned = items.filterIsInstance<JsonObject>().mapNotNull { it.word("thing_name") }
+        return readMinutes(text, source.line, plainName(name), (source.names + mentioned).map(::plainName))
+            ?.let(::JsonPrimitive)
     }
+    val field = path.substringAfter('/').substringBefore('/')
+    val quote = (answer?.get(field) as? JsonObject)?.word("quote")
     if (feature == F4_BILL && billDatePath.matches(path)) {
-        val quote = (bill?.get(path.split('/')[1]) as? JsonObject)?.word("quote")
         val source = billText.ifEmpty { quote?.let(::plainText).orEmpty() }
         return billDateValue(text, source)?.let(::JsonPrimitive)
     }
@@ -61,7 +76,10 @@ internal fun readDeviceValue(feature: String, path: String, text: String, billTe
         F4_BILL -> billUnits[path]
         else -> null
     }
-    return units?.let { ValueReaders.number(text, it) }?.let(::JsonPrimitive)
+    return units?.let {
+        val words = if (feature == F4_BILL) billNumberWords(text, "$" in it, quote.orEmpty()) else text
+        ValueReaders.number(words, it)
+    }?.let(::JsonPrimitive)
 }
 
 internal fun omittedFields(omissions: List<LeftOut>, fields: Collection<String>) =

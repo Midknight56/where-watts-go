@@ -36,6 +36,7 @@ internal fun decodeWattsAnswer(
     side: Side,
     exampleAnswer: JsonObject? = null,
     billText: String = "",
+    hoursSource: HoursSource? = null,
 ): WattsAnswer {
     val device = side == Side.DEVICE
     val schema = if (device && feature == F5_METER) DEVICE_METER_SCHEMA else featureSchemas.getValue(feature)
@@ -43,7 +44,7 @@ internal fun decodeWattsAnswer(
     if (device && shaped == exampleAnswer) return WattsAnswer(failure = FailureKind.BAD_OUTPUT)
     if (device && feature in deviceSalvageFeatures) {
         val repaired = guard.salvageDeviceAnswer(schema, shaped) { path, text ->
-            readDeviceValue(feature, path, text, billText, shaped)
+            readDeviceValue(feature, path, text, billText, shaped, hoursSource)
         }
         if (repaired is SalvageResult.Ok && repaired.value != exampleAnswer) {
             return WattsAnswer(repaired.value as JsonObject, side, leftOut = repaired.leftOut)

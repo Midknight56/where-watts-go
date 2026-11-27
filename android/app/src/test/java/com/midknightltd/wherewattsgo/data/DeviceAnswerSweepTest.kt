@@ -31,15 +31,16 @@ class DeviceAnswerSweepTest(private val id: String, private val row: JsonObject)
     @Test fun keepsCheckedValuesAndReportsOmissions() {
         TestShared.install()
         val text = args.word("text").orEmpty()
-        val decoded = decodeWattsAnswer(guard, feature, raw, Side.DEVICE, billText = text)
+        val hoursSource = if (test == "hours") HoursSource(args.word("line")!!,
+            args.getValue("names").jsonArray.map { it.jsonPrimitive.content }) else null
+        val decoded = decodeWattsAnswer(guard, feature, raw, Side.DEVICE, billText = text, hoursSource = hoursSource)
         assertEquals(id, Side.DEVICE, decoded.side)
         val expected = row.getValue("expected").jsonObject
         val values = expected.getValue("values").jsonObject
         val blank = (expected["blank"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
         val result = when (test) {
             "label" -> decoded.checkedLabel(text).answer!!
-            "hours" -> decoded.checkedHours(args.word("line")!!,
-                args.getValue("names").jsonArray.map { it.jsonPrimitive.content }).answer!!
+            "hours" -> checkNotNull(hoursSource).let { decoded.checkedHours(it.line, it.names) }.answer!!
             else -> decoded.checkedBill(text, photo = test == "billphoto").answer!!
         }
         val got = when (test) {

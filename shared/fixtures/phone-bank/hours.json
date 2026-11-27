@@ -167,14 +167,16 @@
     "expect": {
       "matched": [
         {
+          "thing_name": "Fan",
+          "hours_per_day": 1.5
+        },
+        {
           "thing_name": "Light",
           "hours_per_day": 12
         }
       ],
       "pick": [],
-      "unread": [
-        "Fan"
-      ],
+      "unread": [],
       "refused": []
     }
   },
