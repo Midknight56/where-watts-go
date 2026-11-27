@@ -1,0 +1,84 @@
+{
+  "hours": [
+    {
+      "name": "a use count belongs to the kettle",
+      "line": "Kettle 3x a day and Fan 2 hours",
+      "items": [{"thing_name": "Kettle", "hours_per_day": 3}, {"thing_name": "Fan", "hours_per_day": 2}],
+      "guessed": ["Kettle"]
+    },
+    {
+      "name": "a session duration is not a daily total",
+      "line": "Kettle runs for 2 hours twice a day",
+      "items": [{"thing_name": "Kettle", "hours_per_day": 2}],
+      "guessed": ["Kettle"]
+    },
+    {
+      "name": "a use count with an unmatched name still needs hours",
+      "line": "Telly three times a day",
+      "items": [{"thing_name": "TV", "hours_per_day": 3}],
+      "guessed": ["TV"]
+    },
+    {
+      "name": "the stated daily duration is supported",
+      "line": "Kettle twice a day (30 minutes total)",
+      "items": [{"thing_name": "Kettle", "hours_per_day": 0.5}],
+      "guessed": []
+    },
+    {
+      "name": "off belongs to the fan",
+      "line": "Fan is off and TV only at night",
+      "items": [{"thing_name": "Fan", "hours_per_day": 0}, {"thing_name": "TV", "hours_per_day": 0}],
+      "guessed": ["TV"]
+    },
+    {
+      "name": "two things are off",
+      "line": "TV and the Fan are unplugged",
+      "items": [{"thing_name": "Fan", "hours_per_day": 0}, {"thing_name": "TV", "hours_per_day": 0}],
+      "guessed": []
+    },
+    {
+      "name": "a decimal hour is not zero",
+      "line": "TV 0.5h, AC 0h",
+      "items": [{"thing_name": "TV", "hours_per_day": 0}, {"thing_name": "A/C", "hours_per_day": 0}],
+      "guessed": ["TV"]
+    },
+    {
+      "name": "never stops is not nonuse",
+      "line": "Fridge never stops. I don't watch TV anymore.",
+      "items": [{"thing_name": "Fridge", "hours_per_day": 0}, {"thing_name": "TV", "hours_per_day": 0}],
+      "guessed": ["Fridge"]
+    },
+    {
+      "name": "off part of the time does not establish zero",
+      "line": "TV is off when I'm at work",
+      "items": [{"thing_name": "TV", "hours_per_day": 0}],
+      "guessed": ["TV"]
+    },
+    {
+      "name": "the negation applies to turning the thing off",
+      "line": "I don't turn the TV off",
+      "items": [{"thing_name": "TV", "hours_per_day": 0}],
+      "guessed": ["TV"]
+    }
+  ],
+  "bills": [
+    {
+      "name": "paid and payment received dates",
+      "start": {"value": "2026-10-20", "quote": "Paid Oct 20, 2026"},
+      "end": {"value": "2026-10-21", "quote": "Payment received 2026-10-21"},
+      "refused": ["period_start", "period_end"]
+    },
+    {
+      "name": "service start alongside an autopay date",
+      "start": {"value": "2026-10-01", "quote": "Service from 2026-10-01"},
+      "end": {"value": "2026-10-21", "quote": "AUTOPAY: 2026-10-21"},
+      "refused": ["period_end"]
+    },
+    {
+      "name": "both dates belong to the service period",
+      "start": {"value": "2026-10-01", "quote": "Service from 2026-10-01"},
+      "end": {"value": "2026-10-31", "quote": "Service through 2026-10-31"},
+      "refused": []
+    }
+  ]
+}

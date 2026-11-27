@@ -106,5 +106,115 @@
     ],
     "verdict": "RIGHT",
     "expect": "ÉTiquETTE\nPuissance 750 W\nTension 120 V"
+  },
+  {
+    "id": "wwg-labelphoto-b01",
+    "input": {
+      "picture": "wwg-labelphoto-b01.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"MICROWAVE MW-90\\nInput 1450 W\\nOutput 900 W\\n120 V 60 Hz\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "MICROWAVE MW-90\nInput 1450 W\nOutput 900 W\n120 V 60 Hz"
+  },
+  {
+    "id": "wwg-labelphoto-b02",
+    "input": {
+      "picture": "wwg-labelphoto-b02.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"LAVE-LINGE\\n230 V 2100 W\\n220 kWh/an\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "LAVE-LINGE\n230 V 2100 W\n220 kWh/an"
+  },
+  {
+    "id": "wwg-labelphoto-b03",
+    "input": {
+      "picture": "wwg-labelphoto-b03.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"Rice cooker 500W\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "Rice cooker 500W"
+  },
+  {
+    "id": "wwg-labelphoto-b04",
+    "input": {
+      "picture": "wwg-labelphoto-b04.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"E.V. CHARGER\\n240V 32A\\n7.6 kW\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "E.V. CHARGER\n240V 32A\n7.6 kW"
+  },
+  {
+    "id": "wwg-labelphoto-b05",
+    "input": {
+      "picture": "wwg-labelphoto-b05.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"TOASTER 850 W 120 V\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "TOASTER 850 W 120 V"
+  },
+  {
+    "id": "wwg-labelphoto-b06",
+    "input": {
+      "picture": "wwg-labelphoto-b06.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"IRON 1700W\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "IRON 1700W"
+  },
+  {
+    "id": "wwg-labelphoto-b07",
+    "input": {
+      "picture": "wwg-labelphoto-b07.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"LED BULB\\n8.5W = 60W\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "LED BULB\n8.5W = 60W"
+  },
+  {
+    "id": "wwg-labelphoto-b08",
+    "input": {
+      "picture": "wwg-labelphoto-b08.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"PUMP\\nHP 0.5\\n373 W\\n1.4/2.8 A\\n230/115 V\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "PUMP\nHP 0.5\n373 W\n1.4/2.8 A\n230/115 V"
+  },
+  {
+    "id": "wwg-labelphoto-b09",
+    "input": {
+      "picture": "wwg-labelphoto-b09.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"Chargeur\\n5V=3A / 9V=2.22A / 20W\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "Chargeur\n5V=3A / 9V=2.22A / 20W"
+  },
+  {
+    "id": "wwg-labelphoto-b10",
+    "input": {
+      "picture": "wwg-labelphoto-b10.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"SMOKE ALARM\\nTest weekly\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "SMOKE ALARM\nTest weekly"
   }
 ]

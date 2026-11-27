@@ -156,5 +156,158 @@
       "thing_name": "A/C",
       "text": "Start with the A/C."
     }
+  },
+  {
+    "id": "wwg-cuts-b01",
+    "input": {
+      "names": [
+        "Home office PC"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Home office PC\",\"text\":\"Start with the Home office PC.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "Home office PC",
+      "text": "Start with the Home office PC."
+    }
+  },
+  {
+    "id": "wwg-cuts-b02",
+    "input": {
+      "names": [
+        "TV (bedroom)"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"TV (bedroom)\",\"text\":\"Start with the TV.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-b03",
+    "input": {
+      "names": [
+        "冷蔵庫"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"冷蔵庫\",\"text\":\"Start with the 冷蔵庫.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "冷蔵庫",
+      "text": "Start with the 冷蔵庫."
+    }
+  },
+  {
+    "id": "wwg-cuts-b04",
+    "input": {
+      "names": [
+        "A/C",
+        "A/C 2"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"A/C\",\"text\":\"Start with the A/C.\"},{\"thing_name\":\"A/C 2\",\"text\":\"Start with the A/C 2.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "A/C",
+      "text": "Start with the A/C."
+    }
+  },
+  {
+    "id": "wwg-cuts-b05",
+    "input": {
+      "names": [
+        "the thing"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"the thing\",\"text\":\"Start with the thing.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-b06",
+    "input": {
+      "names": [
+        "Fridge/Freezer"
+      ]
+    },
+    "raw": [
+      "```json\n{\n  \"cuts\": [\n    {\n      \"thing_name\": \"Fridge/Freezer\",\n      \"text\": \"Start with the Fridge/Freezer.\"\n    }\n  ]\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "Fridge/Freezer",
+      "text": "Start with the Fridge/Freezer."
+    }
+  },
+  {
+    "id": "wwg-cuts-b07",
+    "input": {
+      "names": [
+        "Grandma's heater"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Grandma's heater\",\"text\":\"Start with the Grandma's heater.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "Grandma's heater",
+      "text": "Start with the Grandma's heater."
+    }
+  },
+  {
+    "id": "wwg-cuts-b08",
+    "input": {
+      "names": [
+        "pool pump #2"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"pool pump #2\",\"text\":\"Start with the pool pump #2.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-b09",
+    "input": {
+      "names": [
+        "EV"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"EV\",\"text\":\"Start with the EV.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "EV",
+      "text": "Start with the EV."
+    }
+  },
+  {
+    "id": "wwg-cuts-b10",
+    "input": {
+      "names": [
+        "Light",
+        "lights"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Light\",\"text\":\"Start with the Light.\"},{\"thing_name\":\"lights\",\"text\":\"Start with the lights.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "Light",
+      "text": "Start with the Light."
+    }
   }
 ]

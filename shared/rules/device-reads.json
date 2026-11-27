@@ -1,0 +1,7 @@
+{
+  "frequency": "\\b(?:once(?=\\s*(?:$|a\\b|per\\b|daily\\b|each\\b|every\\b|for\\b|at\\b|[.,;)]))|twice|thrice|(?:\\d+(?:[.,]\\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|a few|a couple(?: of)?)\\s*(?:times?|uses?|x|×))(?![\\p{L}\\p{N}_])",
+  "duration": "(?<![\\d.,:/+-])(\\d+(?:[.,]\\d+)?|[.,]\\d+)\\s*(hours?|hrs?|h|minutes?|mins?|m)\\b(\\s*(?:in total|total|a day|per day|daily)\\b|\\s*/\\s*day\\b)?",
+  "unused": "(?<![\\d.,:/+\\-])\\b0(?:[.,]0+)?(?![\\d.,:/\\-]|\\s*(?:x|×|times?|uses?)(?![\\p{L}\\p{N}]))(?=\\b|(?:h|hr|hrs|hour|hours|min|mins|minute|minutes)\\b)|\\b(?:off|unplugged|broken|out of order|unused|none|no longer (?:use[ds]?|using|watch(?:ed|ing)?|runs?|running|on|plugged in)|(?:not|never) (?:used?|using|watch(?:ed|ing)?|runs?|running|on|plugged in|turn(?:ed)? (?:the )?on)|(?:do|does)n['’]t (?:ever )?(?:use|watch|run|turn (?:the )?on)|no (?:use|usage)|zero hours?)\\b|^(?:no|not|never|no longer|zero)$",
+  "notUnused": "\\b(?:(?:not|never|no longer|(?:do|does)n['’]t) (?:ever )?(?:off|unplug(?:ged)?|broken|unused|(?:turn(?:ed)?|switch(?:ed)?|go(?:es)?) (?:the )?off|stops?|stopping)|off and on|on and off|(?:when|while|only|sometimes)\\b.*\\boff|off (?:when|while|until|during|only|except|overnight|at night|from \\d))\\b",
+  "paymentDate": "\\b(?:paid|payments?|auto[ -]?pay|received)\\b"
+}

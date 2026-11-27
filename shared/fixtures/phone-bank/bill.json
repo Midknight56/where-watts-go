@@ -316,5 +316,324 @@
       "refused": [],
       "flag": null
     }
+  },
+  {
+    "id": "wwg-bill-b01",
+    "input": {
+      "text": "FACTURE Hydro Periode du 2026-09-02 au 2026-10-01 Consommation 356 kWh Montant 58,17 $"
+    },
+    "raw": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-09-02\",\n\"quote\": \"Periode du 2026-09-02\"\n},\n\"period_end\": {\n\"value\": \"2026-10-01\",\n\"quote\": \"au 2026-10-01\"\n},\n\"kwh_billed\": {\n\"value\": 356,\n\"quote\": \"Consommation 356 kWh\"\n},\n\"total_amount\": {\n\"value\": \"58,17 $\",\n\"quote\": \"Montant 58,17 $\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": false,
+      "reason": "fields",
+      "refused": [
+        "total_amount"
+      ],
+      "partial": {
+        "period_start": "2026-09-02",
+        "period_end": "2026-10-01",
+        "kwh_billed": 356,
+        "total_amount": null,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_start": "Periode du 2026-09-02",
+          "period_end": "au 2026-10-01",
+          "kwh_billed": "Consommation 356 kWh"
+        }
+      }
+    }
+  },
+  {
+    "id": "wwg-bill-b02",
+    "input": {
+      "text": "Bill date Oct 20, 2026. Service Sep 18 - Oct 18, 2026. You used 512 kWh. New charges $84.02. Past due $12.00. Total due $96.02"
+    },
+    "raw": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-09-18\",\n\"quote\": \"Sep 18\"\n},\n\"period_end\": {\n\"value\": \"2026-10-18\",\n\"quote\": \"Oct 18\"\n},\n\"kwh_billed\": {\n\"value\": 512,\n\"quote\": \"512 kWh\"\n},\n\"total_amount\": {\n\"value\": \"96.02\",\n\"quote\": \"Total due $96.02\"\n},\n\"fixed_charges\": {\n\"value\": null,\n\"quote\": null\n},\n\"reading_kind\": {\n\"value\": \"unknown\",\n\"quote\": null\n},\n\"prev_reading\": {\n\"value\": null,\n\"quote\": null\n},\n\"curr_reading\": {\n\"value\": null,\n\"quote\": null\n}\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "bill": {
+        "period_start": "2026-09-18",
+        "period_end": "2026-10-18",
+        "kwh_billed": 512,
+        "total_amount": 9602,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_start": "Sep 18",
+          "period_end": "Oct 18",
+          "kwh_billed": "512 kWh",
+          "total_amount": "Total due $96.02"
+        }
+      },
+      "refused": [
+        "fixed_charges",
+        "reading_kind",
+        "prev_reading",
+        "curr_reading"
+      ],
+      "flag": null
+    }
+  },
+  {
+    "id": "wwg-bill-b03",
+    "input": {
+      "text": "kWh 0. Total $15.00 minimum charge. Service 2026-10-01 to 2026-10-31"
+    },
+    "raw": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-01\",\n\"quote\": \"Service 2026-10-01\"\n},\n\"period_end\": {\n\"value\": \"2026-10-31\",\n\"quote\": \"2026-10-31\"\n},\n\"kwh_billed\": null,\n\"total_amount\": \"15.00\",\n\"fixed_charges\": \"minimum charge 15.00\",\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": false,
+      "reason": "fields",
+      "refused": [
+        "total_amount",
+        "fixed_charges"
+      ],
+      "partial": {
+        "period_start": "2026-10-01",
+        "period_end": "2026-10-31",
+        "kwh_billed": null,
+        "total_amount": null,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_start": "Service 2026-10-01",
+          "period_end": "2026-10-31"
+        }
+      }
+    }
+  },
+  {
+    "id": "wwg-bill-b04",
+    "input": {
+      "text": "Estimated usage: 600 kWh. Period: October 2026. Amount: $90"
+    },
+    "raw": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-01\",\n\"quote\": \"October 2026\"\n},\n\"period_end\": null,\n\"kwh_billed\": 600,\n\"total_amount\": 90,\n\"fixed_charges\": null,\n\"reading_kind\": \"estimated\",\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": false,
+      "reason": "fields",
+      "refused": [
+        "period_start",
+        "kwh_billed",
+        "total_amount",
+        "reading_kind"
+      ],
+      "partial": {
+        "period_start": null,
+        "period_end": null,
+        "kwh_billed": null,
+        "total_amount": null,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {}
+      }
+    }
+  },
+  {
+    "id": "wwg-bill-b05",
+    "input": {
+      "text": "Previous read 004512 Current read 004899 Usage 387 kWh Period 05/10/2026 to 04/11/2026 Total $63.10"
+    },
+    "raw": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-05\",\n\"quote\": \"Period 05/10/2026\"\n},\n\"period_end\": {\n\"value\": \"2026-11-04\",\n\"quote\": \"04/11/2026\"\n},\n\"kwh_billed\": {\n\"value\": 387,\n\"quote\": \"Usage 387 kWh\"\n},\n\"total_amount\": {\n\"value\": \"$63.10\",\n\"quote\": \"Total $63.10\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": \"read\",\n\"prev_reading\": \"004512\",\n\"curr_reading\": \"004899\"\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": true,
+      "bill": {
+        "period_start": "2026-10-05",
+        "period_end": "2026-11-04",
+        "kwh_billed": 387,
+        "total_amount": 6310,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_start": "Period 05/10/2026",
+          "period_end": "04/11/2026",
+          "kwh_billed": "Usage 387 kWh",
+          "total_amount": "Total $63.10"
+        }
+      },
+      "refused": [
+        "reading_kind",
+        "prev_reading",
+        "curr_reading"
+      ],
+      "flag": null
+    }
+  },
+  {
+    "id": "wwg-bill-b06",
+    "input": {
+      "text": "your usage was higher than last month!"
+    },
+    "raw": [
+      "{\"period_start\":null,\"period_end\":null,\"kwh_billed\":null,\"total_amount\":null,\"fixed_charges\":null,\"reading_kind\":null,\"prev_reading\":null,\"curr_reading\":null}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": false,
+      "reason": "fields",
+      "refused": [],
+      "partial": {
+        "period_start": null,
+        "period_end": null,
+        "kwh_billed": null,
+        "total_amount": null,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {}
+      }
+    }
+  },
+  {
+    "id": "wwg-bill-b07",
+    "input": {
+      "text": "Amount due CA$1,204.55 | 8,940 kWh | 1 Aug 2026 – 31 Oct 2026"
+    },
+    "raw": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-01-01\",\n\"quote\": \"1 Aug 2026\"\n},\n\"period_end\": {\n\"value\": \"2026-10-31\",\n\"quote\": \"31 Oct 2026\"\n},\n\"kwh_billed\": {\n\"value\": 8940,\n\"quote\": \"8,940 kWh\"\n},\n\"total_amount\": {\n\"value\": \"CA$1,204.55\",\n\"quote\": \"CA$1,204.55\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": false,
+      "reason": "fields",
+      "refused": [
+        "period_start",
+        "total_amount"
+      ],
+      "partial": {
+        "period_start": null,
+        "period_end": "2026-10-31",
+        "kwh_billed": 8940,
+        "total_amount": null,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_end": "31 Oct 2026",
+          "kwh_billed": "8,940 kWh"
+        }
+      }
+    }
+  },
+  {
+    "id": "wwg-bill-b08",
+    "input": {
+      "text": "Water 14 m3 $41. Electricity 402 kWh $66.30. Service 2026-10-01 to 2026-10-31. Total $107.30"
+    },
+    "raw": [
+      "```json\n{\n  \"period_start\": {\n    \"value\": \"2026-10-01\",\n    \"quote\": \"Service 2026-10-01 to 2026-10-31\"\n  },\n  \"period_end\": {\n    \"value\": \"2026-10-31\",\n    \"quote\": \"Service 2026-10-01 to 2026-10-31\"\n  },\n  \"kwh_billed\": {\n    \"value\": 402,\n    \"quote\": \"Electricity 402 kWh\"\n  },\n  \"total_amount\": {\n    \"value\": \"107.30\",\n    \"quote\": \"Total $107.30\"\n  },\n  \"fixed_charges\": null,\n  \"reading_kind\": null,\n  \"prev_reading\": null,\n  \"curr_reading\": null\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "bill": {
+        "period_start": "2026-10-01",
+        "period_end": "2026-10-31",
+        "kwh_billed": 402,
+        "total_amount": 10730,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_start": "Service 2026-10-01 to 2026-10-31",
+          "period_end": "Service 2026-10-01 to 2026-10-31",
+          "kwh_billed": "Electricity 402 kWh",
+          "total_amount": "Total $107.30"
+        }
+      },
+      "refused": [],
+      "flag": null
+    }
+  },
+  {
+    "id": "wwg-bill-b09",
+    "input": {
+      "text": "SERVICE PERIOD: 10/15/26 - 11/14/26\nTOTAL kWh: 1 015\nBALANCE: $150"
+    },
+    "raw": [
+      "```json\n{\n\"period_start\": {\n\"value\": \"2026-10-15\",\n\"quote\": \"SERVICE PERIOD: 10/15/26\"\n},\n\"period_end\": {\n\"value\": \"2026-11-14\",\n\"quote\": \"11/14/26\"\n},\n\"kwh_billed\": {\n\"value\": \"1015\",\n\"quote\": \"TOTAL kWh: 1 015\"\n},\n\"total_amount\": {\n\"value\": \"$150\",\n\"quote\": \"BALANCE: $150\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": false,
+      "reason": "fields",
+      "refused": [
+        "kwh_billed"
+      ],
+      "partial": {
+        "period_start": "2026-10-15",
+        "period_end": "2026-11-14",
+        "kwh_billed": null,
+        "total_amount": 15000,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_start": "SERVICE PERIOD: 10/15/26",
+          "period_end": "11/14/26",
+          "total_amount": "BALANCE: $150"
+        }
+      }
+    }
+  },
+  {
+    "id": "wwg-bill-b10",
+    "input": {
+      "text": "Credit balance -$24.00. Usage 301 kWh. 2026-10-01 to 2026-10-31"
+    },
+    "raw": [
+      "```json\n{\n  \"period_start\": {\n    \"value\": \"2026-10-01\",\n    \"quote\": \"2026-10-01\"\n  },\n  \"period_end\": {\n    \"value\": \"2026-10-31\",\n    \"quote\": \"2026-10-31\"\n  },\n  \"kwh_billed\": {\n    \"value\": 301,\n    \"quote\": \"Usage 301 kWh\"\n  },\n  \"total_amount\": null,\n  \"fixed_charges\": null,\n  \"reading_kind\": \"unknown\",\n  \"prev_reading\": null,\n  \"curr_reading\": null\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": false,
+      "reason": "fields",
+      "refused": [
+        "reading_kind"
+      ],
+      "partial": {
+        "period_start": "2026-10-01",
+        "period_end": "2026-10-31",
+        "kwh_billed": 301,
+        "total_amount": null,
+        "fixed_charges": null,
+        "reading_kind": "unknown",
+        "prev_reading": null,
+        "curr_reading": null,
+        "quotes": {
+          "period_start": "2026-10-01",
+          "period_end": "2026-10-31",
+          "kwh_billed": "Usage 301 kWh"
+        }
+      }
+    }
   }
 ]

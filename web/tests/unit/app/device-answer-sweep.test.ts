@@ -73,6 +73,15 @@ it('leaves a clock window blank, ignores extra keys, and names dropped entries',
   }
 });
 
+it('leaves cloud hours answers on the existing path', async () => {
+  await openGate(core);
+  const items = [{ thing_name: 'Kettle', hours_per_day: 3 }, { thing_name: 'A/C', hours_per_day: 0 }];
+  core.app.demo!.scripts.push({ match: '', steps: [{ text: JSON.stringify({ items }), source: 'cloud' }] });
+  const result = await readHours(core.app.hybrid.router, 'Kettle 3 times a day, A/C only at night', ['Kettle', 'A/C'],
+    { mode: 'ONLY_IN_CLOUD', consentGiven: true });
+  expect(result).toMatchObject({ side: 'cloud', matched: items, unread: [], refused: [] });
+});
+
 it('keeps a bill unit only when the written unit matches', async () => {
   const fact = (value: string, quote: string) => ({ value, quote });
   for (const [unit, expected] of [['W', ''], ['kWh', '1.5']]) {

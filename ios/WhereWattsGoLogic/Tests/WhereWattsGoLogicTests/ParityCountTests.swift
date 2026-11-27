@@ -14,12 +14,18 @@ struct ParityCountTests {
 
     private static let phoneMeterReplays = ["meter-phone-recount.json", "meter-serial-sweep.json"]
     // This fixture exercises device answer repair, which has a separate port.
-    private static let deviceAnswerRepairFixtures = ["device-answer-sweep.json"]
+    private static let deviceAnswerRepairFixtures = ["device-answer-sweep.json", "logic/device_reads.json"]
+
+    /// The recorded raw answers run through the browser request pipeline in web/tests/unit/app/phone-bank.test.ts.
+    private static let browserPhoneBank = ["bill", "billphoto", "cuts", "hours", "label", "labelphoto", "meter", "note"]
+        .map { "phone-bank/\($0).json" }
 
     @Test func everyFixtureFileHasAReplay() throws {
         let root = try sharedURL().appending(path: "fixtures")
         let files = try fixturePaths(under: root)
-        #expect((Self.coverage.map(\.path) + Self.replayedByTheApp + Self.phoneMeterReplays + Self.deviceAnswerRepairFixtures).sorted() == files)
+        let replayed = Self.coverage.map(\.path) + Self.replayedByTheApp + Self.phoneMeterReplays
+            + Self.deviceAnswerRepairFixtures + Self.browserPhoneBank
+        #expect(replayed.sorted() == files)
     }
 
     @Test func discoversUnreplayedFilesRegardlessOfFolderOrShape() throws {

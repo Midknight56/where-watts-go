@@ -109,6 +109,71 @@ fun nightGuesses(line: String, names: List<String>, items: JsonArray): List<Json
     return items.filter { it.thing() in night && it.thing() !in allDay }
 }
 
+private val frequency by lazy { deviceReadPattern("frequency") }
+private val duration by lazy { deviceReadPattern("duration") }
+private val unused by lazy { deviceReadPattern("unused") }
+private val notUnused by lazy { deviceReadPattern("notUnused") }
+private val hoursClause = Regex("""(?<!\d),|,(?!\d)|[;\n!?]|[.](?!\d)|\bbut\b""")
+private val joinedNames = Regex("""\s*and\s+(?:(?:the|my|our)\s+)?""")
+private val conjunction = Regex("""\band\b""")
+private val hoursSpace = Regex("""\s+""")
+private val acName = Regex("""\ba/c\b""")
+private fun hoursName(name: String) = acName.replace(name.lowercase(), "ac")
+
+/** Separate each thing's words so one appliance cannot supply evidence for another. */
+private fun hoursPhrases(line: String, names: List<String>): Map<String, List<String>> {
+    val phrases = mutableMapOf<String, MutableList<String>>()
+    val candidates = names.map(::hoursName).distinct().filter { it.isNotBlank() }.sortedByDescending { it.length }
+    if (candidates.isEmpty()) return phrases
+    val keys = candidates.toSet()
+    val mentions = Regex(candidates.joinToString("|") { called(it).pattern })
+    for (clause in hoursName(line).split(hoursClause)) {
+        val found = mentions.findAll(clause).toList()
+        var start = 0
+        val group = mutableListOf<String>()
+        fun add(end: Int) {
+            val words = hoursSpace.replace(mentions.replace(clause.substring(start, end), " "), " ").trim()
+            for (name in group) phrases.getOrPut(name) { mutableListOf() }.add(words)
+            group.clear()
+        }
+        for ((index, mention) in found.withIndex()) {
+            if (index > 0) {
+                val gapStart = found[index - 1].range.last + 1
+                val gap = clause.substring(gapStart, mention.range.first)
+                if (!joinedNames.matches(gap)) {
+                    val and = conjunction.findAll(gap).lastOrNull()
+                    add(if (and == null) mention.range.first else gapStart + and.range.first)
+                    start = if (and == null) mention.range.first else gapStart + and.range.last + 1
+                }
+            }
+            group += if (mention.value in keys) mention.value else mention.value.dropLast(1)
+        }
+        add(clause.length)
+    }
+    return phrases
+}
+
+/** Refuse unsupported zeroes and readings that took a count of uses for a duration. */
+fun deviceHoursGuesses(line: String, names: List<String>, items: JsonArray): List<JsonObject> {
+    val rows = items.filterIsInstance<JsonObject>()
+    val phrases = hoursPhrases(line, names + rows.mapNotNull { it.word("thing_name") })
+    return rows.filter { item ->
+        val name = item.word("thing_name") ?: return@filter false
+        val hours = item.number("hours_per_day") ?: return@filter false
+        val parts = phrases[hoursName(name)].orEmpty()
+        if (hours == 0.0) return@filter parts.none { unused.containsMatchIn(it) && !notUnused.containsMatchIn(it) }
+        if (parts.isEmpty()) return@filter frequency.containsMatchIn(line)
+        if (parts.none { frequency.containsMatchIn(it) }) return@filter false
+        parts.none { part ->
+            duration.findAll(part).any { match ->
+                val (amount, unit, daily) = match.destructured
+                val statedHours = amount.replace(',', '.').toDouble() / (if (unit.startsWith("m")) 60 else 1)
+                (daily.isNotEmpty() || !frequency.containsMatchIn(part)) && statedHours == hours
+            }
+        }
+    }
+}
+
 /** The listed things the line names that got no hours, so the screen can ask for them (web unreadThings). */
 fun unreadThings(line: String, names: List<String>, items: JsonArray, conflicts: Set<String> = emptySet()): List<String> {
     val listed = names.map { it.lowercase() }.toSet()

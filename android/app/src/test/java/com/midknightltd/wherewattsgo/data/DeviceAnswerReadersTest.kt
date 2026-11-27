@@ -5,10 +5,40 @@ import com.midknightltd.hybridkit.guard.SchemaGuard
 import com.midknightltd.wherewattsgo.logic.TestShared
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 
 class DeviceAnswerReadersTest {
     private val guard = SchemaGuard { TestShared.dir.resolve("schemas/$it").readText() }
+
+    @Before fun installSharedRules() {
+        TestShared.install()
+    }
+
+    @Test fun recordedUnsupportedHoursAreAsked() {
+        val ids = setOf("wwg-hours-b01", "wwg-hours-b03")
+        val rows = phoneBank("hours").filter { it.getValue("id").jsonPrimitive.content in ids }
+        assertEquals(ids.size, rows.size)
+        for (row in rows) {
+            val input = row.getValue("input").jsonObject
+            val names = input.getValue("names").jsonArray.map { it.jsonPrimitive.content }
+            val line = input.getValue("line").jsonPrimitive.content
+            val answer = decodeWattsAnswer(guard, F3_HOURS, row.raw(), Side.DEVICE).checkedHours(line, names)
+            assertEquals(row.getValue("expect"), answer.answer)
+        }
+    }
+
+    @Test fun recordedPaymentDateIsBlank() {
+        val row = phoneBank("billphoto").single { it.getValue("id").jsonPrimitive.content == "wwg-billphoto-b04" }
+        val answer = decodeWattsAnswer(guard, F4_BILL, row.raw(), Side.DEVICE).checkedBill("", photo = true)
+        assertEquals(row.getValue("expect"), answer.answer)
+    }
+
+    private fun phoneBank(read: String) =
+        Json.parseToJsonElement(TestShared.dir.resolve("fixtures/phone-bank/$read.json").readText())
+            .jsonArray.map { it.jsonObject }
+
+    private fun JsonObject.raw() = getValue("raw").jsonArray.single().jsonPrimitive.content
 
     @Test fun aClockWindowAndANumericRangeAreLeftBlank() {
         val raw = """
@@ -36,7 +66,6 @@ class DeviceAnswerReadersTest {
         assertNull(readDeviceValue(F4_BILL, "/kwh_billed/value", "1.5 W"))
         assertEquals(68.40, readDeviceValue(F4_BILL, "/total_amount/value", "\$68.40")?.doubleOrNull)
         assertNull(readDeviceValue(F3_HOURS, "/items/0/hours_per_day", "90 min"))
-        TestShared.install()
         val label = """{"watts":{"value":"1500 W","quote":"Kettle 1500 W"},"volts":null,"amps":null,"kwh_per_year":null}"""
         val checked = decodeWattsAnswer(guard, F2_LABEL, label, Side.DEVICE).checkedLabel("Kettle 1500 W").answer!!
         val watts = checked.getValue("facts").jsonObject.getValue("watts").jsonObject.getValue("value")

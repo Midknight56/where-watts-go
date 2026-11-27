@@ -5,6 +5,17 @@ import kotlin.test.*
 
 /** "All day", "24/7" and "always on" are 24 hours. The phone's model gave 1 for "fridge runs all day" (25 Nov 2026). */
 class HoursAllDayTest {
+    @Test fun deviceHoursNeedEvidence() {
+        TestShared.install()
+        for (case in TestShared.cases(TestShared.fixture("logic/device_reads.json"), "hours")) {
+            val items = case.getValue("items").jsonArray
+            val names = items.map { it.jsonObject.str("thing_name") }
+            val guessed = deviceHoursGuesses(case.str("line"), names, items).map { it.str("thing_name") }
+            val want = case.getValue("guessed").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(want, guessed, case.str("name"))
+        }
+    }
+
     @Test fun thingsWithNoHoursAreNamed() {
         val cases = TestShared.cases(TestShared.fixture("logic/hours_all_day.json"), "unread")
         assertEquals(9, cases.size)

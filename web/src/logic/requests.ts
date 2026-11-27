@@ -5,7 +5,7 @@ import { canRemember } from '../ai/consent';
 import { checkLabelText } from '@shared/logic/labelCheck';
 import { checkBill, type BillAnswer } from '@shared/logic/billCheck';
 import { checkMeter, type MeterPhotoAnswer } from '@shared/logic/meterCheck';
-import { allDayHours, cloudHoursBody, matchHours, nightGuesses, uniqueHours, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
+import { allDayHours, cloudHoursBody, deviceHoursGuesses, matchHours, nightGuesses, uniqueHours, unreadThings, type HoursItem } from '@shared/logic/hoursMatch';
 import { checkRateCards, cloudRateBody } from '@shared/logic/rateCheck';
 import { cloudCutsBody, cloudNoteBody, type CutText, type NoteCase, type NoteText } from '@shared/logic/slots';
 import { selectCutTip, checkNoteRequest } from '@shared/logic/writing';
@@ -161,8 +161,9 @@ export async function readHours(router: Router, line: string, names: string[], o
   const items = (answer.ok ? answer.value?.items ?? [] : []).map(item => ({ ...item, thing_name: plainName(item.thing_name) }));
   const { unique, conflicts, refused } = uniqueHours(items, names);
   const said = answer.ok ? allDayHours(line, names, unique).filter(item => !conflicts.has(item.thing_name.toLowerCase())) : unique;
-  // "All night" names no number, so the model's hours for that thing are not offered.
-  const guessed = answer.ok ? nightGuesses(line, names, said) : [];
+  const deviceGuesses = answer.ok && answer.source === 'device' ? deviceHoursGuesses(line, names, said) : [];
+  const night = answer.ok ? nightGuesses(line, names, said) : [];
+  const guessed = said.filter(item => night.includes(item) || deviceGuesses.includes(item));
   const checked = matchHours(said.filter(item => !guessed.includes(item)), names);
   const got = [...checked.matched, ...checked.pick];
   // The named things that got no hours are asked for on the screen.
@@ -170,6 +171,9 @@ export async function readHours(router: Router, line: string, names: string[], o
   checked.refused.push(...refused);
   // A refused guess that no row asks about still brings the line that says to set the hours.
   checked.refused.push(...guessed.filter(item => !unread.some(name => name.toLowerCase() === item.thing_name.toLowerCase())));
+  for (const { thing_name } of deviceGuesses) {
+    if (!unread.some(name => name.toLowerCase() === thing_name.toLowerCase())) unread.push(thing_name);
+  }
   if (answer.ok && answer.leftOut) {
     const omitted = omittedHours(answer.leftOut, allDayHours(line, names, []));
     const missing = [...omitted.map(entry => entry.name || `#${entry.number}`),
@@ -204,7 +208,7 @@ export async function readBill(router: Router, text: string, photo?: Attachment)
     }
   }
   const quotes = Object.values(value).flatMap(fact => fact ? [fact.quote] : []);
-  const result = checkBill(photo ? quotes.join('\n') : text, value);
+  const result = checkBill(photo ? quotes.join('\n') : text, value, answer.source === 'device');
   result.refused.push(...shapeOmissions);
   return { ...result, side: sourceSide(answer), shapeOmissions };
 }

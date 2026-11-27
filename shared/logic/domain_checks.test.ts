@@ -7,10 +7,11 @@ import rates from '../fixtures/ai/f6_rates.json';
 import cuts from '../fixtures/ai/f7_cuts.json';
 import notes from '../fixtures/ai/f8_note.json';
 import allDay from '../fixtures/logic/hours_all_day.json';
+import deviceReads from '../fixtures/logic/device_reads.json';
 import savingsFixture from '../fixtures/logic/savings.json';
 import strings from '../tables/strings.domain.en.json';
 import { billSyncRecord, checkBill, type BillAnswer } from './billCheck';
-import { allDayHours, cloudHoursBody, matchHours, nightGuesses, unreadThings } from './hoursMatch';
+import { allDayHours, cloudHoursBody, deviceHoursGuesses, matchHours, nightGuesses, unreadThings } from './hoursMatch';
 import { checkLabel, checkLabelText, cloudLabelPhotoBody, cloudLabelTextBody } from './labelCheck';
 import { checkMeter, cloudMeterBody } from './meterCheck';
 import { checkRateCards, cloudRateBody } from './rateCheck';
@@ -43,6 +44,18 @@ describe('invented samples', () => {
 
   it.each(bills.cases)('bill: $name', ({ text, answer, expect: want }) => {
     expect(checkBill(text, answer as BillAnswer)).toEqual(want);
+  });
+
+  it.each(deviceReads.hours)('device hours: $name', ({ line, items, guessed }) => {
+    expect(deviceHoursGuesses(line, items.map(item => item.thing_name), items).map(item => item.thing_name)).toEqual(guessed);
+  });
+
+  it.each(deviceReads.bills)('device bill: $name', ({ start, end, refused }) => {
+    const text = [start.quote, end.quote].join('\n');
+    const answer = { period_start: start, period_end: end, kwh_billed: null, total_amount: null,
+      fixed_charges: null, reading_kind: null, prev_reading: null, curr_reading: null };
+    expect(checkBill(text, answer).refused).toEqual([]);
+    expect(checkBill(text, answer, true).refused).toEqual(refused);
   });
 
   it.each(meters.cases)('meter: $name', ({ answer, at, last, expect: want }) => {

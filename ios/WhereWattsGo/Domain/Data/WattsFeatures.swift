@@ -97,13 +97,21 @@ extension AppModel {
     let unique = uniqueHours(answer.value.items, names: names)
     let said = allDayHours(line: line, names: names, items: unique.items)
       .filter { !unique.conflicts.contains($0.thingName.lowercased()) }
-    let guessed = nightGuesses(line: line, names: names, items: said)
+    let deviceRules = answer.onDevice ? wattsRules.deviceReads : nil
+    guard !answer.onDevice || deviceRules != nil else { return nil }
+    let deviceGuesses = deviceRules.map { deviceHoursGuesses(line: line, names: names, items: said, rules: $0) } ?? []
+    let night = nightGuesses(line: line, names: names, items: said)
+    let guessed = said.filter { night.contains($0) || deviceGuesses.contains($0) }
     let checked = matchHours(said.filter { !guessed.contains($0) }, names: names)
     // The named things that got no hours are asked for on the screen.
     let unread = unreadThings(line: line, names: names, items: checked.matched + checked.pick, conflicts: unique.conflicts)
     let unasked = guessed.filter { item in !unread.contains { $0.lowercased() == item.thingName.lowercased() } }
     let match = HoursMatch(matched: checked.matched, pick: checked.pick, refused: checked.refused + unique.refused + unasked)
-    return WattsModelAnswer(value: WattsHoursRead(match: match, unread: unread), side: answer.side)
+    var asked = unread
+    for item in deviceGuesses where !asked.contains(where: { $0.lowercased() == item.thingName.lowercased() }) {
+      asked.append(item.thingName)
+    }
+    return WattsModelAnswer(value: WattsHoursRead(match: match, unread: asked), side: answer.side)
   }
 
   func wattsHoursVars(_ line: String, names: [String]) -> [String: String] {
@@ -113,7 +121,9 @@ extension AppModel {
   func readWattsBill(_ text: String) async -> WattsModelAnswer<BillCheck>? {
     let result = await wattsAnswer(Self.wattsSpec(.bill), BillAnswer.self, vars: ["text": text])
     guard let answer = try? result.get() else { return nil }
-    return WattsModelAnswer(value: checkBill(text: text, answer: answer.value), side: answer.side)
+    let deviceRules = answer.onDevice ? wattsRules.deviceReads : nil
+    guard !answer.onDevice || deviceRules != nil else { return nil }
+    return WattsModelAnswer(value: checkBill(text: text, answer: answer.value, deviceRules: deviceRules), side: answer.side)
   }
 
   func wordWattsCuts(_ names: [String]) async -> WattsModelAnswer<CutText>? {

@@ -81,7 +81,9 @@ describe('domain schemas and samples', () => {
     );
     const shellLogicFixtures = ['bytes_text.json', 'personal_scan.json'];
     const logicFixtures = readdirSync(new URL('fixtures/logic/', import.meta.url)).filter(name => !shellLogicFixtures.includes(name));
-    expect(logicFixtures.sort()).toEqual(['card_ids.json', 'domain_records.json', 'hours_all_day.json', 'phone_bills.json', 'savings.json']);
+    expect(logicFixtures.sort()).toEqual([
+      'card_ids.json', 'device_reads.json', 'domain_records.json', 'hours_all_day.json', 'phone_bills.json', 'savings.json',
+    ]);
   });
 
   for (const feature of features) {

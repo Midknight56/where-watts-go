@@ -25,6 +25,10 @@ nonisolated struct WattsRules {
     read(MeterPhotoRules.self, at: shared.appending(path: "rules/meter-photo.json"))
   }
 
+  var deviceReads: DeviceReadRules? {
+    read(DeviceReadRules.self, at: shared.appending(path: "rules/device-reads.json"))
+  }
+
   var writingWords: WritingWords? {
     read(WritingWords.self, at: shared.appending(path: "rules/writing-words.json"))
   }

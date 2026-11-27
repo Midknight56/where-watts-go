@@ -238,7 +238,7 @@ private func toCents(_ value: Double) -> Int? {
     return value < 0 ? -cents : cents
 }
 
-public func checkBill(text: String, answer: BillAnswer) -> BillCheck {
+public func checkBill(text: String, answer: BillAnswer, deviceRules: DeviceReadRules? = nil) -> BillCheck {
     var quotes: [String: String] = [:]
     var refused: [String] = []
 
@@ -258,8 +258,14 @@ public func checkBill(text: String, answer: BillAnswer) -> BillCheck {
 
     func nonnegative(_ value: Double) -> Double? { value >= 0 ? value : nil }
 
-    let start = read(.periodStart, answer.periodStart, check: quotedDate) { $0 }
-    let end = read(.periodEnd, answer.periodEnd, check: quotedDate) { $0 }
+    func periodDate(_ source: String, _ fact: Quoted<String>) -> Bool {
+        if let deviceRules, fact.quote.range(of: deviceRules.paymentDate, options: [.regularExpression, .caseInsensitive]) != nil {
+            return false
+        }
+        return quotedDate(source, fact)
+    }
+    let start = read(.periodStart, answer.periodStart, check: periodDate) { $0 }
+    let end = read(.periodEnd, answer.periodEnd, check: periodDate) { $0 }
     let kwh = read(.kwhBilled, answer.kwhBilled, check: quotesNumber, convert: nonnegative)
     let total = read(.totalAmount, answer.totalAmount, check: quotesNumber, convert: toCents)
     let fixed = read(.fixedCharges, answer.fixedCharges, check: quotesNumber, convert: toCents)

@@ -178,6 +178,78 @@ public func nightGuesses(line: String, names: [String], items: [HoursItem]) -> [
     return items.filter { night.contains($0.thingName.lowercased()) && !allDay.contains($0.thingName.lowercased()) }
 }
 
+private let hoursClause = hoursRegex(#"(?<!\d),|,(?!\d)|[;\n!?]|[.](?!\d)|\bbut\b"#)
+private let joinedNames = hoursRegex(#"^\s*and\s+(?:(?:the|my|our)\s+)?$"#)
+private let conjunction = hoursRegex(#"\band\b"#)
+private let hoursSpace = hoursRegex(#"\s+"#)
+
+private func hoursName(_ name: String) -> String {
+    name.lowercased().replacingOccurrences(of: #"\ba/c\b"#, with: "ac", options: .regularExpression)
+}
+
+/// Separate each thing's words so one appliance cannot supply evidence for another.
+private func hoursPhrases(_ line: String, names: [String]) -> [String: [String]] {
+    let candidates = longestFirst(names.map(hoursName))
+    guard !candidates.isEmpty else { return [:] }
+    let keys = Set(candidates)
+    let mentions = hoursRegex(candidates.map { called($0).pattern }.joined(separator: "|"))
+    var phrases: [String: [String]] = [:]
+    for clause in hoursClause.pieces(hoursName(line)) {
+        let text = clause as NSString
+        let found = mentions.matches(in: clause, range: NSRange(location: 0, length: text.length))
+        var start = 0
+        var group: [String] = []
+        func add(_ end: Int) {
+            let withoutNames = mentions.blanked(text.substring(with: NSRange(location: start, length: end - start)))
+            let words = hoursSpace.blanked(withoutNames).trimmingCharacters(in: .whitespacesAndNewlines)
+            for name in group { phrases[name, default: []].append(words) }
+            group.removeAll()
+        }
+        for (index, mention) in found.enumerated() {
+            if index > 0 {
+                let gapStart = NSMaxRange(found[index - 1].range)
+                let gapRange = NSRange(location: gapStart, length: mention.range.location - gapStart)
+                if !joinedNames.found(in: text.substring(with: gapRange)) {
+                    let and = conjunction.matches(in: clause, range: gapRange).last?.range
+                    add(and?.location ?? mention.range.location)
+                    start = and.map(NSMaxRange) ?? mention.range.location
+                }
+            }
+            let name = text.substring(with: mention.range)
+            group.append(keys.contains(name) ? name : String(name.dropLast()))
+        }
+        add(text.length)
+    }
+    return phrases
+}
+
+/// Refuse unsupported zeroes and readings that took a count of uses for a duration.
+public func deviceHoursGuesses(line: String, names: [String], items: [HoursItem], rules: DeviceReadRules) -> [HoursItem] {
+    let phrases = hoursPhrases(line, names: names + items.map(\.thingName))
+    let frequency = hoursRegex(rules.frequency)
+    let duration = hoursRegex(rules.duration)
+    let unused = hoursRegex(rules.unused)
+    let notUnused = hoursRegex(rules.notUnused)
+    return items.filter { item in
+        let parts = phrases[hoursName(item.thingName)] ?? []
+        if item.hoursPerDay == 0 {
+            return !parts.contains { unused.found(in: $0) && !notUnused.found(in: $0) }
+        }
+        if parts.isEmpty { return frequency.found(in: line) }
+        guard parts.contains(where: { frequency.found(in: $0) }) else { return false }
+        return !parts.contains { part in
+            let words = part as NSString
+            return duration.matches(in: part, range: NSRange(location: 0, length: words.length)).contains { match in
+                let daily = match.range(at: 3).location != NSNotFound
+                guard daily || !frequency.found(in: part),
+                      let amount = Double(words.substring(with: match.range(at: 1)).replacingOccurrences(of: ",", with: ".")) else { return false }
+                let unit = words.substring(with: match.range(at: 2))
+                return amount / (unit.hasPrefix("m") ? 60 : 1) == item.hoursPerDay
+            }
+        }
+    }
+}
+
 /// The listed things the line names that got no hours, so the screen can ask for them.
 public func unreadThings(line: String, names: [String], items: [HoursItem], conflicts: Set<String> = []) -> [String] {
     let listed = Set(names.map { $0.lowercased() })

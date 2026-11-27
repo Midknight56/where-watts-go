@@ -1,3 +1,5 @@
+import deviceReads from '../rules/device-reads.json';
+
 export interface HoursItem {
   thing_name: string;
   hours_per_day: number;
@@ -101,6 +103,65 @@ export function nightGuesses(line: string, names: readonly string[], items: read
   const night = thingsSaid(line, names, items, part => !!part.match(ALL_NIGHT) && !part.match(ALL_DAY));
   const allDay = saidAllDay(line, names, items);
   return items.filter(item => night.has(item.thing_name.toLowerCase()) && !allDay.has(item.thing_name.toLowerCase()));
+}
+
+const deviceRule = (pattern: string) => new RegExp(pattern, 'iu');
+const frequency = deviceRule(deviceReads.frequency);
+const duration = new RegExp(deviceReads.duration, 'giu');
+const unused = deviceRule(deviceReads.unused);
+const notUnused = deviceRule(deviceReads.notUnused);
+const hoursName = (name: string) => name.toLowerCase().replace(/\ba\/c\b/gu, 'ac');
+
+/** Separate each thing's words so one appliance cannot supply evidence for another. */
+function hoursPhrases(line: string, names: readonly string[]) {
+  const phrases = new Map<string, string[]>();
+  const candidates = [...new Set(names.map(hoursName))].filter(name => name.trim()).sort((a, b) => b.length - a.length);
+  if (!candidates.length) return phrases;
+  const keys = new Set(candidates);
+  const mentions = new RegExp(candidates.map(name => called(name).source).join('|'), 'giu');
+  for (const clause of hoursName(line).split(/(?<!\d),|,(?!\d)|[;\n!?]|[.](?!\d)|\bbut\b/gu)) {
+    const found = [...clause.matchAll(mentions)];
+    let start = 0;
+    let group: string[] = [];
+    function add(end: number) {
+      const words = clause.slice(start, end).replace(mentions, ' ').replace(/\s+/gu, ' ').trim();
+      for (const name of group) {
+        if (!phrases.has(name)) phrases.set(name, []);
+        phrases.get(name)!.push(words);
+      }
+      group = [];
+    }
+    for (const [index, mention] of found.entries()) {
+      if (index > 0) {
+        const before = found[index - 1]!;
+        const gapStart = before.index! + before[0].length;
+        const gap = clause.slice(gapStart, mention.index);
+        if (!/^\s*and\s+(?:(?:the|my|our)\s+)?$/u.test(gap)) {
+          const conjunction = [...gap.matchAll(/\band\b/gu)].at(-1);
+          const end = conjunction ? gapStart + conjunction.index! : mention.index!;
+          add(end);
+          start = end + (conjunction?.[0].length ?? 0);
+        }
+      }
+      group.push(keys.has(mention[0]) ? mention[0] : mention[0].slice(0, -1));
+    }
+    add(clause.length);
+  }
+  return phrases;
+}
+
+/** Refuse unsupported zeroes and readings that took a count of uses for a duration. */
+export function deviceHoursGuesses(line: string, names: readonly string[], items: readonly HoursItem[]): HoursItem[] {
+  const phrases = hoursPhrases(line, [...names, ...items.map(item => item.thing_name)]);
+  return items.filter(item => {
+    const parts = phrases.get(hoursName(item.thing_name)) ?? [];
+    if (item.hours_per_day === 0) return !parts.some(part => unused.test(part) && !notUnused.test(part));
+    if (!parts.length) return frequency.test(line);
+    if (!parts.some(part => frequency.test(part))) return false;
+    return !parts.some(part => [...part.matchAll(duration)].some(([, amount, unit, daily]) =>
+      (daily || !frequency.test(part)) &&
+      Number(amount!.replace(',', '.')) / (unit!.startsWith('m') ? 60 : 1) === item.hours_per_day));
+  });
 }
 
 /** The listed things the line names that got no hours, so the screen can ask for them. */

@@ -66,8 +66,9 @@ internal fun WattsAnswer.checkedHours(line: String, names: List<String>): WattsA
         val said = JsonArray(allDayHours(line, names, unique.items).filterNot { item ->
             (item as? JsonObject)?.word("thing_name")?.lowercase() in unique.conflicts
         })
-        // "All night" names no number, so the model's hours for that thing are not offered.
-        val guessed = nightGuesses(line, names, said)
+        val deviceGuesses = if (side == Side.DEVICE) deviceHoursGuesses(line, names, said) else emptyList()
+        val night = nightGuesses(line, names, said)
+        val guessed = said.filter { it in night || it in deviceGuesses }
         val checked = matchHours(JsonArray(said.filterNot { item -> item in guessed }), names)
         val got = JsonArray(listOf("matched", "pick").flatMap { key -> checked.getValue(key).jsonArray })
         val unread = unreadThings(line, names, got, unique.conflicts).toMutableList()
@@ -95,7 +96,7 @@ internal fun WattsAnswer.checkedBill(text: String, photo: Boolean): WattsAnswer 
     val value = if (!photo) raw else JsonObject(raw.mapValues { (_, fact) -> (fact as? JsonObject)?.plainAt("quote") ?: fact })
     val source = if (!photo) text else value.values.filterIsInstance<JsonObject>()
         .mapNotNull { fact -> fact.word("quote") }.joinToString("\n")
-    checkBill(source, value).withRefused(omittedFields(leftOut, billFields))
+    checkBill(source, value, onDevice = side == Side.DEVICE).withRefused(omittedFields(leftOut, billFields))
 })
 
 internal fun billReadNotice(checked: JsonObject?, hasFields: Boolean, hasWholeBill: Boolean, hasOmissions: Boolean): String? = when {
