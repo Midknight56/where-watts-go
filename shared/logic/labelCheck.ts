@@ -17,6 +17,8 @@ const spaceNumber = /(?<![\d.,])[+-]?\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:\.\d+)?(
 const readingLabel = /(?:\p{Sc}|\b(?:total(?:[ \t]+(?:kwh|amount|due))?|amount(?:[ \t]+due)?|balance(?:[ \t]+due)?|montant|fixed[ \t]+charges|(?:previous|current)[ \t]+reading|kwh|watts|volts|amps))[ \t]*:?[ \t]*$/iu;
 const currencyAfter = /^[ \t\u00a0\u202f]*\p{Sc}/u;
 const unspace = (words: string) => words.replace(/[ \u00a0\u202f]/g, '');
+const unitWord = /[\p{L}\p{M}\p{N}_]/u;
+const unitGap = /\d( ?)(?:[kK][wW][hH]|[hH][zZ]|[mM][aA]|[wWvVaA])/g;
 
 export function spaceNumbers(text: string) {
   return [...text.matchAll(spaceNumber)].filter(match =>
@@ -24,7 +26,12 @@ export function spaceNumbers(text: string) {
 }
 
 export function quotesNumber(text: string, fact: Quoted<number>, money = false): boolean {
-  if (!Number.isFinite(fact.value) || !exactQuote(text, fact.quote)) return false;
+  return numberQuote(text, fact, money, false) !== undefined;
+}
+
+function numberQuote(text: string, fact: Quoted<number>, money: boolean, labelSpacing: boolean): string | undefined {
+  const { quote } = fact;
+  if (!Number.isFinite(fact.value) || (labelSpacing ? quote.trim() === '' : !exactQuote(text, quote))) return;
   // Find whole numbers in the source. A quote cannot crop the digits of a longer number.
   const grouped = spaceNumbers(text);
   const ordinary = [...text.matchAll(money ? moneyNumber : ordinaryNumber)].filter(match =>
@@ -32,11 +39,29 @@ export function quotesNumber(text: string, fact: Quoted<number>, money = false):
   const numbers = [...grouped, ...ordinary].filter(([number]) =>
     Number(money && /^[+-]?\d+,\d{2}$/.test(number) ? number.replace(',', '.') : unspace(number).replaceAll(',', ''))
       === fact.value);
-  for (let start = text.indexOf(fact.quote); start !== -1; start = text.indexOf(fact.quote, start + 1)) {
-    const end = start + fact.quote.length;
-    if (numbers.some(match => match.index >= start && match.index + match[0].length <= end)) return true;
+  function findQuote(words: string, unitEnd?: number): string | undefined {
+    for (let start = text.indexOf(words); start !== -1; start = text.indexOf(words, start + 1)) {
+      const end = start + words.length;
+      if (unitEnd !== undefined && unitWord.test(String.fromCodePoint(text.codePointAt(start + unitEnd) ?? 0))) {
+        continue;
+      }
+      if (numbers.some(match => match.index >= start && match.index + match[0].length <= end)) {
+        return text.slice(start, end);
+      }
+    }
   }
-  return false;
+
+  const exact = findQuote(quote);
+  if (exact !== undefined || !labelSpacing) return exact;
+  for (const match of quote.matchAll(unitGap)) {
+    const gap = match.index + 1;
+    const space = match[1]!;
+    const replacement = space ? '' : ' ';
+    const words = quote.slice(0, gap) + replacement + quote.slice(gap + space.length);
+    const unitEnd = match.index + match[0].length - space.length + replacement.length;
+    const source = findQuote(words, unitEnd);
+    if (source !== undefined) return source;
+  }
 }
 
 const fields = ['watts', 'volts', 'amps', 'kwh_per_year'] as const;
@@ -53,7 +78,8 @@ export function checkLabel(text: string, answer: LabelAnswer) {
     const inRange = field === 'watts'
       ? fact.value >= limits.minimum && fact.value <= limits.maximum
       : fact.value >= 0 && (field === 'kwh_per_year' || fact.value > 0);
-    if (inRange && quotesNumber(text, fact)) facts[field] = fact;
+    const quote = inRange ? numberQuote(text, fact, false, true) : undefined;
+    if (quote !== undefined) facts[field] = { ...fact, quote };
     else refused.push(field);
   }
 

@@ -15,14 +15,19 @@ private val readingLabel = Regex(
 )
 private val currencyAfter = Regex("""^[ \t\u00a0\u202f]*\p{Sc}""")
 private val groupingSpaces = Regex("""[ \u00a0\u202f]""")
+private val unitWord = Regex("""[\p{L}\p{M}\p{N}_]""")
+private val unitGap = Regex("""[0-9]( ?)(?:[kK][wW][hH]|[hH][zZ]|[mM][aA]|[wWvVaA])""")
 
 internal fun spaceNumbers(text: String) = spaceToken.findAll(text).filter {
     readingLabel.containsMatchIn(text.substring(0, it.range.first)) ||
         currencyAfter.containsMatchIn(text.substring(it.range.last + 1))
 }.toList()
 
-fun quotesNumber(text: String, value: Double, quote: String, money: Boolean = false): Boolean {
-    if (!value.isFinite() || !exactQuote(text, quote)) return false
+fun quotesNumber(text: String, value: Double, quote: String, money: Boolean = false): Boolean =
+    numberQuote(text, value, quote, money, labelSpacing = false) != null
+
+private fun numberQuote(text: String, value: Double, quote: String, money: Boolean, labelSpacing: Boolean): String? {
+    if (!value.isFinite() || (if (labelSpacing) quote.isBlank() else !exactQuote(text, quote))) return null
     val grouped = spaceNumbers(text)
     val ordinary = (if (money) moneyToken else numericToken).findAll(text).filter { token ->
         grouped.none { token.range.first in it.range }
@@ -32,12 +37,31 @@ fun quotesNumber(text: String, value: Double, quote: String, money: Boolean = fa
             else groupingSpaces.replace(it.value, "").replace(",", "")
         digits.toDoubleOrNull() == value
     }.toList()
-    var start = text.indexOf(quote)
-    while (start >= 0) {
-        if (tokens.any { it.range.first >= start && it.range.last < start + quote.length }) return true
-        start = text.indexOf(quote, start + 1)
+    fun findQuote(words: String, unitEnd: Int? = null): String? {
+        var start = text.indexOf(words)
+        while (start >= 0) {
+            val end = start + words.length
+            val endsInsideWord = unitEnd != null && unitWord.matchAt(text, start + unitEnd) != null
+            if (!endsInsideWord && tokens.any { it.range.first >= start && it.range.last < end }) {
+                return text.substring(start, end)
+            }
+            start = text.indexOf(words, start + 1)
+        }
+        return null
     }
-    return false
+
+    val exact = findQuote(quote)
+    if (exact != null || !labelSpacing) return exact
+    for (match in unitGap.findAll(quote)) {
+        val gap = match.range.first + 1
+        val space = match.groupValues[1]
+        val replacement = if (space.isEmpty()) " " else ""
+        val words = quote.substring(0, gap) + replacement + quote.substring(gap + space.length)
+        val unitEnd = match.range.last + 1 - space.length + replacement.length
+        val source = findQuote(words, unitEnd)
+        if (source != null) return source
+    }
+    return null
 }
 
 internal val labelFields = listOf("watts", "volts", "amps", "kwh_per_year")
@@ -54,9 +78,11 @@ fun checkLabel(text: String, answer: JsonObject): JsonObject {
                 "kwh_per_year" -> value >= 0
                 else -> value > 0
             }
-            val checked = inRange && quote != null && quotesNumber(text, value, quote)
-            if (fact != null && !checked) refused += JsonPrimitive(field)
-            put(field, if (checked) fact else JsonNull)
+            val source = if (inRange && quote != null) {
+                numberQuote(text, value, quote, money = false, labelSpacing = true)
+            } else null
+            if (fact != null && source == null) refused += JsonPrimitive(field)
+            put(field, if (fact != null && source != null) JsonObject(fact + ("quote" to JsonPrimitive(source))) else JsonNull)
         }
     }
     val watts = (facts["watts"] as? JsonObject)?.number("value")
