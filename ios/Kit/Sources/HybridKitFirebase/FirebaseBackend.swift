@@ -97,8 +97,9 @@ public final class FirebaseBackend: ModelBackend {
 
   /// The device answer cap. A cloud route keeps the model's own limits.
   private func options(_ request: ModelRequest) -> any GenerationOptionsRepresentable {
-    if request.route == .device, let cap = request.deviceAnswerTokens {
-      return FirebaseAI.GenerationOptions(maximumResponseTokens: cap)
+    // Device reads use greedy sampling so the same text gives the same answer every time.
+    if request.route == .device {
+      return FirebaseAI.GenerationOptions(sampling: .greedy, maximumResponseTokens: request.deviceAnswerTokens)
     }
     return ResponseGenerationOptions.default
   }
