@@ -23,8 +23,8 @@ describe('invented samples', () => {
     expect(checkLabel(text, answer)).toEqual(want);
   });
 
-  it.each(lines.cases)('hours: $name', ({ names, answer, expect: want }) => {
-    expect(matchHours(answer.items, names)).toEqual(want);
+  it.each(lines.cases)('hours: $name', ({ names, answer, expect: want, expect_case_insensitive }) => {
+    expect(matchHours(answer.items, names)).toEqual(expect_case_insensitive ?? want);
   });
 
   it.each(allDay.cases)('hours all day: $name', ({ line, names, items, expect: want }) => {

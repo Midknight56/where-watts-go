@@ -36,8 +36,10 @@ export function matchHours(items: readonly HoursItem[], names: readonly string[]
   for (const item of items) {
     const { thing_name, hours_per_day } = item;
     const row = { thing_name, hours_per_day };
+    const folded = [...known].filter(name => name.toLowerCase() === thing_name.toLowerCase());
+    const name = known.has(thing_name) ? thing_name : folded.length === 1 ? folded[0] : undefined;
     if (!Number.isFinite(hours_per_day) || hours_per_day < 0 || hours_per_day > 24) refused.push(row);
-    else if (known.has(thing_name)) matched.push(row);
+    else if (name !== undefined) matched.push({ ...row, thing_name: name });
     else pick.push(row);
   }
   return { matched, pick, refused };
@@ -60,8 +62,10 @@ function thingsSaid(line: string, names: readonly string[], items: readonly Hour
   // Longest first, so "Bedroom TV" is not also read as "TV".
   const candidates = [...new Set([...names, ...items.map(item => item.thing_name)])]
     .filter(name => name.trim()).sort((a, b) => b.length - a.length);
-  const stated = (part: string) =>
-    /\d/.test(candidates.reduce((rest, name) => rest.replace(called(name), ' '), part.replace(ALL_DAY, ' ')));
+  const stated = (part: string) => {
+    const words = candidates.reduce((rest, name) => rest.replace(called(name), ' '), part.replace(ALL_DAY, ' '));
+    return /\d/.test(words) || wordDurations(words).length > 0;
+  };
   const found = new Set<string>();
   for (const clause of line.split(/[,;\n]|\.(?!\d)|\bbut\b/iu)) {
     // A clause with a number, or with both day and night words, is read piece by piece.
@@ -167,16 +171,51 @@ function hoursPhrases(line: string, names: readonly string[]) {
   return phrases;
 }
 
-/** A written minute value needs the same minutes for the same thing in the person's line. */
-export function readMinutes(words: string, line: string, name: string, names: readonly string[]): number | undefined {
-  const written = /^(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:minutes?|mins?)$/iu.exec(words.trim());
-  if (!written) return;
-  const minutes = Number(written[1]!.replace(',', '.'));
-  const parts = hoursPhrases(line, [...names, name]).get(hoursName(name)) ?? [];
-  if (parts.some(part => !vaguePeriod.test(part) &&
-    [...part.matchAll(duration)].some(([, amount, unit, daily]) =>
-      unit!.startsWith('m') && Number(amount!.replace(',', '.')) === minutes &&
-      (daily || !frequency.test(part))))) return minutes / 60;
+const hourCounts = [
+  'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+  'twenty one', 'twenty two', 'twenty three', 'twenty four',
+];
+const wordCounts = new Map(hourCounts.map((word, index) => [word, index + 1]));
+// Read the whole number phrase so "five" cannot match the end of "twenty five".
+const numberToken = `(?:${hourCounts.slice(0, 20).join('|')}|zero|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|minus|negative)`;
+const wordAmount = `${numberToken}(?:(?:[\\s–—-]+|\\s+(?:and|to|or)\\s+)${numberToken})*`;
+const wordWithUnit = `(${wordAmount})\\s+(hours?|hrs?|h|minutes?|mins?|m)`;
+const writtenWordDuration = new RegExp(`^${wordWithUnit}$`, 'iu');
+const sourceWordDuration = new RegExp(
+  `(?<![\\p{L}\\p{N}_+–—-])${wordWithUnit}(?![\\p{L}\\p{N}_])(\\s*(?:in total|total|a day|per day|daily)\\b|\\s*/\\s*day\\b)?`, 'giu',
+);
+const countKey = (words: string) => words.toLowerCase().replace(/[\s-]+/gu, ' ');
+const inHours = (amount: number, unit: string) => amount / (unit.startsWith('m') ? 60 : 1);
+
+function wordDurations(part: string) {
+  return [...part.matchAll(sourceWordDuration)].flatMap(([, words, unit, daily]) => {
+    const count = countKey(words!);
+    const amount = wordCounts.get(count);
+    return amount === undefined ? [] : [{ count, amount, unit: unit!.toLowerCase(), daily }];
+  });
+}
+
+/** Minutes and number words need the same duration for the same thing in the person's line. */
+export function readWrittenHours(words: string, line: string, name: string, names: readonly string[]): number | undefined {
+  const written = words.trim().toLowerCase();
+  const digits = /^(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:minutes?|mins?)$/u.exec(written);
+  const spelt = writtenWordDuration.exec(written);
+  const count = spelt && countKey(spelt[1]!);
+  const amount = count ? wordCounts.get(count) : undefined;
+  if (!digits && amount === undefined) return;
+
+  const parts = (hoursPhrases(line, [...names, name]).get(hoursName(name)) ?? []).filter(part => !vaguePeriod.test(part));
+  if (digits) {
+    const minutes = Number(digits[1]!.replace(',', '.'));
+    if (parts.some(part => [...part.matchAll(duration)].some(([, value, unit, daily]) =>
+      unit!.startsWith('m') && Number(value!.replace(',', '.')) === minutes &&
+      (daily || !frequency.test(part))))) return inHours(minutes, 'm');
+  } else if (amount !== undefined && spelt) {
+    const unit = spelt[2]!;
+    if (parts.some(part => wordDurations(part).some(found =>
+      found.count === count && found.unit === unit && (found.daily || !frequency.test(part))))) return inHours(amount, unit);
+  }
 }
 
 /** Ask when the person's words do not support the device's reading. */
@@ -188,9 +227,11 @@ export function deviceHoursGuesses(line: string, names: readonly string[], items
     if (!precise.length) return true;
     if (item.hours_per_day === 0) return !precise.some(part => unused.test(part) && !notUnused.test(part));
     if (precise.length === parts.length && !precise.some(part => frequency.test(part))) return false;
-    return !precise.some(part => [...part.matchAll(duration)].some(([, amount, unit, daily]) =>
-      (daily || !frequency.test(part)) &&
-      Number(amount!.replace(',', '.')) / (unit!.startsWith('m') ? 60 : 1) === item.hours_per_day));
+    return !precise.some(part =>
+      [...part.matchAll(duration)].some(([, amount, unit, daily]) =>
+        (daily || !frequency.test(part)) && inHours(Number(amount!.replace(',', '.')), unit!) === item.hours_per_day) ||
+      wordDurations(part).some(({ amount, unit, daily }) =>
+        (daily || !frequency.test(part)) && inHours(amount, unit) === item.hours_per_day));
   });
 }
 

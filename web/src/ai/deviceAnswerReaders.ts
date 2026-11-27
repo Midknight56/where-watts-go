@@ -1,6 +1,6 @@
 import { date, number, type CallInput, type LeftOut } from '@kit';
 import { billNumberWords, billRangeHasDate } from '@shared/logic/billCheck';
-import { isAllDayWords, readMinutes, type HoursItem } from '@shared/logic/hoursMatch';
+import { isAllDayWords, readWrittenHours, type HoursItem } from '@shared/logic/hoursMatch';
 import billPrompt from '@shared/prompts/f4_bill.txt?raw';
 import { plainName } from './modelWords';
 
@@ -44,7 +44,7 @@ export function readHoursWithSource(path: string, text: string, answer: unknown,
   const name = items[Number(item[1])]?.thing_name;
   if (typeof name !== 'string') return;
   const mentioned = items.map(row => row?.thing_name).filter((value): value is string => typeof value === 'string');
-  return readMinutes(text, line, plainName(name), [...names, ...mentioned].map(plainName));
+  return readWrittenHours(text, line, plainName(name), [...names, ...mentioned].map(plainName));
 }
 
 export const billDatePath = (path: string) => /^\/period_(start|end)\/value$/.test(path);

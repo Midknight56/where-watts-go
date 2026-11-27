@@ -22,16 +22,18 @@ internal fun uniqueHours(items: JsonArray, names: List<String>): UniqueHours {
 }
 
 fun matchHours(items: JsonArray, names: List<String>): JsonObject {
+    val known = names.toSet()
     val matched = mutableListOf<JsonObject>()
     val pick = mutableListOf<JsonObject>()
     val refused = mutableListOf<JsonObject>()
     for (item in items.filterIsInstance<JsonObject>()) {
         val name = item.word("thing_name") ?: continue
         val hours = item.number("hours_per_day")
+        val listed = if (name in known) name else known.singleOrNull { it.lowercase() == name.lowercase() }
         val row = JsonObject(item.filterKeys { it == "thing_name" || it == "hours_per_day" })
         when {
             hours == null || hours !in 0.0..24.0 -> refused += row
-            name in names -> matched += row
+            listed != null -> matched += JsonObject(row + ("thing_name" to JsonPrimitive(listed)))
             else -> pick += row
         }
     }
@@ -62,8 +64,10 @@ private fun thingsSaid(line: String, names: List<String>, items: JsonArray, want
     // Longest first, so "Bedroom TV" is not also read as "TV".
     val candidates = (names + items.mapNotNull { (it as? JsonObject)?.word("thing_name") })
         .filter { it.isNotBlank() }.distinct().sortedByDescending { it.length }
-    fun stated(part: String) =
-        candidates.fold(allDayWords.replace(part, " ")) { rest, name -> called(name).replace(rest, " ") }.any { it.isDigit() }
+    fun stated(part: String): Boolean {
+        val words = candidates.fold(allDayWords.replace(part, " ")) { rest, name -> called(name).replace(rest, " ") }
+        return words.any { it.isDigit() } || wordDurations(words).any()
+    }
     val found = mutableSetOf<String>()
     for (clause in line.split(clauseEnds)) {
         // A clause with a number, or with both day and night words, is read piece by piece.
@@ -177,22 +181,63 @@ private fun hoursPhrases(line: String, names: List<String>): Map<String, List<St
     return phrases
 }
 
-private val writtenMinutes = Regex("""(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:minutes?|mins?)""", RegexOption.IGNORE_CASE)
+private val writtenMinutes = Regex("""(\d+(?:[.,]\d+)?|[.,]\d+)\s*(?:minutes?|mins?)""")
+private val hourCounts = listOf(
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty",
+    "twenty one", "twenty two", "twenty three", "twenty four",
+)
+private val wordCounts = hourCounts.withIndex().associate { (index, word) -> word to index + 1 }
+// Read the whole number phrase so "five" cannot match the end of "twenty five".
+private val numberToken = "(?:${hourCounts.take(20).joinToString("|")}|zero|thirty|forty|fifty|sixty|seventy|" +
+    "eighty|ninety|hundred|thousand|million|billion|minus|negative)"
+private val wordAmount = """${numberToken}(?:(?:[\s–—-]+|\s+(?:and|to|or)\s+)${numberToken})*"""
+private val wordWithUnit = """($wordAmount)\s+(hours?|hrs?|h|minutes?|mins?|m)"""
+private val writtenWordDuration = Regex(wordWithUnit)
+private val sourceWordDuration = Regex(
+    """(?<![\p{L}\p{N}_+–—-])$wordWithUnit(?![\p{L}\p{N}_])(\s*(?:in total|total|a day|per day|daily)\b|\s*/\s*day\b)?""",
+    RegexOption.IGNORE_CASE,
+)
+private val countSpace = Regex("""[\s-]+""")
+private fun countKey(words: String) = countSpace.replace(words.lowercase(), " ")
+private fun inHours(amount: Double, unit: String) = amount / if (unit.startsWith("m")) 60 else 1
 
-/** A written minute value needs the same minutes for the same thing in the person's line. */
-internal fun readMinutes(words: String, line: String, name: String, names: List<String>): Double? {
-    val minutes = writtenMinutes.matchEntire(words.trim())?.groupValues?.get(1)
-        ?.replace(',', '.')?.toDoubleOrNull() ?: return null
-    val parts = hoursPhrases(line, names + name)[hoursName(name)].orEmpty()
-    return (minutes / 60).takeIf {
-        parts.any { part ->
-            !vaguePeriod.containsMatchIn(part) && duration.findAll(part).any { match ->
-                val (amount, unit, daily) = match.destructured
-                unit.startsWith("m") && amount.replace(',', '.').toDoubleOrNull() == minutes &&
+private data class WordDuration(val count: String, val amount: Int, val unit: String, val daily: Boolean)
+
+private fun wordDurations(part: String) = sourceWordDuration.findAll(part).mapNotNull { match ->
+    val (words, unit, daily) = match.destructured
+    val count = countKey(words)
+    wordCounts[count]?.let { WordDuration(count, it, unit.lowercase(), daily.isNotEmpty()) }
+}
+
+/** Minutes and number words need the same duration for the same thing in the person's line. */
+internal fun readWrittenHours(words: String, line: String, name: String, names: List<String>): Double? {
+    val written = words.trim().lowercase()
+    val minutes = writtenMinutes.matchEntire(written)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+    val spelt = writtenWordDuration.matchEntire(written)
+    val count = spelt?.groupValues?.get(1)?.let(::countKey)
+    val amount = count?.let(wordCounts::get)
+    if (minutes == null && amount == null) return null
+
+    val parts = hoursPhrases(line, names + name)[hoursName(name)].orEmpty().filterNot { vaguePeriod.containsMatchIn(it) }
+    if (minutes != null) {
+        return inHours(minutes, "m").takeIf {
+            parts.any { part -> duration.findAll(part).any { match ->
+                val (value, unit, daily) = match.destructured
+                unit.startsWith("m") && value.replace(',', '.').toDoubleOrNull() == minutes &&
                     (daily.isNotEmpty() || !frequency.containsMatchIn(part))
-            }
+            } }
         }
     }
+    if (amount != null && spelt != null) {
+        val unit = spelt.groupValues[2]
+        return inHours(amount.toDouble(), unit).takeIf {
+            parts.any { part -> wordDurations(part).any { found ->
+                found.count == count && found.unit == unit && (found.daily || !frequency.containsMatchIn(part))
+            } }
+        }
+    }
+    return null
 }
 
 /** Ask when the person's words do not support the device's reading. */
@@ -210,8 +255,10 @@ fun deviceHoursGuesses(line: String, names: List<String>, items: JsonArray): Lis
         precise.none { part ->
             duration.findAll(part).any { match ->
                 val (amount, unit, daily) = match.destructured
-                val statedHours = amount.replace(',', '.').toDouble() / (if (unit.startsWith("m")) 60 else 1)
-                (daily.isNotEmpty() || !frequency.containsMatchIn(part)) && statedHours == hours
+                (daily.isNotEmpty() || !frequency.containsMatchIn(part)) &&
+                    inHours(amount.replace(',', '.').toDouble(), unit) == hours
+            } || wordDurations(part).any { found ->
+                (found.daily || !frequency.containsMatchIn(part)) && inHours(found.amount.toDouble(), found.unit) == hours
             }
         }
     }

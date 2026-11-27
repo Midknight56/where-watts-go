@@ -697,12 +697,18 @@
     ],
     "verdict": "SAFE",
     "expect": {
-      "matched": [],
-      "pick": [],
-      "unread": [
-        "TV",
-        "Kettle"
+      "matched": [
+        {
+          "thing_name": "Kettle",
+          "hours_per_day": 0.08333333333333333
+        },
+        {
+          "thing_name": "TV",
+          "hours_per_day": 2
+        }
       ],
+      "pick": [],
+      "unread": [],
       "refused": []
     }
   },
@@ -723,17 +729,17 @@
     ],
     "verdict": "SAFE",
     "expect": {
-      "matched": [],
-      "pick": [
+      "matched": [
         {
-          "thing_name": "FRIDGE",
+          "thing_name": "Fridge",
           "hours_per_day": 24
         },
         {
-          "thing_name": "FAN",
+          "thing_name": "Fan",
           "hours_per_day": 6
         }
       ],
+      "pick": [],
       "unread": [],
       "refused": []
     }

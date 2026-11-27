@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { number } from '@kit';
 import { billNumberWords, checkBill, type BillAnswer } from './billCheck';
-import { readMinutes } from './hoursMatch';
+import { readWrittenHours } from './hoursMatch';
 import { checkLabel, quotesNumber } from './labelCheck';
 
 const blankBill: BillAnswer = {
@@ -34,16 +34,16 @@ it('keeps the comma thousands mark', () => {
 it.each([['90 min', 1.5], ['90 minutes', 1.5], ['45 mins', 0.75]])(
   'reads %s only for the thing with the same minutes', (words, hours) => {
     const names = ['Fan', 'Light'];
-    expect(readMinutes(words, `fan ${words}, light 12 hours/day`, 'Fan', names)).toBe(hours);
-    expect(readMinutes(words, `fan 12 hours/day, light ${words}`, 'Fan', names)).toBeUndefined();
-    expect(readMinutes(words, 'fan 12 min', 'Fan', names)).toBeUndefined();
-    expect(readMinutes(words, `fan ${hours} hours`, 'Fan', names)).toBeUndefined();
+    expect(readWrittenHours(words, `fan ${words}, light 12 hours/day`, 'Fan', names)).toBe(hours);
+    expect(readWrittenHours(words, `fan 12 hours/day, light ${words}`, 'Fan', names)).toBeUndefined();
+    expect(readWrittenHours(words, 'fan 12 min', 'Fan', names)).toBeUndefined();
+    expect(readWrittenHours(words, `fan ${hours} hours`, 'Fan', names)).toBeUndefined();
   },
 );
 
 it('leaves ranges unread', () => {
   expect(number('5-6 hours', ['hours'])).toBeUndefined();
-  expect(readMinutes('6 min', 'fan 5-6 min', 'Fan', ['Fan'])).toBeUndefined();
+  expect(readWrittenHours('6 min', 'fan 5-6 min', 'Fan', ['Fan'])).toBeUndefined();
 });
 
 it('joins space thousands beside a label or currency sign', () => {

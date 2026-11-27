@@ -5,7 +5,7 @@ import com.midknightltd.hybridkit.guard.ValueReaders
 import com.midknightltd.wherewattsgo.logic.billNumberWords
 import com.midknightltd.wherewattsgo.logic.billRangeHasDate
 import com.midknightltd.wherewattsgo.logic.isAllDayWords
-import com.midknightltd.wherewattsgo.logic.readMinutes
+import com.midknightltd.wherewattsgo.logic.readWrittenHours
 import com.midknightltd.wherewattsgo.logic.word
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -62,7 +62,7 @@ internal fun readDeviceValue(feature: String, path: String, text: String, billTe
         val index = hour.groupValues[1].toIntOrNull() ?: return null
         val name = (items.getOrNull(index) as? JsonObject)?.word("thing_name") ?: return null
         val mentioned = items.filterIsInstance<JsonObject>().mapNotNull { it.word("thing_name") }
-        return readMinutes(text, source.line, plainName(name), (source.names + mentioned).map(::plainName))
+        return readWrittenHours(text, source.line, plainName(name), (source.names + mentioned).map(::plainName))
             ?.let(::JsonPrimitive)
     }
     val field = path.substringAfter('/').substringBefore('/')
