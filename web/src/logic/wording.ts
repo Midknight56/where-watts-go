@@ -12,6 +12,8 @@ export function cutLines(things: CutThing[], bill: BillUse | null, currency: str
   const rate = allInRate(bill);
   const names = things.map(thing => thing.name);
   return things.flatMap((thing, index) => {
+    // A thing that already runs all day (a fridge) has no hour to cut.
+    if (thing.hours_per_day >= 24) return [];
     const saving = savings(thing, { kind: 'one_hour_less' }, days, rate);
     if (!saving?.cost || !saving.kwh) return [];
     const line = fillCut(builtinCut(thing.name), names, saving, currency);

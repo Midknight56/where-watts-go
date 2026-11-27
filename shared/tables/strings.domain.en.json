@@ -48,7 +48,7 @@
   "bills_title": "Bills",
   "bill_paste": "Paste the bill",
   "bill_type": "Type the bill",
-  "bill_on_device": "Your bill stays on this device.",
+  "bill_on_device": "This device reads your bill. The bill, its picture and your account details stay on this device.",
   "bill_period_start": "Bill start date",
   "bill_period_end": "Bill end date",
   "bill_energy": "Energy used",
@@ -190,6 +190,6 @@
   "app.tour.2.title": "Works with no signal",
   "app.tour.2.line": "Read or type a label on your device, even with no signal.",
   "app.tour.3.title": "You choose what syncs",
-  "app.tour.3.line": "Your things stay on this device. You choose what goes to the cloud.",
+  "app.tour.3.line": "Saved here and synced to your own account (turn sync off in More). Nothing goes to a cloud model unless you say so.",
   "model_still_none": "Still no on device model here. Type the values yourself, or turn on Cloud help in More."
 }

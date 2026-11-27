@@ -15,6 +15,12 @@ it('builds cut lines from the app savings', () => {
   expect(cuts.every(cut => /kWh and \$\d+ a month\.$/.test(cut.text))).toBe(true);
 });
 
+it('leaves out a thing that already runs all day, so no line asks to run a fridge 23 hours', () => {
+  const cuts = cutLines([label, { ...label, name: 'Fridge', hours_per_day: 24 }, { ...label, name: 'Fan' }], bill, 'USD');
+  expect(cuts.map(cut => cut.thing_name)).not.toContain('Fridge');
+  expect(cuts.map(cut => cut.thing_name)).toContain('Fan');
+});
+
 it('falls back for a model digit and blocks both exports until every slot is filled', () => {
   const raw = 'Could you please check the estimated reading on bill 123?';
   expect(noteView('estimated', raw, { NAME: 'Adrian' }))

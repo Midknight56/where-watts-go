@@ -447,7 +447,7 @@
   "setup.name_too_long": "Use 60 characters or fewer.",
   "setup.save_failed": "The workspace could not be saved. Try again.",
   "setup.start": "Start my workspace",
-  "privacy.local": "Your workspace stays on this device unless you enable sync. You can review model sends in What goes up and remove your data from More.",
+  "privacy.local": "Sync starts on, so your workspace also goes to your own account. Turn sync off in More to keep it on this device only. You can review model sends in What goes up and remove your data from More.",
   "up.save_failed": "The send could not be saved. Try again.",
   "up.personal": "Remove personal details before sending.",
   "gate.debug_answer": "A clear sky has no visible clouds.",

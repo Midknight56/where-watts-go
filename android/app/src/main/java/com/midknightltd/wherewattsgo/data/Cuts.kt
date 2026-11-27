@@ -13,6 +13,8 @@ fun cutCards(ws: Workspace): List<WattsCut> {
     val days = periodDays(bill.start, bill.end) ?: return emptyList()
     val rate = allInRate(bill.use) ?: return emptyList()
     val candidates = ws.things.values.mapNotNull { thing ->
+        // A thing that already runs all day (a fridge) has no hour to cut, as on web.
+        if (thing.use.hours >= 24.0) return@mapNotNull null
         val saving = savings(thing.use, days, rate) ?: return@mapNotNull null
         (thing to saving).takeIf { saving.kwh > 0 && saving.cost != null }
     }.sortedByDescending { it.second.kwh }.take(5)
