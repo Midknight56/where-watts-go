@@ -83,10 +83,15 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
 }) {
   let snapshot: DomainSnapshot = { workspace: null, jobs: [], things: [], bills: [], readings: [], cards: [] };
   const subscribers = new Set<(value: DomainSnapshot) => void>();
+  let nextLoad = 0;
+  let publishedLoad = 0;
 
   async function load() {
+    const loadNumber = ++nextLoad;
     try {
       const records = await store.all<DomainRecord>('records');
+      // A read started before a save can finish after the save has already published its records.
+      if (loadNumber < publishedLoad) return;
       const saved = records.find(({ key }) => isWorkspace(key));
       const workspace = saved?.value as Workspace | undefined;
       if (saved && !validCloudRecord(saved.key, cloudBody(saved.key, saved.value))) throw new Error('Invalid workspace record');
@@ -107,6 +112,7 @@ export function createRepo({ store, now = () => new Date().toISOString(), id = (
     } catch (error) {
       throw new LoadError(error);
     }
+    publishedLoad = loadNumber;
     for (const fn of subscribers) fn(snapshot);
   }
 
