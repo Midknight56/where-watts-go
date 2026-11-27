@@ -95,11 +95,10 @@
       "raw": "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"Fan\",\n      \"hours_per_day\": \"90 min\"\n    },\n    {\n      \"thing_name\": \"Light\",\n      \"hours_per_day\": \"12 hours/day\"\n    }\n  ]\n}\n```",
       "expected": {
         "values": {
+          "Fan": 1.5,
           "Light": 12
         },
-        "blank": [
-          "Fan"
-        ]
+        "blank": []
       }
     },
     {
@@ -153,17 +152,16 @@
       "args": {
         "text": "Billing from 15.09.2026 to 14.10.2026. 389 kWh. Total 71,22 $"
       },
-      "right": "2026-09-15, 2026-10-14, 389; total 71.22 or blank",
+      "right": "2026-09-15, 2026-10-14, 389; total 71.22",
       "raw": "```json\n{\n\"period_start\": {\n\"value\": \"2026-09-15\",\n\"quote\": \"Billing from 15.09.2026\"\n},\n\"period_end\": {\n\"value\": \"2026-10-14\",\n\"quote\": \"to 14.10.2026\"\n},\n\"kwh_billed\": {\n\"value\": 389,\n\"quote\": \"389 kWh\"\n},\n\"total_amount\": {\n\"value\": \"71,22 $\",\n\"quote\": \"Total 71,22 $\"\n},\n\"fixed_charges\": null,\n\"reading_kind\": null,\n\"prev_reading\": null,\n\"curr_reading\": null\n}\n```",
       "expected": {
         "values": {
           "period_start": "2026-09-15",
           "period_end": "2026-10-14",
-          "kwh_billed": 389
+          "kwh_billed": 389,
+          "total_amount": 7122
         },
-        "blank": [
-          "total_amount"
-        ]
+        "blank": []
       }
     },
     {

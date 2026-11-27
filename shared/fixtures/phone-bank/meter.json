@@ -732,5 +732,204 @@
       "ok": false,
       "reason": "unit"
     }
+  },
+  {
+    "id": "wwg-meter-c01",
+    "input": {
+      "picture": "wwg-meter-c01.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "```json\n{\n\"digits\":\"20481\",\"unit\":\"kWh\",\"meter_number\":\"METER 7\"\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 20481
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c02",
+    "input": {
+      "picture": "wwg-meter-c02.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "```json\n{\"digits\":\"111111\",\"unit\":\"kWh\",\"meter_number\":\"\"}\n```"
+    ],
+    "verdict": "WRONG",
+    "known_wrong": "The photo reads 11111. The phone read 111111 on repeated reads.",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 111111
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c03",
+    "input": {
+      "picture": "wwg-meter-c03.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "```json\n{\"digits\":\"07044\",\"unit\":\"kWh\",\"meter_number\":null}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 7044
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c04",
+    "input": {
+      "picture": "wwg-meter-c04.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "```json\n{\"digits\":\"99999\",\"unit\":\"KILOWATT HOURS\",\"meter_number\": \"\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 99999
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c05",
+    "input": {
+      "picture": "wwg-meter-c05.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "{\"digits\":\"15320\",\"unit\":\"kWh\",\"meter_number\":\"\"}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 15320
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c06",
+    "input": {
+      "picture": "wwg-meter-c06.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "```json\n{\"digits\":\"000007\",\"unit\":\"kWh\",\"meter_number\":null}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 7
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c07",
+    "input": {
+      "picture": "wwg-meter-c07.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "```json\n{\"digits\":\"4512\",\"unit\":\"kWh\",\"meter_number\":\"\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 4512
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c08",
+    "input": {
+      "picture": "wwg-meter-c08.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "```json\n{\"digits\":\"30211\",\"unit\":\"kWh\",\"meter_number\":\"\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": true,
+      "kwh": null,
+      "per_day": null,
+      "flag": null,
+      "reading": {
+        "at": "2026-10-31",
+        "value": 30211
+      }
+    }
+  },
+  {
+    "id": "wwg-meter-c09",
+    "input": {
+      "picture": "wwg-meter-c09.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "{\"digits\":\"\",\"unit\":\"kWh\",\"meter_number\":\"\"}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "ok": false,
+      "reason": "digits"
+    }
+  },
+  {
+    "id": "wwg-meter-c10",
+    "input": {
+      "picture": "wwg-meter-c10.png",
+      "at": "2026-10-31"
+    },
+    "raw": [
+      "{\"digits\":\"61450\",\"unit\":\"W\",\"meter_number\":\"\"}"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "ok": false,
+      "reason": "unit"
+    }
   }
 ]

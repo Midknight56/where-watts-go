@@ -586,7 +586,7 @@
       }
     },
     {
-      "name": "case differs needs a pick",
+      "name": "name differs only in case",
       "line": "fan for 6 hours",
       "names": [
         "Fan"
@@ -607,6 +607,16 @@
             "hours_per_day": 6
           }
         ],
+        "refused": []
+      },
+      "expect_case_insensitive": {
+        "matched": [
+          {
+            "thing_name": "Fan",
+            "hours_per_day": 6
+          }
+        ],
+        "pick": [],
         "refused": []
       }
     },

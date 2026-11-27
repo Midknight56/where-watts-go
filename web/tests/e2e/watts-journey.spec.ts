@@ -14,16 +14,21 @@ async function setUp(page: Page) {
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
 }
 
-async function addThing(page: Page, name: string, watts: string, hours: string, duty: string) {
-  await go(page, '#/add-thing');
+async function enterThing(page: Page, name: string, watts: string, hours: string, duty: string) {
   const screen = page.locator('[data-screen="S4"]');
   await screen.getByText('Type the label', { exact: true }).click();
   await screen.getByLabel('Thing', { exact: true }).fill(name);
   await screen.getByLabel('Watts', { exact: true }).fill(watts);
   await screen.getByLabel('Hours a day', { exact: true }).fill(hours);
   await screen.getByLabel('Runs part of the time?').fill(duty);
+  return screen;
+}
+
+async function addThing(page: Page, name: string, watts: string, hours: string, duty: string) {
+  await go(page, '#/add-thing');
+  const screen = await enterThing(page, name, watts, hours, duty);
   await screen.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('[data-screen="S5"]')).toBeVisible();
+  await expect(page.locator('[data-screen="S5"]').getByRole('heading', { name, exact: true })).toBeVisible();
 }
 
 async function addBill(page: Page) {
@@ -37,6 +42,41 @@ async function addBill(page: Page) {
   await screen.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(screen.getByRole('button', { name: 'See the split', exact: true })).toBeVisible();
 }
+
+test('Save opens the Fridge details even when an older refresh finishes late', async ({ page }) => {
+  await page.goto('/?fake=1&offline=1&device=no_api#/home');
+  await page.getByRole('button', { name: 'Add a thing', exact: true }).click();
+  const form = await enterThing(page, 'Fridge', '100', '24', '100');
+  await page.evaluate(async () => {
+    const { repo, store } = (window as unknown as { __shell: typeof import('../../src/app/core').app }).__shell;
+    const read = store.all;
+    const captured = Promise.withResolvers<void>();
+    const held = Promise.withResolvers<void>();
+    // Keep the rows from a refresh that started before Save. Let that read finish after Save publishes its rows.
+    store.all = async <T>(table: Parameters<typeof read>[0]) => {
+      store.all = read;
+      const rows = await read<T>(table);
+      captured.resolve();
+      await held.promise;
+      return rows;
+    };
+    const unsubscribe = repo.subscribe(({ things }) => {
+      if (!things.some(thing => thing.name === 'Fridge')) return;
+      unsubscribe();
+      held.resolve();
+    });
+    void repo.load();
+    await captured.promise;
+  });
+  await form.getByRole('button', { name: 'Save', exact: true }).click();
+  const detail = page.locator('[data-screen="S5"]');
+  await expect(detail.getByRole('heading', { name: 'Fridge', exact: true })).toBeVisible();
+  for (const value of ['100 W', '24 h', '100%', '2.4 kWh a day']) {
+    await expect(detail.getByText(value, { exact: true })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Fridge', exact: true })).toBeVisible();
+});
 
 test('five things add up to the worked bill split and a cut list', async ({ page }) => {
   await setUp(page);

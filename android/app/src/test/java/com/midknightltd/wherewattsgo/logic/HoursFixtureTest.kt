@@ -8,7 +8,7 @@ class HoursFixtureTest {
         val cases = rows("ai/f3_lines.json")
         assertEquals(30, cases.size)
         for (case in cases) {
-            assertEquals(case["expect"], matchHours(case.obj("answer").getValue("items").jsonArray,
+            assertEquals(case["expect_case_insensitive"] ?: case["expect"], matchHours(case.obj("answer").getValue("items").jsonArray,
                 case.getValue("names").jsonArray.map { it.jsonPrimitive.content }), case.str("name"))
         }
     }

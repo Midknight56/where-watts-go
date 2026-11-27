@@ -13,6 +13,7 @@ struct DeviceBillCase: FixtureCase {
     let name: String
     let start: Quoted<String>
     let end: Quoted<String>
+    let fixed: Quoted<Double>?
     let refused: [String]
 }
 
@@ -40,9 +41,9 @@ struct DeviceReadTests {
     }
 
     @Test(arguments: try deviceReadFixtures().bills)
-    func paymentDatesRefusedOnDevice(_ sample: DeviceBillCase) throws {
-        let text = [sample.start.quote, sample.end.quote].joined(separator: "\n")
-        let answer = BillAnswer(periodStart: sample.start, periodEnd: sample.end)
+    func billFieldsNeedEvidenceOnDevice(_ sample: DeviceBillCase) throws {
+        let text = [sample.start.quote, sample.end.quote, sample.fixed?.quote].compactMap { $0 }.joined(separator: "\n")
+        let answer = BillAnswer(periodStart: sample.start, periodEnd: sample.end, fixedCharges: sample.fixed)
         #expect(checkBill(text: text, answer: answer).refused.isEmpty)
         let checked = checkBill(text: text, answer: answer, deviceRules: try deviceReadRules())
         #expect(checked.refused == sample.refused)

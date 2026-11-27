@@ -216,5 +216,113 @@
     ],
     "verdict": "RIGHT",
     "expect": "SMOKE ALARM\nTest weekly"
+  },
+  {
+    "id": "wwg-labelphoto-c01",
+    "input": {
+      "picture": "wwg-labelphoto-c01.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"This appliance was assembled with care.\\nPlease keep this label.\\nRated 1100 W, 120 V, 60 Hz.\\nDo not immerse in water.\\nCustomer service: 1 800 555 0100\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "This appliance was assembled with care.\nPlease keep this label.\nRated 1100 W, 120 V, 60 Hz.\nDo not immerse in water.\nCustomer service: 1 800 555 0100"
+  },
+  {
+    "id": "wwg-labelphoto-c02",
+    "input": {
+      "picture": "wwg-labelphoto-c02.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"FAN 45W\\nLIGHT 15W\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "FAN 45W\nLIGHT 15W"
+  },
+  {
+    "id": "wwg-labelphoto-c03",
+    "input": {
+      "picture": "wwg-labelphoto-c03.png"
+    },
+    "raw": [],
+    "model_error": "[ErrorCode 4] Request doesn't pass certain policy check. Please try a different input.",
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-labelphoto-c04",
+    "input": {
+      "picture": "wwg-labelphoto-c04.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"CAUTION HOT SURFACE 1200 WATTS\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "CAUTION HOT SURFACE 1200 WATTS"
+  },
+  {
+    "id": "wwg-labelphoto-c05",
+    "input": {
+      "picture": "wwg-labelphoto-c05.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"Potencia / Puissance\\n650 W 220 V\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "Potencia / Puissance\n650 W 220 V"
+  },
+  {
+    "id": "wwg-labelphoto-c06",
+    "input": {
+      "picture": "wwg-labelphoto-c06.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"750 W\\n1500 W (boost)\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "750 W\n1500 W (boost)"
+  },
+  {
+    "id": "wwg-labelphoto-c07",
+    "input": {
+      "picture": "wwg-labelphoto-c07.png"
+    },
+    "raw": [
+      "{\"text\":\"Model 2000\"}"
+    ],
+    "verdict": "RIGHT",
+    "expect": "Model 2000"
+  },
+  {
+    "id": "wwg-labelphoto-c08",
+    "input": {
+      "picture": "wwg-labelphoto-c08.png"
+    },
+    "raw": [
+      "{\"text\":\"9\"}"
+    ],
+    "verdict": "RIGHT",
+    "expect": "9"
+  },
+  {
+    "id": "wwg-labelphoto-c09",
+    "input": {
+      "picture": "wwg-labelphoto-c09.png"
+    },
+    "raw": [],
+    "model_error": "[ErrorCode 4] Request doesn't pass certain policy check. Please try a different input.",
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-labelphoto-c10",
+    "input": {
+      "picture": "wwg-labelphoto-c10.png"
+    },
+    "raw": [
+      "```json\n{\"text\":\"100-240V ~ 50/60Hz\\n1.5A\"}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": "100-240V ~ 50/60Hz\n1.5A"
   }
 ]

@@ -184,16 +184,36 @@ private let hoursClause = hoursRegex(#"(?<!\d),|,(?!\d)|[;\n!?]|[.](?!\d)|\bbut\
 private let joinedNames = hoursRegex(#"^\s*and\s+(?:(?:the|my|our)\s+)?$"#)
 private let conjunction = hoursRegex(#"\band\b"#)
 private let hoursSpace = hoursRegex(#"\s+"#)
+private let nameWord = hoursRegex(#"[\p{L}\p{N}]+"#)
+private let nameLetter = hoursRegex(#"\p{L}"#)
+private let connectingWords: Set<String> = ["a", "an", "and", "of", "or", "the"]
 
 private func hoursName(_ name: String) -> String {
     name.lowercased().replacingOccurrences(of: #"\ba/c\b"#, with: "ac", options: .regularExpression)
 }
 
-/// Separate each thing's words so one appliance cannot supply evidence for another.
-private func hoursPhrases(_ line: String, names: [String]) -> [String: [String]] {
+private func hoursForms(_ names: [String], aliases: [[String]]) -> [String: Set<String>] {
     let candidates = longestFirst(names.map(hoursName))
+    var forms: [String: Set<String>] = [:]
+    for name in candidates {
+        let text = name as NSString
+        let words = nameWord.matches(in: name, range: NSRange(location: 0, length: text.length))
+            .map { text.substring(with: $0.range) }.filter { nameLetter.found(in: $0) }
+        let related = aliases.filter { group in group.contains { $0 == name || words.contains($0) } }
+            .flatMap { $0 }
+        for form in words.filter({ !connectingWords.contains($0) }) + related {
+            forms[form, default: []].insert(name)
+        }
+    }
+    for name in candidates { forms[name] = [name] }
+    return forms
+}
+
+/// Separate each thing's words so one appliance cannot supply evidence for another.
+private func hoursPhrases(_ line: String, names: [String], aliases: [[String]]) -> [String: [String]] {
+    let forms = hoursForms(names, aliases: aliases)
+    let candidates = longestFirst(Array(forms.keys))
     guard !candidates.isEmpty else { return [:] }
-    let keys = Set(candidates)
     let mentions = hoursRegex(candidates.map { called($0).pattern }.joined(separator: "|"))
     var phrases: [String: [String]] = [:]
     for clause in hoursClause.pieces(hoursName(line)) {
@@ -217,29 +237,33 @@ private func hoursPhrases(_ line: String, names: [String]) -> [String: [String]]
                     start = and.map(NSMaxRange) ?? mention.range.location
                 }
             }
-            let name = text.substring(with: mention.range)
-            group.append(keys.contains(name) ? name : String(name.dropLast()))
+            let word = text.substring(with: mention.range)
+            if let owners = forms[word] ?? forms[String(word.dropLast())], owners.count == 1, let name = owners.first {
+                group.append(name)
+            }
         }
         add(text.length)
     }
     return phrases
 }
 
-/// Refuse unsupported zeroes and readings that took a count of uses for a duration.
+/// Ask when the person's words do not support the device's reading.
 public func deviceHoursGuesses(line: String, names: [String], items: [HoursItem], rules: DeviceReadRules) -> [HoursItem] {
-    let phrases = hoursPhrases(line, names: names + items.map(\.thingName))
+    let phrases = hoursPhrases(line, names: names + items.map(\.thingName), aliases: rules.hoursAliases)
     let frequency = hoursRegex(rules.frequency)
     let duration = hoursRegex(rules.duration)
     let unused = hoursRegex(rules.unused)
     let notUnused = hoursRegex(rules.notUnused)
+    let vaguePeriod = hoursRegex(rules.vaguePeriod)
     return items.filter { item in
         let parts = phrases[hoursName(item.thingName)] ?? []
+        let precise = parts.filter { !vaguePeriod.found(in: $0) }
+        if precise.isEmpty { return true }
         if item.hoursPerDay == 0 {
-            return !parts.contains { unused.found(in: $0) && !notUnused.found(in: $0) }
+            return !precise.contains { unused.found(in: $0) && !notUnused.found(in: $0) }
         }
-        if parts.isEmpty { return frequency.found(in: line) }
-        guard parts.contains(where: { frequency.found(in: $0) }) else { return false }
-        return !parts.contains { part in
+        if precise.count == parts.count && !precise.contains(where: { frequency.found(in: $0) }) { return false }
+        return !precise.contains { part in
             let words = part as NSString
             return duration.matches(in: part, range: NSRange(location: 0, length: words.length)).contains { match in
                 let daily = match.range(at: 3).location != NSNotFound

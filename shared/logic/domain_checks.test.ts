@@ -23,8 +23,8 @@ describe('invented samples', () => {
     expect(checkLabel(text, answer)).toEqual(want);
   });
 
-  it.each(lines.cases)('hours: $name', ({ names, answer, expect: want }) => {
-    expect(matchHours(answer.items, names)).toEqual(want);
+  it.each(lines.cases)('hours: $name', ({ names, answer, expect: want, expect_case_insensitive }) => {
+    expect(matchHours(answer.items, names)).toEqual(expect_case_insensitive ?? want);
   });
 
   it.each(allDay.cases)('hours all day: $name', ({ line, names, items, expect: want }) => {
@@ -50,10 +50,10 @@ describe('invented samples', () => {
     expect(deviceHoursGuesses(line, items.map(item => item.thing_name), items).map(item => item.thing_name)).toEqual(guessed);
   });
 
-  it.each(deviceReads.bills)('device bill: $name', ({ start, end, refused }) => {
-    const text = [start.quote, end.quote].join('\n');
+  it.each(deviceReads.bills)('device bill: $name', ({ start, end, fixed, refused }) => {
+    const text = [start.quote, end.quote, fixed?.quote].filter(Boolean).join('\n');
     const answer = { period_start: start, period_end: end, kwh_billed: null, total_amount: null,
-      fixed_charges: null, reading_kind: null, prev_reading: null, curr_reading: null };
+      fixed_charges: fixed ?? null, reading_kind: null, prev_reading: null, curr_reading: null };
     expect(checkBill(text, answer).refused).toEqual([]);
     expect(checkBill(text, answer, true).refused).toEqual(refused);
   });

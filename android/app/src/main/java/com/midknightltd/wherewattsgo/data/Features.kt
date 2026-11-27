@@ -79,7 +79,7 @@ internal fun wattsPrompt(feature: String, inputs: Map<String, String> = emptyMap
 }
 
 private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt,
-    rule: String? = null, billText: String = "",
+    rule: String? = null, billText: String = "", hoursSource: HoursSource? = null,
 ): WattsAnswer {
     val example = deviceExamples.getValue(feature)
     val asked = if (feature == F5_METER) deviceMeterPrompt(example, prompt)
@@ -87,7 +87,7 @@ private suspend fun Core.readWattsOnDevice(feature: String, prompt: KitPrompt,
     val devicePrompt = if (rule == null) asked else KitPrompt(rule + "\n\n" + asked.text, asked.image, asked.imageBytes, asked.pdf)
     // These examples can also be valid requests for the current name or case. Their sentence checks decide.
     val echo = if (feature == F7_CUTS || feature == F8_NOTE) null else example.answer
-    val result = decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), echo, billText)
+    val result = decodeWatts(feature, router.text(feature, devicePrompt, Side.DEVICE), echo, billText, hoursSource)
     return result.copy(deviceTimedOut = result.failure == FailureKind.TIMEOUT)
 }
 
@@ -101,9 +101,10 @@ internal fun Core.decodeWatts(
     result: RunResult<String>,
     exampleAnswer: JsonObject? = null,
     billText: String = "",
+    hoursSource: HoursSource? = null,
 ): WattsAnswer = when (result) {
     is RunResult.Failed -> WattsAnswer(failure = result.failure.kind)
-    is RunResult.Ok -> decodeWattsAnswer(guard, feature, result.reply.text, result.reply.side, exampleAnswer, billText)
+    is RunResult.Ok -> decodeWattsAnswer(guard, feature, result.reply.text, result.reply.side, exampleAnswer, billText, hoursSource)
 }
 
 internal fun Core.canSendWatts(feature: String, prompt: KitPrompt): Boolean {
@@ -131,8 +132,10 @@ internal suspend fun Core.approveWatts(feature: String, prompt: KitPrompt, label
     }
 }
 
-private suspend fun Core.preferDevice(feature: String, prompt: KitPrompt, label: String? = null): WattsAnswer {
-    val local = readWattsOnDevice(feature, prompt)
+private suspend fun Core.preferDevice(feature: String, prompt: KitPrompt, label: String? = null,
+    hoursSource: HoursSource? = null,
+): WattsAnswer {
+    val local = readWattsOnDevice(feature, prompt, hoursSource = hoursSource)
     if (local.answer != null || !online || !approveWatts(feature, prompt, label) || !online) return local
     val cloud = readWattsInCloud(feature, prompt)
     return cloud.copy(deviceTimedOut = cloud.answer == null && local.deviceTimedOut)
@@ -169,7 +172,7 @@ internal fun hoursReadPrompt(line: String, names: List<String>): KitPrompt =
     wattsPrompt(F3_HOURS, mapOf("line" to line, "thing_names" to JsonArray(names.map(::JsonPrimitive)).toString()))
 
 suspend fun Core.readHours(line: String, names: List<String>): WattsAnswer =
-    preferDevice(F3_HOURS, hoursReadPrompt(line, names)).checkedHours(line, names)
+    preferDevice(F3_HOURS, hoursReadPrompt(line, names), hoursSource = HoursSource(line, names)).checkedHours(line, names)
 
 suspend fun Core.readBill(text: String, image: Bitmap? = null, bytes: Int = 0): WattsAnswer =
     readWattsOnDevice(F4_BILL, wattsPrompt(F4_BILL, mapOf("text" to text), image, bytes), billText = text)

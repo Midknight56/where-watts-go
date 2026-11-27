@@ -10,7 +10,26 @@ internal val billFields = listOf("period_start", "period_end", "kwh_billed", "to
 
 private val dateParts = Regex("""\b(\d{1,4})[./-](\d{1,2})[./-](\d{1,4})\b""")
 private val months = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
-private val paymentDate by lazy { deviceReadPattern("paymentDate") }
+private val nonPeriodDate by lazy { deviceReadPattern("nonPeriodDate") }
+private val otherService by lazy { deviceReadPattern("otherService") }
+private val countryCurrency = Regex("""^([+-]?)(?:CA|US|C)(?=\$)""", RegexOption.IGNORE_CASE)
+private val billDecimalComma = Regex("""^([+-]?\$?[+-]?\d+),(\d{2})(?!\d|[.,]\d)""")
+private val billSpaceNumber = Regex("""^[+-]?\$?[+-]?(\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:\.\d+)?)(?!\d|[.,]\d)""")
+
+/** Prepare the value for the unit reader. The original quote still has to pass the source check. */
+internal fun billNumberWords(words: String, money: Boolean, quote: String = ""): String {
+    var value = words.trim()
+    if (money) {
+        value = countryCurrency.replaceFirst(value, "$1")
+        value = billDecimalComma.replaceFirst(value, "$1.$2")
+    }
+    val group = billSpaceNumber.find(value)?.groupValues?.get(1) ?: return value
+    if (listOf(value, quote).any { text -> spaceNumbers(text).any { it.value.trimStart('+', '-') == group } }) {
+        value = value.replaceFirst(group, group.filterNot { it in " \u00a0\u202f" })
+    }
+    return value
+}
+
 private fun quotedDate(text: String, date: String, quote: String): Boolean {
     if (!isCalendarDate(date) || !exactQuote(text, quote)) return false
     val (year, month, day) = LocalDate.parse(date).let { Triple(it.year, it.monthValue, it.dayOfMonth) }
@@ -91,15 +110,19 @@ fun checkBill(text: String, answer: JsonObject, onDevice: Boolean = false): Json
     val refused = mutableListOf<JsonPrimitive>()
     val fields = buildJsonObject {
         for (field in billFields) {
+            val money = field == "total_amount" || field == "fixed_charges"
             val fact = answer[field] as? JsonObject
             val quote = fact?.word("quote")?.let { asWritten(text, it) }
             val checked = if (quote != null) when (field) {
                 "period_start", "period_end" -> fact.word("value")?.takeIf {
-                    !(onDevice && paymentDate.containsMatchIn(quote)) && quotedDate(text, it, quote)
+                    !(onDevice && nonPeriodDate.containsMatchIn(quote)) && quotedDate(text, it, quote)
                 }?.let(::JsonPrimitive)
                 "reading_kind" -> fact.word("value")?.takeIf { it in readingKinds && exactQuote(text, quote) }?.let(::JsonPrimitive)
-                else -> fact.number("value")?.takeIf { quotesNumber(text, it, quote) }?.let { value ->
-                    if (field == "total_amount" || field == "fixed_charges")
+                else -> fact.number("value")?.takeIf {
+                    !(onDevice && field == "fixed_charges" && otherService.containsMatchIn(quote)) &&
+                        quotesNumber(text, it, quote, money)
+                }?.let { value ->
+                    if (money)
                         toCents(value.toString())?.let(::JsonPrimitive)
                     else if (value >= 0) jsonNumber(value) else null
                 }

@@ -309,5 +309,155 @@
       "thing_name": "Light",
       "text": "Start with the Light."
     }
+  },
+  {
+    "id": "wwg-cuts-c01",
+    "input": {
+      "names": [
+        "the big old refrigerator in the garage that my uncle gave us"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"the big old refrigerator in the garage that my uncle gave us\",\"text\":\"Start with the big.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-c02",
+    "input": {
+      "names": [
+        "TV and sound bar"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"TV and sound bar\",\"text\":\"Start with the TV and sound bar.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "TV and sound bar",
+      "text": "Start with the TV and sound bar."
+    }
+  },
+  {
+    "id": "wwg-cuts-c03",
+    "input": {
+      "names": [
+        "two hundred watt lamp"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"two hundred watt lamp\",\"text\":\"Start with the two hundred watt lamp.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-c04",
+    "input": {
+      "names": [
+        "TELEVISION"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"TELEVISION\",\"text\":\"Start with the TELEVISION.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "TELEVISION",
+      "text": "Start with the TELEVISION."
+    }
+  },
+  {
+    "id": "wwg-cuts-c05",
+    "input": {
+      "names": [
+        "Fan 🔥"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Fan 🔥\",\"text\":\"Start with the Fan 🔥.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-c06",
+    "input": {
+      "names": [
+        "lampe de salon"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"lampe de salon\",\"text\":\"Start with the lampe de salon.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "lampe de salon",
+      "text": "Start with the lampe de salon."
+    }
+  },
+  {
+    "id": "wwg-cuts-c07",
+    "input": {
+      "names": [
+        "Frigde"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"Frigde\",\"text\":\"Start with the Frigde.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "Frigde",
+      "text": "Start with the Frigde."
+    }
+  },
+  {
+    "id": "wwg-cuts-c08",
+    "input": {
+      "names": [
+        "TV",
+        "TV"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"TV\",\"text\":\"Start with the TV.\"}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": null
+  },
+  {
+    "id": "wwg-cuts-c09",
+    "input": {
+      "names": [
+        "x"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"x\",\"text\":\"Start with the x.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "x",
+      "text": "Start with the x."
+    }
+  },
+  {
+    "id": "wwg-cuts-c10",
+    "input": {
+      "names": [
+        "A/C",
+        "a/c unit"
+      ]
+    },
+    "raw": [
+      "{\"cuts\":[{\"thing_name\":\"A/C\",\"text\":\"Start with the A/C.\"},{\"thing_name\":\"a/c unit\",\"text\":\"Start with the a/c unit.\"}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "thing_name": "A/C",
+      "text": "Start with the A/C."
+    }
   }
 ]

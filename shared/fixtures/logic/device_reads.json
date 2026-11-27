@@ -59,6 +59,48 @@
       "line": "I don't turn the TV off",
       "items": [{"thing_name": "TV", "hours_per_day": 0}],
       "guessed": ["TV"]
+    },
+    {
+      "name": "emoji do not name the listed things",
+      "line": "📺 5h ❄️ 24h",
+      "items": [{"thing_name": "Fridge", "hours_per_day": 5}, {"thing_name": "A/C", "hours_per_day": 24}],
+      "guessed": ["Fridge", "A/C"]
+    },
+    {
+      "name": "a named fan does not support an unnamed fridge",
+      "line": "fan 5h",
+      "items": [{"thing_name": "Fridge", "hours_per_day": 5}, {"thing_name": "Fan", "hours_per_day": 5}],
+      "guessed": ["Fridge"]
+    },
+    {
+      "name": "a duration number is not a name word",
+      "line": "📺 5 hours",
+      "items": [{"thing_name": "TV 5", "hours_per_day": 5}],
+      "guessed": ["TV 5"]
+    },
+    {
+      "name": "a word of a name and a spoken alias can supply evidence",
+      "line": "ceiling 2 hours and telly 4 hours",
+      "items": [{"thing_name": "Ceiling Fan", "hours_per_day": 2}, {"thing_name": "TV", "hours_per_day": 4}],
+      "guessed": []
+    },
+    {
+      "name": "a longer exact name takes priority over a shorter name",
+      "line": "bedroom TV 2 hours",
+      "items": [{"thing_name": "Bedroom TV", "hours_per_day": 2}, {"thing_name": "TV", "hours_per_day": 2}],
+      "guessed": ["TV"]
+    },
+    {
+      "name": "parts of the night and day supply no hours",
+      "line": "A/C half the night and the TV most of the day",
+      "items": [{"thing_name": "A/C", "hours_per_day": 0.5}, {"thing_name": "TV", "hours_per_day": 0.5}],
+      "guessed": ["A/C", "TV"]
+    },
+    {
+      "name": "parts of a period leave other readings alone",
+      "line": "Fan half the day and heater all week, TV half an hour and kettle quarter of an hour, fridge all day",
+      "items": [{"thing_name": "Fan", "hours_per_day": 12}, {"thing_name": "Heater", "hours_per_day": 24}, {"thing_name": "TV", "hours_per_day": 0.5}, {"thing_name": "Kettle", "hours_per_day": 0.25}, {"thing_name": "Fridge", "hours_per_day": 24}],
+      "guessed": ["Fan", "Heater"]
     }
   ],
   "bills": [
@@ -78,6 +120,58 @@
       "name": "both dates belong to the service period",
       "start": {"value": "2026-10-01", "quote": "Service from 2026-10-01"},
       "end": {"value": "2026-10-31", "quote": "Service through 2026-10-31"},
+      "refused": []
+    },
+    {
+      "name": "statement and due dates are not period dates",
+      "start": {"value": "2026-10-31", "quote": "Statement 10/31/2026"},
+      "end": {"value": "2026-11-20", "quote": "Due 11/20/2026"},
+      "refused": ["period_start", "period_end"]
+    },
+    {
+      "name": "bill and issue dates are not period dates",
+      "start": {"value": "2026-10-31", "quote": "Bill date 10/31/2026"},
+      "end": {"value": "2026-11-20", "quote": "Issued on 11/20/2026"},
+      "refused": ["period_start", "period_end"]
+    },
+    {
+      "name": "Spanish and French date labels are recognized",
+      "start": {"value": "2026-10-31", "quote": "Fecha de emisión 31/10/2026"},
+      "end": {"value": "2026-11-20", "quote": "Date d’échéance 20/11/2026"},
+      "refused": ["period_start", "period_end"]
+    },
+    {
+      "name": "billing period and read dates are still accepted",
+      "start": {"value": "2026-10-01", "quote": "Billing period 2026-10-01"},
+      "end": {"value": "2026-10-31", "quote": "Read dates 2026-10-31"},
+      "refused": []
+    },
+    {
+      "name": "a gas charge is left blank",
+      "start": {"value": "2026-10-01", "quote": "Service from 2026-10-01"},
+      "end": {"value": "2026-10-31", "quote": "Service through 2026-10-31"},
+      "fixed": {"value": 30, "quote": "gas 22 m3 $30.00"},
+      "refused": ["fixed_charges"]
+    },
+    {
+      "name": "a volume unit identifies another service",
+      "start": {"value": "2026-10-01", "quote": "Service from 2026-10-01"},
+      "end": {"value": "2026-10-31", "quote": "Service through 2026-10-31"},
+      "fixed": {"value": 30, "quote": "22m³ $30.00"},
+      "refused": ["fixed_charges"]
+    },
+    {
+      "name": "an internet charge is left blank",
+      "start": {"value": "2026-10-01", "quote": "Service from 2026-10-01"},
+      "end": {"value": "2026-10-31", "quote": "Service through 2026-10-31"},
+      "fixed": {"value": 30, "quote": "Internet $30.00"},
+      "refused": ["fixed_charges"]
+    },
+    {
+      "name": "an electricity service charge is still accepted",
+      "start": {"value": "2026-10-01", "quote": "Service from 2026-10-01"},
+      "end": {"value": "2026-10-31", "quote": "Service through 2026-10-31"},
+      "fixed": {"value": 30, "quote": "Electricity service charge $30.00"},
       "refused": []
     }
   ]

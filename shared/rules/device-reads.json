@@ -3,5 +3,13 @@
   "duration": "(?<![\\d.,:/+-])(\\d+(?:[.,]\\d+)?|[.,]\\d+)\\s*(hours?|hrs?|h|minutes?|mins?|m)\\b(\\s*(?:in total|total|a day|per day|daily)\\b|\\s*/\\s*day\\b)?",
   "unused": "(?<![\\d.,:/+\\-])\\b0(?:[.,]0+)?(?![\\d.,:/\\-]|\\s*(?:x|×|times?|uses?)(?![\\p{L}\\p{N}]))(?=\\b|(?:h|hr|hrs|hour|hours|min|mins|minute|minutes)\\b)|\\b(?:off|unplugged|broken|out of order|unused|none|no longer (?:use[ds]?|using|watch(?:ed|ing)?|runs?|running|on|plugged in)|(?:not|never) (?:used?|using|watch(?:ed|ing)?|runs?|running|on|plugged in|turn(?:ed)? (?:the )?on)|(?:do|does)n['’]t (?:ever )?(?:use|watch|run|turn (?:the )?on)|no (?:use|usage)|zero hours?)\\b|^(?:no|not|never|no longer|zero)$",
   "notUnused": "\\b(?:(?:not|never|no longer|(?:do|does)n['’]t) (?:ever )?(?:off|unplug(?:ged)?|broken|unused|(?:turn(?:ed)?|switch(?:ed)?|go(?:es)?) (?:the )?off|stops?|stopping)|off and on|on and off|(?:when|while|only|sometimes)\\b.*\\boff|off (?:when|while|until|during|only|except|overnight|at night|from \\d))\\b",
-  "paymentDate": "\\b(?:paid|payments?|auto[ -]?pay|received)\\b"
+  "hoursAliases": [
+    ["tv", "telly", "television"],
+    ["ac", "air conditioner", "air conditioning"],
+    ["fridge", "refrigerator"],
+    ["fan", "ventilador"]
+  ],
+  "vaguePeriod": "\\b(?:(?:half|most|part|some|a (?:quarter|third)|(?:one|two|three)[ -](?:quarters?|thirds?)|\\d+\\s*/\\s*\\d+|\\d+\\s*%)\\s+(?:of\\s+)?(?:(?:the|a|each|every)\\s+)?(?:day|night|morning|afternoon|evening|week(?:day|end)?|month|year|time)s?|(?:all|the (?:whole|entire))\\s+(?:morning|afternoon|evening|week(?:end)?|month|year)s?)\\b",
+  "nonPeriodDate": "\\b(?:paid|payments?|auto[ -]?pay|received|(?:statement|issue|billing|bill|invoice|due)\\s+date|date\\s+(?:issued|due|of\\s+(?:issue|statement|billing))|fecha\\s+(?:de\\s+)?(?:emisi[oó]n|facturaci[oó]n|factura|vencimiento|corte\\s+de\\s+factura)|date\\s+(?:d['’][eé]mission|de\\s+facturation|de\\s+(?:la\\s+)?facture|d['’][eé]ch[eé]ance)|data\\s+(?:de\\s+)?(?:emiss[aã]o|faturamento|vencimento))\\b|(?<![\\p{L}\\p{N}])(?:statement(?:\\s+dated)?|issue(?:d(?:\\s+on)?)?|(?:bill|invoice)(?:\\s+dated)?|due(?:\\s+(?:on|by))?|pay\\s+by|factura|emitid[ao](?:\\s+el)?|vence(?:\\s+el)?|vencimiento|facture(?:\\s+du)?|[eé]ch[eé]ance|[eé]mis(?:e)?\\s+le|[àa]\\s+payer\\s+avant\\s+le|fatura|vencimento)\\s*[:.–-]?\\s*(?=\\d{1,4}[./-]\\d|(?:\\d{1,2}\\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+\\d)",
+  "otherService": "(?<![\\p{L}])(?:gas(?:\\s+natural)?|water|sewer(?:age)?|sewage|wastewater|internet|(?:tele)?phone|mobile|broadband|cable(?:\\s+tv)?|agua|alcantarillado|tel[eé]fono|eau|[eé]gouts?|gaz|t[eé]l[eé]phone|[aá]gua|esgoto|telefone|m(?:\\^?3|³))(?![\\p{L}\\p{N}])"
 }
