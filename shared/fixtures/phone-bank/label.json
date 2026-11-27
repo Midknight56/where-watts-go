@@ -572,7 +572,9 @@
       },
       "refused": [],
       "flag": false
-    }
+    },
+    "expect_android": null,
+    "note": "Android refuses this answer and shows its own message: Enter the values from the label."
   },
   {
     "id": "wwg-label-c05",
