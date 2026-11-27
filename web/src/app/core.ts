@@ -34,7 +34,7 @@ export interface AppState {
   online: boolean;
   waiting: number;
   account: 'none' | 'anonymous' | 'google';
-  gate: GateState;
+  gate: GateState | { kind: 'checking' };
   freshFetch: boolean;
   conflicts: Array<{ key: string; change: Change }>;
   jobs: Job[];
@@ -347,9 +347,19 @@ async function cancelUnsent() {
 const emptyState = (fake: boolean): AppState => ({
   ready: false, snap: { workspace: null, jobs: [] },
   prefs: { schema_version: 1, device_id: crypto.randomUUID(), tour_done: false, private_device: 'unknown' },
-  consent: defaultConsent('pending', nowIso()), online: navigator.onLine, offline: { ready: false, noShell: false, updateReady: false }, waiting: 0, account: 'none', gate: { kind: 'no_api' },
+  consent: defaultConsent('pending', nowIso()), online: navigator.onLine, offline: { ready: false, noShell: false, updateReady: false }, waiting: 0, account: 'none', gate: { kind: 'checking' },
   freshFetch: false, conflicts: [], jobs: [], ask: null, toast: null, storageError: false, fake,
 });
+
+export async function refreshModelGate(): Promise<GateState> {
+  set({ gate: { kind: 'checking' } });
+  const gate = await app.hybrid.gate.refresh().catch((): GateState => ({
+    kind: 'error', reason: 'check_failed', message: t('gate.check_failed'),
+  }));
+  // The kit only notifies subscribers when its state changes.
+  if (app.state.gate.kind === 'checking') set({ gate });
+  return gate;
+}
 
 export async function start(): Promise<void> {
   const fake = isFake();
@@ -426,6 +436,7 @@ export async function start(): Promise<void> {
       waitingMessage: () => t('wait.sign_in'),
     }), source, kv: kvOf(app), owner: () => app.store, signal: app.signal, deviceId: app.state.prefs.device_id,
     ask: (d) => askUp(d), isCloudOn: () => !switching && !deleting && cloudOpen() && app.state.online,
+    isModelChecking: () => app.state.gate.kind === 'checking',
     personalValues: () => storedPersonalValues(app.store),
     hasStandingYes: (feature) => canRemember(feature) && app.state.consent.text_features.includes(feature),
     handlers: jobHandlers(), onFinished: mirrorJob, onRecord: logReject,
@@ -433,7 +444,7 @@ export async function start(): Promise<void> {
   });
   await app.hybrid.preview.load();
   app.hybrid.gate.subscribe((g) => set({ gate: g }));
-  set({ gate: await app.hybrid.gate.refresh() });
+  void refreshModelGate();
   app.hybrid.jobs.subscribe(() => { refreshWaiting(); });
 
   const deletion = await app.boot.get('deletion');

@@ -1,4 +1,31 @@
 import { test, expect } from '@playwright/test';
+import { completeSetup } from './app-setup';
+
+test('a model check that never answers does not hold up the first screen', async ({ page }) => {
+  await page.addInitScript(() => {
+    const never = () => new Promise<never>(() => {});
+    Object.defineProperty(globalThis, 'LanguageModel', {
+      value: { availability: never, create: never },
+    });
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.getByRole('heading', { name: 'See where your power goes' })).toBeVisible({ timeout: 1500 });
+
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await completeSetup(page);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'On device model' }).click();
+
+  const checking = page.getByText('Checking the on device model.', { exact: true });
+  const modelActions = page.getByRole('button', { name: /^(Get the model|Try it)$/ });
+  await expect(checking).toBeVisible();
+  await expect(modelActions).toHaveCount(0);
+
+  await expect(page.getByText('Could not check the on device model. Try again.')).toBeVisible({ timeout: 7000 });
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(checking).toBeVisible();
+  await expect(modelActions).toHaveCount(0);
+});
 
 test('the unavailable model shows its reason and status', async ({ page }) => {
   await page.goto('/?fake=1&seed=workspace&device=unavailable#/model');

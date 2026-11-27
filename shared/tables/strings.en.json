@@ -111,6 +111,7 @@
   "conflict.line": "This record changed on another device.",
   "conflict.mine": "Use this version",
   "conflict.theirs": "Use account version",
+  "gate.checking": "Checking the on device model.",
   "gate.no_api": "This browser has no on device model. Use Chrome on a computer.",
   "gate.unavailable": "This computer cannot run the on device model.",
   "gate.downloadable": "The on device model is not here yet.",

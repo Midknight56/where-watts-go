@@ -3,7 +3,7 @@ import {
   createKitConfig, createRouter, createWebGate, createPreview, createLedger, createKvLedgerStore,
   createCloudQueue, createMemoryJobStore, exponentialBackoff, nextHourTop, type AiBackend, type KeyValueStore,
   type PayloadDescription, type PreviewDecision, type RemoteSource, type SignalWatcher, type Job, type JobStore, type JobHandler,
-  type QueuePolicy, type Router, type ModelGate, type Preview, type Ledger, type LedgerRow, type CloudQueue, type KitConfig,
+  type QueuePolicy, type Router, type RunOptions, type ModelGate, type Preview, type Ledger, type LedgerRow, type CloudQueue, type KitConfig,
 } from '@kit';
 import { canRemember } from './consent';
 import { deviceMeter, features, modelTest } from './features';
@@ -114,6 +114,7 @@ export function createHybrid(o: {
   ask: (d: PayloadDescription) => Promise<PreviewDecision>;
   personalValues?: () => readonly string[] | Promise<readonly string[]>;
   isCloudOn: () => boolean;
+  isModelChecking?: () => boolean;
   /** A yes saved for this feature that lets a queued job send with no Send of its own (spec 16.A2). */
   hasStandingYes: (feature: string) => boolean;
   handlers: Record<string, JobHandler>;
@@ -147,8 +148,29 @@ export function createHybrid(o: {
     ...('languageModel' in o ? { languageModel: o.languageModel as never } : {}),
   });
   const backend = o.trace ? o.trace.backend(o.backend) : o.backend;
-  const base = createRouter({ backend, config, gate, features: [...features, deviceMeter, modelTest], guard, preview, ledger, signal: o.signal, now: o.now });
-  router = o.trace ? o.trace.router(base) : base;
+  const routerGate: ModelGate = { ...gate, async check(inputs, signal) {
+    if (!o.isModelChecking?.()) return gate.check(inputs, signal);
+    signal?.throwIfAborted();
+    return { kind: 'unavailable' };
+  } };
+  const base = createRouter({ backend, config, gate: routerGate, features: [...features, deviceMeter, modelTest], guard, preview, ledger, signal: o.signal, now: o.now });
+  function routeOptions(id: string, opts?: RunOptions): RunOptions | undefined {
+    if (!o.isModelChecking?.() || !config.cloudEnabled()) return opts;
+    const feature = base.feature(id);
+    const mode = opts?.mode ?? feature.mode;
+    // Both preferred modes can probe Chrome again in the SDK. Keep the usual cloud consent checks.
+    if (!feature.deviceOnly && (mode === 'PREFER_ON_DEVICE' || mode === 'PREFER_IN_CLOUD')) {
+      return { ...opts, mode: 'ONLY_IN_CLOUD' };
+    }
+    return opts;
+  }
+  const readyRouter: Router = {
+    ...base,
+    run: (id, input, opts) => base.run(id, input, routeOptions(id, opts)),
+    runChecked: (id, input, options) => base.runChecked(id, input, { ...options, opts: routeOptions(id, options?.opts) }),
+    willUseCloud: (id, input, opts) => base.willUseCloud(id, input, routeOptions(id, opts)),
+  };
+  router = o.trace ? o.trace.router(readyRouter) : readyRouter;
   const jobs = createKvJobStore(o.owner);
   const queue = createCloudQueue({
     store: jobs, payloads: o.kv, deviceId: o.deviceId, policy: queuePolicy(Number(config.number('queue_min_gap_ms')) || 4000),

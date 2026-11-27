@@ -1,7 +1,6 @@
 // The "model missing" card (3a) and the waiting card for a used up cloud limit.
 import { t, Button } from './parts';
-import type { GateState } from '@kit';
-import { app, useApp, cloudOpen } from '../app/core';
+import { app, useApp, cloudOpen, type AppState } from '../app/core';
 import { time } from '../app/format';
 
 export function gateReason(kind: string): string {
@@ -12,7 +11,7 @@ export function gateReason(kind: string): string {
   return '';
 }
 
-export function isModelCheckFailed(gate: GateState): boolean {
+export function isModelCheckFailed(gate: AppState['gate']): boolean {
   return gate.kind === 'error' && gate.reason === 'check_failed';
 }
 
@@ -21,11 +20,12 @@ export function ModelMissing({ onType, onCloud }: { onType?: () => void; onCloud
   // Downloading shows the bar under the top bar instead (3a); manual work stays available.
   if (s.gate.kind === 'available' || s.gate.kind === 'downloading') return null;
   const cloud = !!onCloud && s.online && cloudOpen();
+  const checking = s.gate.kind === 'checking';
   const checkFailed = isModelCheckFailed(s.gate);
   return (
     <div class="card" data-state="model-missing">
-      <strong>{t(checkFailed ? 'gate.check_failed' : 'gate.missing')}</strong>
-      {!checkFailed && <span class="small">{gateReason(s.gate.kind)}</span>}
+      <strong>{t(checking ? 'gate.checking' : checkFailed ? 'gate.check_failed' : 'gate.missing')}</strong>
+      {!checking && !checkFailed && <span class="small">{gateReason(s.gate.kind)}</span>}
       {(onType || cloud) && <div class="row-btns">
         {onType && <Button onClick={onType}>{t('gate.type_it')}</Button>}
         {cloud && <Button onClick={onCloud}>{t('gate.use_cloud')}</Button>}
@@ -51,7 +51,7 @@ export function ReadModelMissing({ onType }: { onType: () => void }) {
   }
   return (
     <div class="card" data-state="model-missing">
-      <strong>{t(isModelCheckFailed(gate) ? 'gate.check_failed' : 'gate.not_ready')}</strong>
+      <strong>{t(gate.kind === 'checking' ? 'gate.checking' : isModelCheckFailed(gate) ? 'gate.check_failed' : 'gate.not_ready')}</strong>
       <div class="row-btns">
         <Button onClick={onType}>{t('gate.type_it')}</Button>
         {gate.kind === 'downloadable' && <Button onClick={get}>{t('gate.get')}</Button>}

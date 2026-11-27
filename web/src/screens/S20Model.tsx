@@ -4,12 +4,12 @@ import { useEffect, useState } from 'preact/hooks';
 import { plainAnswer } from '@kit';
 import { t, Button, Sheet, SourceChip, Reading } from '../ui/parts';
 import { ScreenHead } from '../ui/frame';
-import { app, useApp, askUp, cloudOpen, runModelCheck } from '../app/core';
+import { app, useApp, askUp, cloudOpen, refreshModelGate, runModelCheck, type AppState } from '../app/core';
 import { go } from '../app/route';
 import { sourceSide } from '../ai/jobNote';
 import { isModelCheckFailed, ModelMissing } from '../ui/modelCard';
 
-const WORDS: Record<string, string> = { no_api: 'gate.no_api', unavailable: 'gate.unavailable', downloadable: 'gate.downloadable', downloading: 'gate.downloading', available: 'gate.available', error: 'gate.error' };
+const WORDS: Record<AppState['gate']['kind'], string> = { checking: 'gate.checking', no_api: 'gate.no_api', unavailable: 'gate.unavailable', downloadable: 'gate.downloadable', downloading: 'gate.downloading', available: 'gate.available', error: 'gate.error' };
 
 export function ModelScreen() {
   const s = useApp();
@@ -21,12 +21,14 @@ export function ModelScreen() {
   const [stillNone, setStillNone] = useState(false);
   const checkAgain = async () => {
     setStillNone(false);
-    const st = await app.hybrid.gate.refresh();
+    const st = await refreshModelGate();
     setStillNone(st.kind === 'no_api' || st.kind === 'unavailable');
   };
   const statusWord = isModelCheckFailed(g) ? 'gate.check_failed' : WORDS[g.kind];
   const stillMissing = stillNone && (g.kind === 'no_api' || g.kind === 'unavailable');
-  useEffect(() => { app.telemetry.log('model_state', { platform: 'web', state: g.kind }); }, [g.kind]);
+  useEffect(() => {
+    if (g.kind !== 'checking') app.telemetry.log('model_state', { platform: 'web', state: g.kind });
+  }, [g.kind]);
   const pct = g.kind === 'downloading' ? Math.round(g.progress * 100) : 0;
   const get = async () => {
     app.telemetry.log('model_get_start', { platform: 'web' });
