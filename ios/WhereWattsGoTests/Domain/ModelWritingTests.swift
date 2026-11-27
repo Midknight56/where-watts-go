@@ -41,8 +41,23 @@ struct ModelWritingTests {
     app.remoteFresh = true
     app.answerEligibility(adult: true, country: "US")
     app.setCloudHelp(true)
-    app.consent.textFeatures = [WattsFeature.cuts.rawValue, WattsFeature.note.rawValue]
     return app
+  }
+
+  private func withSend<Value: Sendable>(_ app: AppModel, _ read: @escaping @MainActor () async -> Value) async -> Value {
+    let task = Task { await read() }
+    for _ in 0..<100 {
+      if let request = WattsAsk.shared.request {
+        let logged = app.recordSend(request)
+        #expect(logged)
+        WattsAsk.shared.finish(logged)
+        return await task.value
+      }
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+    Issue.record("Expected the Send sheet")
+    WattsAsk.shared.finish(false)
+    return await task.value
   }
 
   private func cutReply(_ name: String, _ line: String) throws -> String {
@@ -60,7 +75,7 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect((try? await app.wordWattsCuts(Self.names).get()) == nil)
+    #expect((try? await withSend(app) { await app.wordWattsCuts(Self.names) }.get()) == nil)
   }
 
   @Test(arguments: ["**Fridge**", "Fan Two", "Desk Fan", "A/C\n", "A B C D E F G H I J"])
@@ -71,7 +86,7 @@ struct ModelWritingTests {
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
     let second = name == "Desk Fan" ? "Fan" : "Light bulb"
-    #expect((try? await app.wordWattsCuts([name, second]).get()) == nil)
+    #expect((try? await withSend(app) { await app.wordWattsCuts([name, second]) }.get()) == nil)
   }
 
   @Test(arguments: [0, 2])
@@ -81,7 +96,7 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect((try? await app.wordWattsCuts(Self.names).get()) == nil)
+    #expect((try? await withSend(app) { await app.wordWattsCuts(Self.names) }.get()) == nil)
   }
 
   @Test(arguments: ["A/C", "Réfrigérateur", "Fan 2", "A B C D E F G H I"])
@@ -90,7 +105,7 @@ struct ModelWritingTests {
     defer { fixture.cleanUp() }
     let raw = try cutReply(name, "Start with the \(name).")
     let app = cloudReply(raw, fixture: fixture)
-    #expect((try? await app.wordWattsCuts([name, "Light bulb"]).get())?.side == .cloud)
+    #expect((try? await withSend(app) { await app.wordWattsCuts([name, "Light bulb"]) }.get())?.side == .cloud)
   }
 
   @Test(arguments: refusedBodies)
@@ -99,7 +114,7 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect(await app.wordWattsNote(.estimated) == nil)
+    #expect(await withSend(app) { await app.wordWattsNote(.estimated) } == nil)
   }
 
   @Test(arguments: ["Refund 123", "Bill check"])
@@ -109,7 +124,7 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    let answer = try #require(await app.wordWattsNote(.readingsDiffer))
+    let answer = try #require(await withSend(app) { await app.wordWattsNote(.readingsDiffer) })
     #expect(answer.side == .cloud)
     let strings = try #require(app.wattsRules.domain?.strings)
     let note = WattsWording.note(answer.value, kind: .readingsDiffer, values: [
@@ -124,7 +139,7 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect(await app.wordWattsNote(.estimated)?.side == .cloud)
+    #expect(await withSend(app) { await app.wordWattsNote(.estimated) }?.side == .cloud)
   }
 
   @Test func writesOnDeviceWhenOffline() async {
@@ -149,7 +164,7 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect((try? await app.wordWattsCuts(["A/C", "Fridge", "Fan", "TV", "Light"]).get()) == nil)
+    #expect((try? await withSend(app) { await app.wordWattsCuts(["A/C", "Fridge", "Fan", "TV", "Light"]) }.get()) == nil)
   }
 
   @Test(arguments: RecordedWritingReplies.notes)
@@ -157,7 +172,7 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect(await app.wordWattsNote(.estimated) == nil)
+    #expect(await withSend(app) { await app.wordWattsNote(.estimated) } == nil)
   }
 
   @Test(arguments: RecordedWritingReplies.readingsDiffer)
@@ -165,6 +180,6 @@ struct ModelWritingTests {
     let fixture = WorkspaceFixture()
     defer { fixture.cleanUp() }
     let app = cloudReply(raw, fixture: fixture)
-    #expect(await app.wordWattsNote(.readingsDiffer) == nil)
+    #expect(await withSend(app) { await app.wordWattsNote(.readingsDiffer) } == nil)
   }
 }

@@ -44,7 +44,7 @@ struct WhereWattsGoApp: App {
         .preferredColorScheme(T.p.hasDark ? nil : .light)
         .tint(T.p.accent)
         .onOpenURL { GoogleSignInReturn.handle($0) }
-        .sheet(item: $ask.request) { request in
+        .sheet(item: Binding(get: { nav.sheet == .ledger ? nil : ask.request }, set: { ask.request = $0 })) { request in
           if ask.queued {
             WattsQueueSheet(request: request, onSend: { ask.finish(true) }, onNotNow: { ask.finish(false) })
           } else {

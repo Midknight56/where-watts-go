@@ -108,7 +108,7 @@ struct PreviewScreen: View {
         CardBox {
           VStack(alignment: .leading, spacing: T.space.tight) {
             HStack {
-              Text(payload.feature).font(T.smallBold)
+              Text(WattsFeature.title(for: payload.feature)).font(T.smallBold)
               Spacer()
               Text(Bytes.text(payload.contentBytes)).font(T.moneyNote)
             }

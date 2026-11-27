@@ -11,6 +11,16 @@ extension AppModel {
 
   var cloudHelpPassesGlobal: Bool { cloudBlock(text: "") == nil }
 
+  var cloudEligibilityPasses: Bool {
+    consent.adult == "yes" && consent.currentCountry.map { cloudCountries.contains($0) } == true
+  }
+
+  var cloudAvailabilityWords: String {
+    let names = cloudCountries.map(Self.countryName)
+    let countries = ListFormatter.localizedString(byJoining: names)
+    return String(format: String(localized: "cloud.available_countries"), countries)
+  }
+
   func cloudBlock(text: String, personalFields: [String] = []) -> String? {
     if !consent.cloudHelpOn { return S.t("err.cloud_help_off") }
     if consent.adult != "yes" { return S.t("more.cloud_reason_age") }

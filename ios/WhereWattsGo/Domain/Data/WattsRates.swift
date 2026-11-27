@@ -47,13 +47,19 @@ extension AppModel {
     return online ? wattsCloudBlock(text) : nil
   }
 
+  func rateSendRequest(_ schedule: WattsRateSchedule, modelIndex: Int = 0) -> SendRequest? {
+    guard let prompt = wattsPrompt(.rates, vars: cloudRateBody(schedule: schedule.text)) else { return nil }
+    let models = config.modelList(ModelLists.heavyKey)
+    let model = models.isEmpty ? "" : models[min(modelIndex, models.count - 1)]
+    return SendRequest(feature: WattsFeature.rates.rawValue, title: WattsFeature.rates.title,
+                       modelName: model, text: prompt)
+  }
+
   /// Queues a schedule read. nil: the person pressed Not now on the send sheet, so nothing was queued.
   func queueRates(_ schedule: WattsRateSchedule) async -> Bool? {
     let kind = WattsFeature.rates.rawValue
     guard wattsMayWrite(), wattsRatesInputBlock(schedule.text) == nil, let payload = WattsJSON.text(schedule),
-          let prompt = wattsPrompt(.rates, vars: cloudRateBody(schedule: schedule.text)) else { return false }
-    let request = SendRequest(feature: kind, title: WattsFeature.rates.title,
-                              modelName: config.modelList(ModelLists.lightKey).first ?? "", text: prompt)
+          let request = rateSendRequest(schedule) else { return false }
     guard await askBeforeQueue(request) else { return nil }
     do {
       await registerWattsRates()

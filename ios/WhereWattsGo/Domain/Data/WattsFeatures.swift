@@ -19,7 +19,11 @@ nonisolated enum WattsFeature: String, CaseIterable, Sendable {
   var prompt: String { self == .labelPhoto ? "f1_label_photo" : rawValue }
   var schema: String { "\(rawValue).schema.json" }
   var deviceSchema: String { self == .meter ? "f5_meter_device.schema.json" : schema }
-  var title: String { S.t("up.feature_\(rawValue)") }
+  var title: String { Self.title(for: rawValue) }
+
+  static func title(for id: String) -> String {
+    S.table.table["up.feature_\(id)"] ?? S.t("up.feature_task")
+  }
   var deviceSalvage: Bool { self == .label || self == .hours || self == .bill }
 
   var mode: InferenceMode {
@@ -231,7 +235,7 @@ extension AppModel {
       // A queued job was asked before it was queued: it only logs the send, once. Not now keeps the work on the phone:
       // no cloud models, so the router uses the device or the caller's fallback.
       let yes = approved ? alreadyLogged(request) || recordSend(request)
-        : await askBeforeCloud(request, hasFiles: !files.isEmpty)
+        : await askBeforeCloud(request)
       // Not now on a photo: the device cannot read pictures, so the screen just leaves the fields to type.
       if !yes && !files.isEmpty { return .failure(HybridError(.forbidden, WattsAsk.notNow)) }
       if !yes { spec.cloudModels = [] }

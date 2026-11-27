@@ -103,6 +103,12 @@ extension AppModel {
   }
 
   func tryNow(_ id: String) async {
+    if let job = jobs.first(where: { $0.id == id }), job.kind == WattsFeature.rates.rawValue {
+      guard let schedule = try? JSONDecoder().decode(WattsRateSchedule.self, from: Data(job.payload.utf8)),
+            wattsRatesInputBlock(schedule.text) == nil,
+            let request = rateSendRequest(schedule, modelIndex: job.modelIndex),
+            await askBeforeQueue(request) else { return }
+    }
     await performQueueAction { [queue] in try await queue.runNow(id: id) }
   }
 

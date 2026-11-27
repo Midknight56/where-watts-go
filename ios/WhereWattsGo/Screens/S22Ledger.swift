@@ -5,11 +5,12 @@ import SwiftUI
 struct LedgerScreen: View {
   @Environment(AppModel.self) private var app
   @Environment(Nav.self) private var nav
+  @State private var ask = WattsAsk.shared
 
   var body: some View {
     ScreenFrame(title: S.t("ledger.title"), close: { nav.close() }, closeLabel: S.t("common.back")) {
       ForEach(Set(app.ledgerCounts.keys).union([AIService.probe]).sorted(), id: \.self) { id in
-        let name = id == AIService.probe ? S.t("ledger.probe") : id
+        let name = id == AIService.probe ? S.t("ledger.probe") : WattsFeature.title(for: id)
         let c = app.ledgerCounts[id] ?? LedgerCounts()
         CardBox {
           VStack(alignment: .leading, spacing: T.space.snug) {
@@ -31,6 +32,9 @@ struct LedgerScreen: View {
       ForEach(app.jobs) { j in job(j) }
     }
     .task { await app.refreshJobs() }
+    .sheet(item: $ask.request) { request in
+      WattsQueueSheet(request: request, onSend: { ask.finish(true) }, onNotNow: { ask.finish(false) })
+    }
   }
 
   private func cell(_ n: Int, _ label: String) -> some View {
@@ -52,13 +56,15 @@ struct LedgerScreen: View {
     CardBox {
       VStack(alignment: .leading, spacing: T.pad) {
         HStack {
-          Text(j.kind).font(T.bodyBold).foregroundStyle(T.p.text)
+          Text(WattsFeature.title(for: j.kind)).font(T.bodyBold).foregroundStyle(T.p.text)
           Spacer()
           Text(Bytes.text(j.bytes)).font(T.moneyNote).foregroundStyle(T.p.secondText)
         }
         Text(app.jobState(j)).font(T.small).foregroundStyle(j.status == .failed || j.status == .blocked ? T.p.error : T.p.text)
         if let note = app.jobNote(j) { Text(note).font(T.small).foregroundStyle(T.p.error).accessibilityIdentifier("job.uncertain.\(j.id)") }
-        if let e = j.lastError { Text(S.t("ledger.last_error", ["error": e.rawValue])).font(T.small).foregroundStyle(T.p.secondText) }
+        if let error = j.lastError {
+          Text(S.t("ledger.last_error", ["error": Self.failureWords(error)])).font(T.small).foregroundStyle(T.p.secondText)
+        }
         if j.deviceId == app.prefs.deviceId {
           if app.canTryNow(j) {
             MainButton(title: S.t("ledger.try_now"), id: "ledger.try_now.\(j.id)", why: tryNowWhy(j)) { Task { await app.tryNow(j.id) } }
@@ -69,6 +75,20 @@ struct LedgerScreen: View {
           }
         }
       }
+    }
+  }
+
+  static func failureWords(_ error: FailureKind) -> String {
+    switch error {
+    case .rateLimited, .serverBusy, .timeout, .deviceBusy, .deviceQuota:
+      String(localized: "ledger.try_again_later")
+    case .offline: S.t("chip.offline")
+    case .unauthenticated: S.t("ledger.blocked")
+    case .cloudOff: S.t("err.cloud_help_off")
+    case .appCheck, .forbidden, .badRequest, .guardrail, .modeForbidden: S.t("err.cloud_refused")
+    case .tooLarge, .contextTooLong: String(localized: "ledger.request_too_large")
+    case .declined: S.t("up.not_now")
+    case .deviceMissing, .deviceCheckFailed, .background, .badOutput, .other: S.t("gate.no_answer")
     }
   }
 }

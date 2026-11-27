@@ -308,7 +308,7 @@ struct WattsRateQueueTests {
     #expect(WattsAsk.shared.request?.text.contains(text) == true)
     WattsAsk.shared.finish(true)
     #expect(await queued.value == true)
-    #expect(offline.consent.textFeatures == ["f6_rates"])
+    #expect(offline.consent.textFeatures.isEmpty)
     #expect(offline.jobs.first?.status == .waiting)
     #expect(offline.wattsCards.isEmpty)
 

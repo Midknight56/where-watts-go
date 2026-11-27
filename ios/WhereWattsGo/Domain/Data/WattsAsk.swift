@@ -1,8 +1,7 @@
 import Foundation
 import Observation
 
-/// The one cloud ask on screen. A text feature's first cloud send waits here until the person presses Send or Not now
-/// on the send sheet; Send keeps the feature's yes, so later sends of that feature go up without the sheet.
+/// The one cloud ask on screen. Each request waits here for Send or Not now.
 @MainActor @Observable
 final class WattsAsk {
   static let shared = WattsAsk()
@@ -28,23 +27,14 @@ final class WattsAsk {
 }
 
 extension AppModel {
-  /// True when this send may go up. A photo shows on the send sheet every time and waits for the image tick. Text asks
-  /// the first time per feature. The sheet's Send logs the payload itself.
-  func askBeforeCloud(_ request: SendRequest, hasFiles: Bool) async -> Bool {
-    if hasFiles { return await WattsAsk.shared.ask(request) }
-    if consent.textFeatures.contains(request.feature) { return recordSend(request) }
-    guard await WattsAsk.shared.ask(request) else { return false }
-    consent.textFeatures.append(request.feature)
-    return saveConsent()
+  /// Send logs this request on the sheet. A photo also waits for the image tick.
+  func askBeforeCloud(_ request: SendRequest) async -> Bool {
+    await WattsAsk.shared.ask(request)
   }
 
-  /// Before a job is queued: the person sees the exact text on the send sheet unless the feature has a saved yes.
-  /// The queued job then runs without a sheet, so it never waits for a person in the background.
+  /// The person sees the exact text before this job is queued, even while offline.
   func askBeforeQueue(_ request: SendRequest) async -> Bool {
-    if consent.textFeatures.contains(request.feature) { return true }
-    guard await WattsAsk.shared.ask(request, queued: true) else { return false }
-    consent.textFeatures.append(request.feature)
-    return saveConsent()
+    await WattsAsk.shared.ask(request, queued: true)
   }
 
   /// The send sheet already logged this exact text for this feature.

@@ -25,10 +25,16 @@ struct WattsCuts: View {
 
   var body: some View {
     WattsPage(title: S.t("cut_list_title"), id: "S09", close: nav.back) {
-      let choices = options
+      let basis = cutBasis
+      let choices = basis.map { options(days: $0.days, rate: $0.rate) } ?? []
+      let filled = app.wattsRules.domain.map { domain in
+        choices.map {
+          WattsWording.cut(thing: $0.thing, saving: $0.saving, currency: app.wattsCurrency, strings: domain.strings)
+        }
+      }
       if choices.isEmpty {
         WattsMessage(key: "cut_empty")
-      } else if let strings = app.wattsRules.domain?.strings {
+      } else if let filled {
         WattsMessage(key: "estimate_notice")
         WattsAction(key: "write", id: "S09.write", held: busy, icon: T.icon.write) {
           Task { await write(choices) }
@@ -40,20 +46,12 @@ struct WattsCuts: View {
           SourceChip(side: model.chip)
         }
         if let source = read?.ruleSource { ChipView(text: source, kind: .plain) }
-        let filled = choices.map {
-          WattsWording.cut(thing: $0.thing, saving: $0.saving, currency: app.wattsCurrency, strings: strings)
-        }
         ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
           cutCard(choice, words: filled[index].text, index: index)
         }
-        DisclosureGroup(S.t("cut_lower_watts"), isExpanded: $swap) {
-          ForEach(app.wattsThings.filter { energyPerDay($0.use).watts != nil }) { thing in
-            Text(thing.name).font(T.bodyBold)
-            WattsField(key: "replacement", id: "S09.swap.\(thing.id)",
-                       text: Binding(get: { replacements[thing.id] ?? "" }, set: { replacements[thing.id] = $0 }),
-                       keyboard: .decimalPad)
-          }
-        }
+      }
+      if basis != nil { replacementInputs }
+      if !choices.isEmpty, let filled {
         if filled.allSatisfy(\.ok) {
           let text = zip(choices, filled).compactMap { choice, result in
             result.text.map { "\(choice.thing.name)\n\($0)" }
@@ -95,12 +93,30 @@ struct WattsCuts: View {
     }
   }
 
-  private var options: [Option] {
+  @ViewBuilder private var replacementInputs: some View {
+    let things = app.wattsThings.filter { energyPerDay($0.use).watts != nil }
+    if !things.isEmpty {
+      DisclosureGroup(S.t("cut_lower_watts"), isExpanded: $swap) {
+        ForEach(things) { thing in
+          Text(thing.name).font(T.bodyBold)
+          WattsField(key: "replacement", id: "S09.swap.\(thing.id)",
+                     text: Binding(get: { replacements[thing.id] ?? "" }, set: { replacements[thing.id] = $0 }),
+                     keyboard: .decimalPad)
+        }
+      }
+    }
+  }
+
+  private var cutBasis: (days: Int, rate: AllInRate)? {
     guard let bill = app.wattsBills.first?.bill.use, let rate = allInRate(bill),
-          let days = periodDays(bill.periodStart, bill.periodEnd) else { return [] }
+          let days = periodDays(bill.periodStart, bill.periodEnd) else { return nil }
+    return (days, rate)
+  }
+
+  private func options(days: Int, rate: AllInRate) -> [Option] {
     var result: [Option] = []
     for thing in app.wattsThings {
-      if let saved = savings(thing.use, change: .oneHourLess, days: Double(days), rate: rate), saved.kwh > 0 {
+      if let saved = Self.hourCut(for: thing, days: Double(days), rate: rate) {
         result.append(Option(id: "\(thing.id)-hour", thing: thing, key: "cut_one_hour", saving: saved))
       }
       if let value = replacements[thing.id].flatMap(WattsFormat.parse),
@@ -111,6 +127,14 @@ struct WattsCuts: View {
     return Array(result.sorted { a, b in
       a.saving.kwh == b.saving.kwh ? a.id < b.id : a.saving.kwh > b.saving.kwh
     }.prefix(5))
+  }
+
+  static func hourCut(for thing: WattsThing, days: Double, rate: AllInRate) -> Savings? {
+    // A thing in use all day may need to stay on even when it cycles, like a fridge.
+    guard thing.hoursPerDay < 24,
+          let saved = savings(thing.use, change: .oneHourLess, days: days, rate: rate),
+          saved.kwh > 0 else { return nil }
+    return saved
   }
 
   private func write(_ choices: [Option]) async {
