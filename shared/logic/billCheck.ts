@@ -22,7 +22,8 @@ interface BillFields extends BillUse {
 }
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const paymentDate = new RegExp(deviceReads.paymentDate, 'iu');
+const nonPeriodDate = new RegExp(deviceReads.nonPeriodDate, 'iu');
+const otherService = new RegExp(deviceReads.otherService, 'iu');
 
 function quotedDate(text: string, fact: Quoted<string>): boolean {
   if (!isCalendarDate(fact.value) || !exactQuote(text, fact.quote)) return false;
@@ -120,12 +121,14 @@ export function checkBill(text: string, answer: BillAnswer, onDevice = false) {
   const keep = <T>(value: T) => value;
   const nonnegative = (value: number) => value >= 0 ? value : null;
   const periodDate = (source: string, fact: Quoted<string>) =>
-    !(onDevice && paymentDate.test(fact.quote)) && quotedDate(source, fact);
+    !(onDevice && nonPeriodDate.test(fact.quote)) && quotedDate(source, fact);
+  const fixedCharge = (source: string, fact: Quoted<number>) =>
+    !(onDevice && otherService.test(fact.quote)) && quotesNumber(source, fact);
   const period_start = read('period_start', answer.period_start, periodDate, keep);
   const period_end = read('period_end', answer.period_end, periodDate, keep);
   const kwh_billed = read('kwh_billed', answer.kwh_billed, quotesNumber, nonnegative);
   const total_amount = read('total_amount', answer.total_amount, quotesNumber, toCents);
-  const fixed_charges = read('fixed_charges', answer.fixed_charges, quotesNumber, toCents);
+  const fixed_charges = read('fixed_charges', answer.fixed_charges, fixedCharge, toCents);
   const reading_kind = read('reading_kind', answer.reading_kind,
     (source, fact) => exactQuote(source, fact.quote), keep) ?? 'unknown';
   const prev_reading = read('prev_reading', answer.prev_reading, quotesNumber, nonnegative);

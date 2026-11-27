@@ -4,5 +4,8 @@ public struct DeviceReadRules: Decodable, Sendable {
     let duration: String
     let unused: String
     let notUnused: String
-    let paymentDate: String
+    let hoursAliases: [[String]]
+    let vaguePeriod: String
+    let nonPeriodDate: String
+    let otherService: String
 }

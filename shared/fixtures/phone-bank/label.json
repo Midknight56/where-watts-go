@@ -476,5 +476,253 @@
       "refused": [],
       "flag": false
     }
+  },
+  {
+    "id": "wwg-label-c01",
+    "input": {
+      "text": "so I bought this heater at a yard sale last spring and the little sticker underneath, kind of scratched, says it takes fifteen hundred watts on 120 volts I think"
+    },
+    "raw": [
+      "```json\n{\n  \"watts\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"volts\": {\n    \"value\": 120,\n    \"quote\": \"120 volts\"\n  },\n  \"amps\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"kwh_per_year\": {\n    \"value\": null,\n    \"quote\": null\n  }\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": {
+          "value": 120,
+          "quote": "120 volts"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "watts",
+        "amps",
+        "kwh_per_year"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c02",
+    "input": {
+      "text": "Fan 45 W. Lamp 9 W."
+    },
+    "raw": [
+      "```json\n{\n  \"watts\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"volts\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"amps\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"kwh_per_year\": {\n    \"value\": null,\n    \"quote\": null\n  }\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "watts",
+        "volts",
+        "amps",
+        "kwh_per_year"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c03",
+    "input": {
+      "text": "one thousand two hundred watts, one hundred twenty volts"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": null,\n\"quote\": null\n},\n\"volts\": {\n\"value\": null,\n\"quote\": null\n},\n\"amps\": {\n\"value\": null,\n\"quote\": null\n},\n\"kwh_per_year\": {\n\"value\": null,\n\"quote\": null\n}\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "watts",
+        "volts",
+        "amps",
+        "kwh_per_year"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c04",
+    "input": {
+      "text": "RATED 800 WATTS 230 VOLTS 3.5 AMPS"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": 800,\n\"quote\": \"800 WATTS\"\n},\n\"volts\": {\n\"value\": 230,\n\"quote\": \"230 VOLTS\"\n},\n\"amps\": {\n\"value\": 3.5,\n\"quote\": \"3.5 AMPS\"\n},\n\"kwh_per_year\": null\n}\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c05",
+    "input": {
+      "text": "🔌 60W ⚡ 120V"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": 60,\n\"quote\": \"60W\"\n},\n\"volts\": {\n\"value\": 120,\n\"quote\": \"120V\"\n},\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": {
+          "value": 60,
+          "quote": "60W"
+        },
+        "volts": {
+          "value": 120,
+          "quote": "120V"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c06",
+    "input": {
+      "text": "Potencia 900 W, voltage 127 V"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": 900,\n\"quote\": \"900 W\"\n},\n\"volts\": {\n\"value\": 127,\n\"quote\": \"127 V\"\n},\n\"amps\": null,\n\"kwh_per_year\": null\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": {
+          "value": 900,
+          "quote": "900 W"
+        },
+        "volts": {
+          "value": 127,
+          "quote": "127 V"
+        },
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c07",
+    "input": {
+      "text": "wattage: fiften hundred"
+    },
+    "raw": [
+      "```json\n{\n  \"watts\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"volts\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"amps\": {\n    \"value\": null,\n    \"quote\": null\n  },\n  \"kwh_per_year\": {\n    \"value\": null,\n    \"quote\": null\n  }\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "watts",
+        "volts",
+        "amps",
+        "kwh_per_year"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c08",
+    "input": {
+      "text": "Power 700 W ... Power 900 W"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": {\n\"value\": null,\n\"quote\": null\n},\n\"volts\": {\n\"value\": null,\n\"quote\": null\n},\n\"amps\": {\n\"value\": null,\n\"quote\": null\n},\n\"kwh_per_year\": {\n\"value\": null,\n\"quote\": null\n}\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "watts",
+        "volts",
+        "amps",
+        "kwh_per_year"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c09",
+    "input": {
+      "text": "toaster"
+    },
+    "raw": [
+      "{\"watts\":{\"value\":null,\"quote\":\"null\"},\"volts\":{\"value\":null,\"quote\":\"null\"},\"amps\":{\"value\":null,\"quote\":\"null\"},\"kwh_per_year\":{\"value\":null,\"quote\":\"null\"}}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "watts",
+        "volts",
+        "amps",
+        "kwh_per_year"
+      ],
+      "flag": false
+    }
+  },
+  {
+    "id": "wwg-label-c10",
+    "input": {
+      "text": "12 amperes / 1.44 kilowatts / 120 volts"
+    },
+    "raw": [
+      "```json\n{\n\"watts\": null,\n\"volts\": \"120 volts\",\n\"amps\": \"12 amperes\",\n\"kwh_per_year\": \"1.44 kilowatts\"\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "facts": {
+        "watts": null,
+        "volts": null,
+        "amps": null,
+        "kwh_per_year": null
+      },
+      "refused": [
+        "volts",
+        "amps",
+        "kwh_per_year"
+      ],
+      "flag": false
+    }
   }
 ]

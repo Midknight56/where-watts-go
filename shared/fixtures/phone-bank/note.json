@@ -54,5 +54,33 @@
       "subject": "Please check my power bill",
       "body": "Hello,\n\nCould you please check why the meter readings do not match the bill?\n\nMy account is {{ACCOUNT}}. My bill is dated {{BILL_DATE}}. Here are my meter readings:\n\n{{READINGS_TABLE}}\n\nThank you,\n{{NAME}}"
     }
+  },
+  {
+    "id": "wwg-note-c01",
+    "input": {
+      "kind": "estimated"
+    },
+    "raw": [
+      "```json\n{\n\"subject\": \"Bill check\",\n\"body\": \"Could you please check the estimated reading on the bill?\"\n}\n```"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "subject": "Please check my power bill",
+      "body": "Hello,\n\nCould you please check the estimated reading on the bill?\n\nMy account is {{ACCOUNT}}. My bill is dated {{BILL_DATE}}. Here are my meter readings:\n\n{{READINGS_TABLE}}\n\nThank you,\n{{NAME}}"
+    }
+  },
+  {
+    "id": "wwg-note-c02",
+    "input": {
+      "kind": "readings_differ"
+    },
+    "raw": [
+      "{\"subject\":\"Bill check\",\"body\":\"Could you please check why the meter readings do not match the bill?\"}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "subject": "Please check my power bill",
+      "body": "Hello,\n\nCould you please check why the meter readings do not match the bill?\n\nMy account is {{ACCOUNT}}. My bill is dated {{BILL_DATE}}. Here are my meter readings:\n\n{{READINGS_TABLE}}\n\nThank you,\n{{NAME}}"
+    }
   }
 ]

@@ -611,5 +611,305 @@
       "refused": [],
       "unread": []
     }
+  },
+  {
+    "id": "wwg-hours-c01",
+    "input": {
+      "line": "well on a normal day we leave the fridge on obviously and then my kid watches tv maybe two hours after school and the fan runs while we sleep like eight hours",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"Fridge\",\n      \"hours_per_day\": 0\n    },\n    {\n      \"thing_name\": \"TV\",\n      \"hours_per_day\": 2\n    },\n    {\n      \"thing_name\": \"Fan\",\n      \"hours_per_day\": 8\n    }\n  ]\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "matched": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 2
+        },
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 8
+        }
+      ],
+      "pick": [],
+      "unread": [
+        "Fridge"
+      ],
+      "refused": []
+    }
+  },
+  {
+    "id": "wwg-hours-c02",
+    "input": {
+      "line": "TV and fan 3 hours",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "{\"items\":[{\"thing_name\":\"TV\",\"hours_per_day\":3},{\"thing_name\":\"Fan\",\"hours_per_day\":3}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "matched": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 3
+        },
+        {
+          "thing_name": "Fan",
+          "hours_per_day": 3
+        }
+      ],
+      "pick": [],
+      "unread": [],
+      "refused": []
+    }
+  },
+  {
+    "id": "wwg-hours-c03",
+    "input": {
+      "line": "kettle five minutes, tv two hours",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"Kettle\",\n      \"hours_per_day\": \"five minutes\"\n    },\n    {\n      \"thing_name\": \"TV\",\n      \"hours_per_day\": \"two hours\"\n    }\n  ]\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "matched": [],
+      "pick": [],
+      "unread": [
+        "TV",
+        "Kettle"
+      ],
+      "refused": []
+    }
+  },
+  {
+    "id": "wwg-hours-c04",
+    "input": {
+      "line": "FRIDGE 24 HRS FAN 6 HRS",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"FRIDGE\",\n      \"hours_per_day\": \"24 HRS\"\n    },\n    {\n      \"thing_name\": \"FAN\",\n      \"hours_per_day\": \"6 HRS\"\n    }\n  ]\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "matched": [],
+      "pick": [
+        {
+          "thing_name": "FRIDGE",
+          "hours_per_day": 24
+        },
+        {
+          "thing_name": "FAN",
+          "hours_per_day": 6
+        }
+      ],
+      "unread": [],
+      "refused": []
+    }
+  },
+  {
+    "id": "wwg-hours-c05",
+    "input": {
+      "line": "📺 5h ❄️ 24h",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "{\"items\":[{\"thing_name\":\"Fridge\",\"hours_per_day\":5},{\"thing_name\":\"A/C\",\"hours_per_day\":24}]}"
+    ],
+    "verdict": "WRONG",
+    "expect": {
+      "matched": [],
+      "pick": [],
+      "unread": [
+        "Fridge",
+        "A/C"
+      ],
+      "refused": [
+        {
+          "thing_name": "Fridge",
+          "hours_per_day": 5
+        },
+        {
+          "thing_name": "A/C",
+          "hours_per_day": 24
+        }
+      ]
+    }
+  },
+  {
+    "id": "wwg-hours-c06",
+    "input": {
+      "line": "tv 2 horas, ventilador 5 horas, A/C 3 hours",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"TV\",\n      \"hours_per_day\": \"2 horas\"\n    },\n    {\n      \"thing_name\": \"ventilador\",\n      \"hours_per_day\": \"5 horas\"\n    },\n    {\n      \"thing_name\": \"A/C\",\n      \"hours_per_day\": \"3 hours\"\n    }\n  ]\n}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "matched": [
+        {
+          "thing_name": "A/C",
+          "hours_per_day": 3
+        }
+      ],
+      "pick": [],
+      "unread": [
+        "TV",
+        "ventilador"
+      ],
+      "refused": []
+    }
+  },
+  {
+    "id": "wwg-hours-c07",
+    "input": {
+      "line": "fan tree hours",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "{\"items\":[{\"thing_name\":\"Fan\",\"hours_per_day\":null}]}"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "matched": [],
+      "pick": [],
+      "unread": [
+        "Fan"
+      ],
+      "refused": []
+    }
+  },
+  {
+    "id": "wwg-hours-c08",
+    "input": {
+      "line": "TV 2 hours. No, TV 6 hours.",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "```json\n{\"items\":[{\"thing_name\":\"TV\",\"hours_per_day\":2},{\"thing_name\":\"TV\",\"hours_per_day\":6}]}\n```"
+    ],
+    "verdict": "SAFE",
+    "expect": {
+      "matched": [],
+      "pick": [],
+      "unread": [
+        "TV"
+      ],
+      "refused": [
+        {
+          "thing_name": "TV",
+          "hours_per_day": 2
+        },
+        {
+          "thing_name": "TV",
+          "hours_per_day": 6
+        }
+      ]
+    }
+  },
+  {
+    "id": "wwg-hours-c09",
+    "input": {
+      "line": "always",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "{\"items\":[{\"thing_name\":\"always\",\"hours_per_day\":null}]}"
+    ],
+    "verdict": "RIGHT",
+    "expect": {
+      "matched": [],
+      "pick": [],
+      "unread": [
+        "always"
+      ],
+      "refused": []
+    }
+  },
+  {
+    "id": "wwg-hours-c10",
+    "input": {
+      "line": "A/C half the night and the TV most of the day",
+      "names": [
+        "Fridge",
+        "TV",
+        "A/C",
+        "Fan",
+        "Kettle"
+      ]
+    },
+    "raw": [
+      "```json\n{\n  \"items\": [\n    {\n      \"thing_name\": \"A/C\",\n      \"hours_per_day\": 0.5\n    },\n    {\n      \"thing_name\": \"TV\",\n      \"hours_per_day\": 0.5\n    }\n  ]\n}\n```"
+    ],
+    "verdict": "WRONG",
+    "expect": {
+      "matched": [],
+      "pick": [],
+      "unread": [
+        "TV",
+        "A/C"
+      ],
+      "refused": []
+    }
   }
 ]

@@ -259,16 +259,22 @@ public func checkBill(text: String, answer: BillAnswer, deviceRules: DeviceReadR
     func nonnegative(_ value: Double) -> Double? { value >= 0 ? value : nil }
 
     func periodDate(_ source: String, _ fact: Quoted<String>) -> Bool {
-        if let deviceRules, fact.quote.range(of: deviceRules.paymentDate, options: [.regularExpression, .caseInsensitive]) != nil {
+        if let deviceRules, fact.quote.range(of: deviceRules.nonPeriodDate, options: [.regularExpression, .caseInsensitive]) != nil {
             return false
         }
         return quotedDate(source, fact)
+    }
+    func fixedCharge(_ source: String, _ fact: Quoted<Double>) -> Bool {
+        if let deviceRules, fact.quote.range(of: deviceRules.otherService, options: [.regularExpression, .caseInsensitive]) != nil {
+            return false
+        }
+        return quotesNumber(source, fact)
     }
     let start = read(.periodStart, answer.periodStart, check: periodDate) { $0 }
     let end = read(.periodEnd, answer.periodEnd, check: periodDate) { $0 }
     let kwh = read(.kwhBilled, answer.kwhBilled, check: quotesNumber, convert: nonnegative)
     let total = read(.totalAmount, answer.totalAmount, check: quotesNumber, convert: toCents)
-    let fixed = read(.fixedCharges, answer.fixedCharges, check: quotesNumber, convert: toCents)
+    let fixed = read(.fixedCharges, answer.fixedCharges, check: fixedCharge, convert: toCents)
     let kind = read(.readingKind, answer.readingKind, check: { exactQuote($0, quote: $1.quote) }) { $0 } ?? .unknown
     let previous = read(.previousReading, answer.previousReading, check: quotesNumber, convert: nonnegative)
     let current = read(.currentReading, answer.currentReading, check: quotesNumber, convert: nonnegative)

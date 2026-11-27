@@ -113,19 +113,42 @@ private val frequency by lazy { deviceReadPattern("frequency") }
 private val duration by lazy { deviceReadPattern("duration") }
 private val unused by lazy { deviceReadPattern("unused") }
 private val notUnused by lazy { deviceReadPattern("notUnused") }
+private val vaguePeriod by lazy { deviceReadPattern("vaguePeriod") }
+private val hoursAliases by lazy {
+    Shared.json("rules/device-reads.json").getValue("hoursAliases").jsonArray.map { group ->
+        group.jsonArray.map { it.jsonPrimitive.content }
+    }
+}
 private val hoursClause = Regex("""(?<!\d),|,(?!\d)|[;\n!?]|[.](?!\d)|\bbut\b""")
 private val joinedNames = Regex("""\s*and\s+(?:(?:the|my|our)\s+)?""")
 private val conjunction = Regex("""\band\b""")
 private val hoursSpace = Regex("""\s+""")
 private val acName = Regex("""\ba/c\b""")
+private val nameWord = Regex("""[\p{L}\p{N}]+""")
+private val nameLetter = Regex("""\p{L}""")
+private val connectingWords = setOf("a", "an", "and", "of", "or", "the")
 private fun hoursName(name: String) = acName.replace(name.lowercase(), "ac")
+
+private fun hoursForms(names: List<String>): Map<String, String?> {
+    val candidates = names.map(::hoursName).distinct().filter { it.isNotBlank() }
+    val forms = mutableMapOf<String, String?>()
+    for (name in candidates) {
+        val words = nameWord.findAll(name).map { it.value }.filter { nameLetter.containsMatchIn(it) }.toList()
+        val aliases = hoursAliases.filter { group -> group.any { it == name || it in words } }.flatten()
+        for (form in words.filterNot { it in connectingWords } + aliases) {
+            forms[form] = if (form in forms && forms[form] != name) null else name
+        }
+    }
+    for (name in candidates) forms[name] = name
+    return forms
+}
 
 /** Separate each thing's words so one appliance cannot supply evidence for another. */
 private fun hoursPhrases(line: String, names: List<String>): Map<String, List<String>> {
     val phrases = mutableMapOf<String, MutableList<String>>()
-    val candidates = names.map(::hoursName).distinct().filter { it.isNotBlank() }.sortedByDescending { it.length }
+    val forms = hoursForms(names)
+    val candidates = forms.keys.sortedByDescending { it.length }
     if (candidates.isEmpty()) return phrases
-    val keys = candidates.toSet()
     val mentions = Regex(candidates.joinToString("|") { called(it).pattern })
     for (clause in hoursName(line).split(hoursClause)) {
         val found = mentions.findAll(clause).toList()
@@ -146,14 +169,15 @@ private fun hoursPhrases(line: String, names: List<String>): Map<String, List<St
                     start = if (and == null) mention.range.first else gapStart + and.range.last + 1
                 }
             }
-            group += if (mention.value in keys) mention.value else mention.value.dropLast(1)
+            val form = if (mention.value in forms) mention.value else mention.value.dropLast(1)
+            forms[form]?.let { group += it }
         }
         add(clause.length)
     }
     return phrases
 }
 
-/** Refuse unsupported zeroes and readings that took a count of uses for a duration. */
+/** Ask when the person's words do not support the device's reading. */
 fun deviceHoursGuesses(line: String, names: List<String>, items: JsonArray): List<JsonObject> {
     val rows = items.filterIsInstance<JsonObject>()
     val phrases = hoursPhrases(line, names + rows.mapNotNull { it.word("thing_name") })
@@ -161,10 +185,11 @@ fun deviceHoursGuesses(line: String, names: List<String>, items: JsonArray): Lis
         val name = item.word("thing_name") ?: return@filter false
         val hours = item.number("hours_per_day") ?: return@filter false
         val parts = phrases[hoursName(name)].orEmpty()
-        if (hours == 0.0) return@filter parts.none { unused.containsMatchIn(it) && !notUnused.containsMatchIn(it) }
-        if (parts.isEmpty()) return@filter frequency.containsMatchIn(line)
-        if (parts.none { frequency.containsMatchIn(it) }) return@filter false
-        parts.none { part ->
+        val precise = parts.filterNot { vaguePeriod.containsMatchIn(it) }
+        if (precise.isEmpty()) return@filter true
+        if (hours == 0.0) return@filter precise.none { unused.containsMatchIn(it) && !notUnused.containsMatchIn(it) }
+        if (precise.size == parts.size && precise.none { frequency.containsMatchIn(it) }) return@filter false
+        precise.none { part ->
             duration.findAll(part).any { match ->
                 val (amount, unit, daily) = match.destructured
                 val statedHours = amount.replace(',', '.').toDouble() / (if (unit.startsWith("m")) 60 else 1)

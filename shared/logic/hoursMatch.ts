@@ -110,14 +110,30 @@ const frequency = deviceRule(deviceReads.frequency);
 const duration = new RegExp(deviceReads.duration, 'giu');
 const unused = deviceRule(deviceReads.unused);
 const notUnused = deviceRule(deviceReads.notUnused);
+const vaguePeriod = deviceRule(deviceReads.vaguePeriod);
 const hoursName = (name: string) => name.toLowerCase().replace(/\ba\/c\b/gu, 'ac');
+
+function hoursForms(names: readonly string[]) {
+  const candidates = [...new Set(names.map(hoursName))].filter(name => name.trim());
+  const forms = new Map<string, string | null>();
+  for (const name of candidates) {
+    const words = [...(name.match(/[\p{L}\p{N}]+/gu) ?? [])].filter(word => /\p{L}/u.test(word));
+    const aliases = deviceReads.hoursAliases.filter(group => group.some(form => form === name || words.includes(form)));
+    for (const form of [...words.filter(word => !/^(?:a|an|and|of|or|the)$/u.test(word)), ...aliases.flat()]) {
+      // A word shared by several things cannot identify one of them by itself.
+      forms.set(form, forms.has(form) && forms.get(form) !== name ? null : name);
+    }
+  }
+  for (const name of candidates) forms.set(name, name);
+  return forms;
+}
 
 /** Separate each thing's words so one appliance cannot supply evidence for another. */
 function hoursPhrases(line: string, names: readonly string[]) {
   const phrases = new Map<string, string[]>();
-  const candidates = [...new Set(names.map(hoursName))].filter(name => name.trim()).sort((a, b) => b.length - a.length);
+  const forms = hoursForms(names);
+  const candidates = [...forms.keys()].sort((a, b) => b.length - a.length);
   if (!candidates.length) return phrases;
-  const keys = new Set(candidates);
   const mentions = new RegExp(candidates.map(name => called(name).source).join('|'), 'giu');
   for (const clause of hoursName(line).split(/(?<!\d),|,(?!\d)|[;\n!?]|[.](?!\d)|\bbut\b/gu)) {
     const found = [...clause.matchAll(mentions)];
@@ -143,22 +159,24 @@ function hoursPhrases(line: string, names: readonly string[]) {
           start = end + (conjunction?.[0].length ?? 0);
         }
       }
-      group.push(keys.has(mention[0]) ? mention[0] : mention[0].slice(0, -1));
+      const name = forms.get(forms.has(mention[0]) ? mention[0] : mention[0].slice(0, -1));
+      if (name) group.push(name);
     }
     add(clause.length);
   }
   return phrases;
 }
 
-/** Refuse unsupported zeroes and readings that took a count of uses for a duration. */
+/** Ask when the person's words do not support the device's reading. */
 export function deviceHoursGuesses(line: string, names: readonly string[], items: readonly HoursItem[]): HoursItem[] {
   const phrases = hoursPhrases(line, [...names, ...items.map(item => item.thing_name)]);
   return items.filter(item => {
     const parts = phrases.get(hoursName(item.thing_name)) ?? [];
-    if (item.hours_per_day === 0) return !parts.some(part => unused.test(part) && !notUnused.test(part));
-    if (!parts.length) return frequency.test(line);
-    if (!parts.some(part => frequency.test(part))) return false;
-    return !parts.some(part => [...part.matchAll(duration)].some(([, amount, unit, daily]) =>
+    const precise = parts.filter(part => !vaguePeriod.test(part));
+    if (!precise.length) return true;
+    if (item.hours_per_day === 0) return !precise.some(part => unused.test(part) && !notUnused.test(part));
+    if (precise.length === parts.length && !precise.some(part => frequency.test(part))) return false;
+    return !precise.some(part => [...part.matchAll(duration)].some(([, amount, unit, daily]) =>
       (daily || !frequency.test(part)) &&
       Number(amount!.replace(',', '.')) / (unit!.startsWith('m') ? 60 : 1) === item.hours_per_day));
   });
