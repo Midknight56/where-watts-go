@@ -12,7 +12,7 @@ import { CLOSED_WORDS, REGION_CODES } from '../ai/consent';
 import { AdaptiveTable } from '../ui/AdaptiveTable';
 
 // Country names come from strings.en.json (country.XX). The open list is cloud-regions.json; the rest close the cloud.
-const OTHER = ['GB', 'IE', 'FR', 'DE', 'MX', 'BS', 'BB', 'TT', 'ZZ'] as const;
+const OTHER = ['GB', 'IE', 'FR', 'DE', 'ZZ'] as const;
 const countryName = (c: string) => t(`country.${c}`);
 
 function Questions({ onDone }: { onDone: () => void }) {

@@ -13,7 +13,7 @@ import { features } from '../ai/features';
 import { traceBackend, traceRouter } from '../ai/trace';
 // Types only: the demo model loads through a dynamic import in start(), so a production build leaves it out.
 import type { DemoBackend, DeviceState } from '../ai/demoBackend';
-import { canRemember, defaultConsent, cloudClosed, type Consent, type Closed } from '../ai/consent';
+import { canRemember, defaultConsent, cloudClosed, type Consent, type Closed, REGION_CODES } from '../ai/consent';
 import { jobHandlers, mirrorJob } from '../ai/jobs';
 import { t } from './copy';
 import { logJobChanges, logReject } from './events';
@@ -398,7 +398,7 @@ export async function start(): Promise<void> {
     let fetched = false;
     source = {
       async fetchAndActivate() { if (!app.signal.online()) throw new Error('offline'); fetched = true; return true; },
-      getString: (k) => (!fetched ? undefined : k === 'cloud_enabled' ? String(cloud) : k === 'cloud_allowed_countries' ? '["US","CA","AU","NZ","JM"]' : undefined),
+      getString: (k) => (!fetched ? undefined : k === 'cloud_enabled' ? String(cloud) : k === 'cloud_allowed_countries' ? JSON.stringify(REGION_CODES) : undefined),
       hasFetched: () => fetched,
     };
     const memory = createMemoryRemote(import.meta.env.MODE === 'e2e' ? window.sessionStorage : undefined);
