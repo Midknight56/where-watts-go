@@ -222,6 +222,11 @@ struct WattsAddThing: View {
     }
   }
 
+  /// The refused fields the screen marks in red.
+  static func shownRefusals(_ answer: WattsModelAnswer<LabelCheck>) -> [String] {
+    answer.value.refused.filter { !answer.madeUp.contains($0) }
+  }
+
   private func readLabel() async {
     busy = true
     side = nil
@@ -232,11 +237,11 @@ struct WattsAddThing: View {
       return
     }
     let facts = answer.value.facts
-    refusedLabelFields = answer.value.refused
+    refusedLabelFields = Self.shownRefusals(answer)
     if facts.watts == nil && facts.kwhPerYear == nil && (facts.volts == nil || facts.amps == nil) {
-      warning = answer.value.refused.isEmpty ? "no_model_label" : "label_value_refused"
+      warning = refusedLabelFields.isEmpty ? "no_model_label" : "label_value_refused"
     } else {
-      warning = answer.value.refused.isEmpty ? nil : "label_value_refused"
+      warning = refusedLabelFields.isEmpty ? nil : "label_value_refused"
     }
     flag = answer.value.flag != nil
     form.use(facts, side: answer.side)

@@ -56,6 +56,8 @@ nonisolated struct WattsModelAnswer<Value: Sendable>: Sendable {
   let side: WattsThing.Side
   var onDevice = false
   var leftOut: [LeftOut]? = nil
+  /// Refused label fields whose number is nowhere in the label: the model made them up, so they stay blank quietly.
+  var madeUp: [String] = []
 
   @MainActor var chip: SourceChip.Side { SourceChip.Side(side) }
 }
@@ -95,7 +97,13 @@ extension AppModel {
     let checked = checkLabel(text: text, answer: answer.value, limits: domain.wattLimits,
                              omittedFields: WattsDeviceAnswer.omittedFields(omissions),
                              nullValueQuotes: WattsDeviceAnswer.omittedLabelQuotes(omissions))
-    return WattsModelAnswer(value: checked, side: answer.side)
+    let read: [String: Double] = ["watts": answer.value.watts?.value, "volts": answer.value.volts?.value,
+                                  "amps": answer.value.amps?.value, "kwh_per_year": answer.value.kwhPerYear?.value]
+      .compactMapValues { $0 }
+    let madeUp = checked.refused.filter { key in
+      read[key].map { !WattsDeviceAnswer.labelShowsNumber(text, $0, watts: key == "watts") } ?? false
+    }
+    return WattsModelAnswer(value: checked, side: answer.side, madeUp: madeUp)
   }
 
   func readWattsHours(_ line: String, things: [WattsThing]) async -> WattsModelAnswer<WattsHoursRead>? {

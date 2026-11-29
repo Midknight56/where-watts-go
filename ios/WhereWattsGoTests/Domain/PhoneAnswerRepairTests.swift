@@ -71,6 +71,24 @@ struct PhoneAnswerRepairTests {
     #expect(Set(read.value.refused) == ["watts", "amps", "kwh_per_year"])
   }
 
+  // iPad, 29 Nov: Apple's model added volts, amps and a yearly figure to "Lamp rated 7.5 W" on every read.
+  @Test func madeUpLabelValuesStayBlankWithoutTheRedLine() async throws {
+    let raw = #"{"watts":{"value":7.5,"quote":"7.5 W"},"volts":{"value":119,"quote":"119 V"},"amps":{"value":1.15,"quote":"1.15 A"},"kwh_per_year":{"value":263,"quote":"263 kWh per year"}}"#
+    let read = try #require(await replay(raw) { await $0.readWattsLabel("Lamp rated 7.5 W") })
+    #expect(read.value.facts.watts?.value == 7.5)
+    #expect(Set(read.value.refused) == ["volts", "amps", "kwh_per_year"])
+    #expect(Set(read.madeUp) == ["volts", "amps", "kwh_per_year"])
+    #expect(WattsAddThing.shownRefusals(read).isEmpty)
+  }
+
+  @Test func aMisreadNumberOnTheLabelStillShowsTheRedLine() async throws {
+    let raw = #"{"watts":{"value":2200,"quote":"2200W"},"volts":{"value":220,"quote":"2200W"},"amps":null,"kwh_per_year":null}"#
+    let read = try #require(await replay(raw) { await $0.readWattsLabel("Model 2200W 220-240V") })
+    #expect(read.value.refused == ["volts"])
+    #expect(read.madeUp.isEmpty)
+    #expect(WattsAddThing.shownRefusals(read) == ["volts"])
+  }
+
   @Test func deviceLabelKeepsExactlyQuotedKilowattsAndVolts() async throws {
     let raw = #"{"amps":{"quote":"","value":null},"kwh_per_year":{"quote":"","value":null},"volts":{"quote":"230V","value":230},"watts":{"quote":"1,2 kW","value":1200}}"#
     try await checkLabelRead(raw: raw, source: "Power: 1,2 kW  230V",

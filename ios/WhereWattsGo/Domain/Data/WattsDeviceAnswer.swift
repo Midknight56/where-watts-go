@@ -78,6 +78,12 @@ nonisolated enum WattsDeviceAnswer {
     }
   }
 
+  /// True when the label shows this number anywhere. A comma may stand for the decimal point; watts may be in kW.
+  static func labelShowsNumber(_ text: String, _ value: Double, watts: Bool) -> Bool {
+    let numbers = text.matches(of: /[0-9]+(?:[.,][0-9]+)?/).compactMap { Double($0.output.replacingOccurrences(of: ",", with: ".")) }
+    return numbers.contains { $0 == value || (watts && $0 * 1000 == value) }
+  }
+
   static func nonblankLabelOmissions(_ omissions: [LeftOut]) -> [LeftOut] {
     func isBlank(_ value: JSONValue?) -> Bool {
       guard let value, value != .null else { return true }
